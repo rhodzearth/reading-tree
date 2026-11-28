@@ -1,6 +1,11 @@
-// ===== PURE-CODE JUNGLE on the back of the farm (top-left and top-right) =====
-// Plants are drawn ONCE into small cached images (sprites). Each frame only copies the
-// sprites on screen, so zooming and dragging stay smooth. Called from drawSea() as jungleOverlay(G.P).
+// ===== PURE-CODE JUNGLE on the back of the farm (top-left and top-right), deep and dense =====
+// Plants are drawn ONCE into small cached images (sprites). Each frame only copies the sprites on screen.
+// Called from drawSea() as jungleOverlay(G.P).
+
+// ---- tuning knobs ----
+var JG_DEPTH=110;     // how far back (in tiles) the jungle reaches from your land, toward the top of the screen
+var JG_STEP=2.4;      // spacing between plant spots (smaller = denser)
+var JG_KEEP=0.62;     // share of spots that get a plant (smaller = more open)
 
 var JG=null;          // cached plant list, rebuilt only when the land layout changes
 var JSPR={};          // sprite cache: "type:variant" -> {c, w, h, ox, oy}
@@ -17,16 +22,19 @@ function jgLayout(P){
 // is the tile point (c,r) in the back jungle? (left part or right part, never the front sea)
 function jgBack(c,r,L){return (c<L.c0&&r<L.r1)||(r<L.r0&&c<L.c1)}
 
-// make the plant list once per land layout (same random spots every time)
+// make the plant list once per land layout: a dense, even spread that reaches far back
 function jgBuild(L){
- var rn=mk(77),list=[],i,c,r,t,
-  types=["tree","tree","tree","crown","crown","crown","palm","palm","fern","fern","bush","bush","vine"];
- for(i=0;i<2000;i++){
-  c=L.c0-26+rn()*(L.c1-L.c0+30);
-  r=L.r0-26+rn()*(L.r1-L.r0+30);
-  if(!jgBack(c,r,L))continue;
-  t=types[Math.floor(rn()*types.length)];
-  list.push({t:t,c:c,r:r,s:.9+rn()*.6,ph:rn()*6.28,k:Math.floor(rn()*5),a:(rn()-.5)*1.2})}
+ var rn=mk(77),list=[],c,r,t,c0=L.c0-JG_DEPTH,c1=L.c1+8,r0=L.r0-JG_DEPTH,r1=L.r1+8,
+  types=["tree","tree","tree","crown","crown","palm","palm","fern","fern","fern","bush","bush","bush","vine"];
+ for(c=c0;c<c1;c+=JG_STEP){
+  for(r=r0;r<r1;r+=JG_STEP){
+   if(!jgBack(c,r,L))continue;
+   if(rn()>JG_KEEP)continue;
+   // random spot inside each grid cell, so the jungle looks natural, not like a grid
+   var pc=c+rn()*JG_STEP,pr=r+rn()*JG_STEP;
+   if(!jgBack(pc,pr,L))continue;
+   t=types[Math.floor(rn()*types.length)];
+   list.push({t:t,c:pc,r:pr,s:.9+rn()*.6,ph:rn()*6.28,k:Math.floor(rn()*3),a:(rn()-.5)*1.2})}}
  list.sort(function(a,b){return(a.c+a.r)-(b.c+b.r)});   // far plants first, near plants last
  return list}
 
@@ -111,8 +119,8 @@ function jgSprite(t,k){
   switch(t){
    case "tree":  jgTall(ox,oy,1,k);break;
    case "crown": jgCrown(ox,oy,1,k,.5);break;
-   case "palm":  jgPalm(ox,oy,1,k*.3-.6,k*1.1);break;
-   case "fern":  jgFern(ox,oy,1,k*.4-.8);break;
+   case "palm":  jgPalm(ox,oy,1,k*.3-.3,k*1.1);break;
+   case "fern":  jgFern(ox,oy,1,k*.4-.4);break;
    case "bush":  jgBush(ox,oy,1,k);break;
    case "vine":  jgVine(ox,oy,1,k*1.3);break;
   }
