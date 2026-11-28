@@ -1,6 +1,10 @@
-// ===== SHORE EXTEND: straight white beach along the back jungle edges (top-left and top-right) =====
-// Wraps drawSea() from decorations-art.js. Runs AFTER the normal sea, so the straight beach
-// covers the rounded corner. Only drawn when the scenery is "jungle".
+// ===== SHORE EXTEND: the main beach, continued straight to the top (top-left and top-right) =====
+// Uses the SAME colour layers and widths as the main shoreline in drawSea() (decorations-art.js).
+// Drawn after the normal sea, only when the scenery is "jungle".
+
+// same layers as drawSea's LY table: [distance from land in tiles, colour]
+// The last entry sets how far the shallow teal goes. Remove it to end at the white foam.
+var SHORE_LY=[[0,"#efdba8"],[.64,"#efdba8"],[3.4,"#ead298"],[6,"#dfc58c"],[7.8,"#ffffff"],[8.04,"#b4f6ee"],[9.2,"#86eede"]];
 
 // fill a closed polygon given in tile numbers
 function shoreRect(arr){
@@ -8,18 +12,16 @@ function shoreRect(arr){
  for(j=0;j<arr.length;j++){z=Pp(arr[j][0],arr[j][1]);j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])}
  X.closePath();X.fill()}
 
-// bands from outside to inside: [width in tiles, colour]
-var SHORE_BANDS=[[3.0,"#3fc4d4"],[2.2,"#7fe8e6"],[1.9,"#ffffff"],[1.2,"#ecd6a0"]];
-
 function shoreExtend(P){
- var L=jgLayout(P),far=-400,i,o;
- for(i=0;i<SHORE_BANDS.length;i++){
-  o=SHORE_BANDS[i][0];
-  X.fillStyle=SHORE_BANDS[i][1];
-  // left: along the back-left jungle edge (row L.r1), from the land corner out to the top of the screen
-  shoreRect([[far,L.r1],[L.c0,L.r1],[L.c0,L.r1+o],[far,L.r1+o]]);
-  // right: along the back-right jungle edge (column L.c1), from the land corner up to the top of the screen
-  shoreRect([[L.c1,far],[L.c1+o,far],[L.c1+o,L.r0],[L.c1,L.r0]])}}
+ var L=jgLayout(P),far=-400,i,d;
+ // same stacking as drawSea: widest strip first, narrower strips on top
+ for(i=SHORE_LY.length-1;i>0;i--){
+  d=SHORE_LY[i][0];
+  X.fillStyle=SHORE_LY[i-1][1];
+  // left: along the back-left jungle edge, from the land out to the top of the screen
+  shoreRect([[far,L.r1],[L.c0,L.r1],[L.c0,L.r1+d],[far,L.r1+d]]);
+  // right: along the back-right jungle edge, from the land out to the top of the screen
+  shoreRect([[L.c1,far],[L.c1+d,far],[L.c1+d,L.r0],[L.c1,L.r0]])}}
 
 // wrap drawSea so the extension is drawn on top of it, only in jungle mode
 (function(){
