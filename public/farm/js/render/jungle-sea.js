@@ -1,8 +1,12 @@
 // ===== PURE-CODE JUNGLE on the back of the farm (top-left and top-right) =====
-// Straight edges only: the jungle fills the back of the farm up to the land's back edges.
-// Called from drawSea() in decorations-art.js as jungleOverlay(G.P). The land is drawn over it.
+// Plants are drawn ONCE into small cached images (sprites). Each frame only copies the
+// sprites on screen, so zooming and dragging stay smooth. Called from drawSea() as jungleOverlay(G.P).
 
-var JG=null;   // cached plant list, rebuilt only when the land layout changes
+var JG=null;          // cached plant list, rebuilt only when the land layout changes
+var JSPR={};          // sprite cache: "type:variant" -> {c, w, h, ox, oy}
+var JSK=2;            // sprite resolution (2 = sharp on phones)
+// sprite size [w, h, anchor x, anchor y] in px, anchor = the base point of the plant
+var JSIZE={tree:[160,160,80,140],crown:[120,110,60,80],palm:[160,180,80,160],fern:[84,44,42,24],bush:[64,44,32,30],vine:[30,100,15,75]};
 
 // bounding box of all your land (tile numbers)
 function jgLayout(P){
@@ -16,13 +20,13 @@ function jgBack(c,r,L){return (c<L.c0&&r<L.r1)||(r<L.r0&&c<L.c1)}
 // make the plant list once per land layout (same random spots every time)
 function jgBuild(L){
  var rn=mk(77),list=[],i,c,r,t,
-  types=["crown","crown","crown","crown","palm","fern","fern","bush","vine"];
- for(i=0;i<900;i++){
-  c=L.c0-22+rn()*(L.c1-L.c0+26);
-  r=L.r0-22+rn()*(L.r1-L.r0+26);
+  types=["tree","tree","tree","crown","crown","crown","palm","palm","fern","fern","bush","bush","vine"];
+ for(i=0;i<2000;i++){
+  c=L.c0-26+rn()*(L.c1-L.c0+30);
+  r=L.r0-26+rn()*(L.r1-L.r0+30);
   if(!jgBack(c,r,L))continue;
   t=types[Math.floor(rn()*types.length)];
-  list.push({t:t,c:c,r:r,s:.95+rn()*.7,ph:rn()*6.28,k:Math.floor(rn()*5),a:(rn()-.5)*1.2,sh:rn()})}
+  list.push({t:t,c:c,r:r,s:.9+rn()*.6,ph:rn()*6.28,k:Math.floor(rn()*5),a:(rn()-.5)*1.2})}
  list.sort(function(a,b){return(a.c+a.r)-(b.c+b.r)});   // far plants first, near plants last
  return list}
 
@@ -34,7 +38,7 @@ function jgFrond(x0,y0,cx,cy,ex,ey,w,col){
  X.quadraticCurveTo(cx-nx*w*.6,cy-ny*w*.6,x0,y0);X.closePath();X.fill();
  X.strokeStyle="rgba(8,30,12,.5)";X.lineWidth=.8;X.beginPath();X.moveTo(x0,y0);X.quadraticCurveTo(cx,cy,ex,ey);X.stroke()}
 
-// one leafy crown: shadow, dark back clumps, mid clumps, light highlights, leaf dots
+// a round leafy crown (small tree)
 function jgCrown(x,y,s,k,sh){
  var R=(20+sh*10)*s,i,ang,dx,dy,r,
   dark=["#123a1a","#1a4a22","#21572a"],light=["#3a8a3c","#4ea64a","#66bf58"];
@@ -45,9 +49,20 @@ function jgCrown(x,y,s,k,sh){
  for(i=0;i<6;i++){ang=i*1.05+k*.7+.4;dx=x+Math.cos(ang)*R*.35;dy=y-R*1.05+Math.sin(ang)*R*.25;
   X.fillStyle=dark[1+(i%2)];X.beginPath();X.arc(dx,dy,R*.42,0,7);X.fill()}
  for(i=0;i<4;i++){ang=-2.4+i*.4+k*.2;dx=x+Math.cos(ang)*R*.4;dy=y-R*1.15+Math.sin(ang)*R*.2;
-  X.fillStyle=light[i%3];X.beginPath();X.arc(dx,dy,R*.22,0,7);X.fill()}
- X.fillStyle="rgba(6,24,10,.55)";
- for(i=0;i<6;i++){dx=x+Math.sin(i*2.7+k)*R*.7;dy=y-R*.9+Math.cos(i*1.9)*R*.5;X.beginPath();X.arc(dx,dy,1.6*s,0,7);X.fill()}}
+  X.fillStyle=light[i%3];X.beginPath();X.arc(dx,dy,R*.22,0,7);X.fill()}}
+
+// a tall tree with a big leafy canopy
+function jgTall(x,y,s,k){
+ var cx=x,cy=y-95*s,i,ang,dx,dy,r,R=38*s,
+  dark=["#123a1a","#1a4a22","#21572a"],light=["#3a8a3c","#4ea64a","#66bf58"];
+ X.fillStyle="rgba(4,22,8,.45)";X.beginPath();X.ellipse(x+5*s,y+4*s,R*1.2,R*.35,0,0,7);X.fill();
+ X.strokeStyle="#4a3420";X.lineWidth=7*s;X.lineCap="round";X.beginPath();X.moveTo(x,y);X.quadraticCurveTo(x+2*s,y-40*s,cx,cy+10*s);X.stroke();X.lineCap="butt";
+ for(i=0;i<16;i++){ang=i*.39+k*.5;dx=cx+Math.cos(ang)*R*.7;dy=cy+Math.sin(ang)*R*.55;r=R*(.42+(i%3)*.06);
+  X.fillStyle=dark[i%3];X.beginPath();X.arc(dx,dy,r,0,7);X.fill()}
+ for(i=0;i<8;i++){ang=i*.78+k*.3+.3;dx=cx+Math.cos(ang)*R*.35;dy=cy-R*.25+Math.sin(ang)*R*.3;
+  X.fillStyle=dark[1+(i%2)];X.beginPath();X.arc(dx,dy,R*.4,0,7);X.fill()}
+ for(i=0;i<5;i++){ang=-2.3+i*.35+k*.2;dx=cx+Math.cos(ang)*R*.4;dy=cy-R*.6+Math.sin(ang)*R*.2;
+  X.fillStyle=light[i%3];X.beginPath();X.arc(dx,dy,R*.2,0,7);X.fill()}}
 
 // a palm tree with a trunk and fronds
 function jgPalm(x,y,s,a,ph){
@@ -85,33 +100,14 @@ function jgVine(x,y,s,ph){
  X.strokeStyle="rgba(70,120,46,.75)";X.lineWidth=1.6*s;X.beginPath();
  X.moveTo(x,y-70*s);X.bezierCurveTo(x+10*s*Math.sin(ph),y-30*s,x-10*s,y,x+4*s,y+20*s);X.stroke()}
 
-function jgDraw(it){
- var p=Pp(it.c,it.r),x=p[0],y=p[1],s=it.s;
- switch(it.t){
-  case "crown": jgCrown(x,y,s,it.k,it.sh);break;
-  case "palm":  jgPalm(x,y,s,it.a,it.ph);break;
-  case "fern":  jgFern(x,y,s,it.a);break;
-  case "bush":  jgBush(x,y,s,it.k);break;
-  case "vine":  jgVine(x,y,s,it.ph);break;
- }}
-
-// Paint the back jungle: solid ground with straight edges, then the plants (far to near)
-function jungleOverlay(P){
- var L=jgLayout(P),key=L.c0+","+L.c1+","+L.r0+","+L.r1+","+P.length,
-  x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260,i,it,p,lod=LOD>1,far=-400;
- if(!JG||JG.key!==key)JG={key:key,list:jgBuild(L)};
- // the back area as one shape: its edges run straight along the land's back sides
- X.save();
- X.beginPath();
- [[far,far],[L.c1,far],[L.c1,L.r0],[L.c0,L.r0],[L.c0,L.r1],[far,L.r1]].forEach(function(q,j){
-  var z=Pp(q[0],q[1]);j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])});
- X.closePath();X.clip();
- X.fillStyle="#163f1c";X.fillRect(x0,y0,x1-x0,y1-y0);
- X.restore();
- // plants
- for(i=0;i<JG.list.length;i++){
-  it=JG.list[i];
-  p=Pp(it.c,it.r);
-  if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;   // skip what is off screen
-  if(lod&&it.t!=="crown"&&it.t!=="palm")continue;   // zoomed far out: big plants only
-  jgDraw(it)}}
+// draw one plant type into a small cached image, once
+function jgSprite(t,k){
+ var key=t+":"+k,sz=JSIZE[t],c,x,ks,ox=sz[2],oy=sz[3];
+ if(JSPR[key])return JSPR[key];
+ c=document.createElement("canvas");c.width=sz[0]*JSK;c.height=sz[1]*JSK;
+ x=c.getContext("2d");x.setTransform(JSK,0,0,JSK,0,0);
+ ks=X;X=x;                       // the plant functions draw on X, so point X at the sprite for a moment
+ try{
+  switch(t){
+   case "tree":  jgTall(ox,oy,1,k);break;
+   case "crown":
