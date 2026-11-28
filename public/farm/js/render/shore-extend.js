@@ -1,13 +1,17 @@
 // ===== SHORE EXTEND: the full main shoreline, continued straight to the top (top-left and top-right) =====
-// Uses the SAME colour layers and widths as the main shoreline in drawSea() (decorations-art.js).
+// Uses the SAME colour layers and widths as drawSea() (decorations-art.js), including the zoomed-out layers.
 // Drawn after the normal sea, only when the scenery is "jungle".
 
-// same layers as drawSea's LY table: [distance from land in tiles, colour]
-// Sand, white foam, then the sky-blue wave bands that fade into the dark ocean.
+// zoomed in (LOD 1): all layers, as drawSea() uses them
 var SHORE_LY=[
  [0,"#efdba8"],[.64,"#efdba8"],[3.4,"#ead298"],[6,"#dfc58c"],
  [7.8,"#ffffff"],[8.04,"#b4f6ee"],[9.2,"#86eede"],[10.6,"#5cdcd4"],
  [12,"#44c8d4"],[13.4,"#33acd2"],[14.6,"#2b92c8"],[15.6,"#2a7db4"]
+];
+
+// zoomed out (LOD above 1): fewer layers, the same set drawSea() uses when zoomed out
+var SHORE_FAR=[
+ [0,"#efdba8"],[3.4,"#ead298"],[7.8,"#ffffff"],[9.2,"#86eede"],[12,"#44c8d4"],[15.6,"#2a7db4"]
 ];
 
 // fill a closed polygon given in tile numbers
@@ -17,11 +21,11 @@ function shoreRect(arr){
  X.closePath();X.fill()}
 
 function shoreExtend(P){
- var L=jgLayout(P),far=-400,i,d;
+ var L=jgLayout(P),far=-400,SL=LOD>1?SHORE_FAR:SHORE_LY,i,d;
  // same stacking as drawSea: widest strip first, narrower strips on top
- for(i=SHORE_LY.length-1;i>0;i--){
-  d=SHORE_LY[i][0];
-  X.fillStyle=SHORE_LY[i-1][1];
+ for(i=SL.length-1;i>0;i--){
+  d=SL[i][0];
+  X.fillStyle=SL[i-1][1];
   // left: along the back-left jungle edge, from the land out to the top of the screen
   shoreRect([[far,L.r1],[L.c0,L.r1],[L.c0,L.r1+d],[far,L.r1+d]]);
   // right: along the back-right jungle edge, from the land out to the top of the screen
