@@ -1,10 +1,14 @@
-// ===== SHORE EXTEND: the main beach, continued straight to the top (top-left and top-right) =====
+// ===== SHORE EXTEND: the full main shoreline, continued straight to the top (top-left and top-right) =====
 // Uses the SAME colour layers and widths as the main shoreline in drawSea() (decorations-art.js).
 // Drawn after the normal sea, only when the scenery is "jungle".
 
 // same layers as drawSea's LY table: [distance from land in tiles, colour]
-// The last entry sets how far the shallow teal goes. Remove it to end at the white foam.
-var SHORE_LY=[[0,"#efdba8"],[.64,"#efdba8"],[3.4,"#ead298"],[6,"#dfc58c"],[7.8,"#ffffff"],[8.04,"#b4f6ee"],[9.2,"#86eede"]];
+// Sand, white foam, then the sky-blue wave bands that fade into the dark ocean.
+var SHORE_LY=[
+ [0,"#efdba8"],[.64,"#efdba8"],[3.4,"#ead298"],[6,"#dfc58c"],
+ [7.8,"#ffffff"],[8.04,"#b4f6ee"],[9.2,"#86eede"],[10.6,"#5cdcd4"],
+ [12,"#44c8d4"],[13.4,"#33acd2"],[14.6,"#2b92c8"],[15.6,"#2a7db4"]
+];
 
 // fill a closed polygon given in tile numbers
 function shoreRect(arr){
