@@ -1,25 +1,26 @@
 // ===== PURE-CODE 3D JUNGLE on the back of the farm (top-left and top-right) =====
-// Shaded trees, bushes and plants: light from the top-left, shadow on the bottom-right, ground shadows.
-// Each plant type is drawn ONCE into a small cached image. Each frame only copies the ones on screen.
+// A dense shaded forest floor covers the whole back area, and the plants are drawn on top.
+// Each plant type and the forest floor are drawn ONCE into cached images. Each frame only copies them.
 // Called from drawSea() as jungleOverlay(G.P).
 
 // ---- tuning knobs ----
-var JG_DEPTH=110;     // how far back (in tiles) the jungle reaches from your land, toward the top of the screen
-var JG_STEP=2.4;      // spacing between plant spots (smaller = denser)
-var JG_KEEP=0.62;     // share of spots that get a plant (smaller = more open)
+var JG_DEPTH=220;     // how far back (in tiles) the jungle reaches from your land, toward the top of the screen
+var JG_STEP=2.6;      // spacing between plant spots (smaller = denser)
+var JG_KEEP=0.7;      // share of spots that get a plant (smaller = more open)
 
 var JG=null;          // cached plant list, rebuilt only when the land layout changes
 var JSPR={};          // sprite cache: "type:variant" -> {c, w, h, ox, oy}
+var JGTEX=null;       // cached forest-floor pattern
 var JSK=2;            // sprite resolution (2 = sharp on phones)
 
 // sprite size [w, h, anchor x, anchor y] in px. The anchor is the base point of the plant (where it stands).
 var JSIZE={
- oak:[190,200,95,185],        // old thick tree, big round canopy
- broad:[170,180,85,170],      // thick tree, wide canopy
- tall:[110,230,55,215],       // tall thin tree
- sapling:[80,110,40,100],     // young small tree
- palm:[180,200,90,190],       // tall palm
- palmY:[110,130,55,120],      // young palm
+ oak:[190,200,95,185],
+ broad:[170,180,85,170],
+ tall:[110,230,55,215],
+ sapling:[80,110,40,100],
+ palm:[180,200,90,190],
+ palmY:[110,130,55,120],
  bushBig:[90,60,45,52],
  bushSmall:[56,40,28,34],
  fern:[90,50,45,30],
@@ -46,7 +47,7 @@ function jgLayout(P){
 function jgBack(c,r,L){return (c<L.c0&&r<L.r1)||(r<L.r0&&c<L.c1)}
 
 // plant mix: old and thick trees are less common, young and small plants are common
-var JG_TYPES=["oak","oak","broad","broad","broad","tall","tall","tall","sapling","sapling","sapling","sapling",
+var JG_TYPES=["oak","oak","broad","broad","broad","tall","tall","tall","tall","sapling","sapling","sapling","sapling",
  "palm","palm","palmY","palmY","bushBig","bushBig","bushBig","bushBig","bushSmall","bushSmall","bushSmall",
  "fern","fern","fern","fern","orchid","vine"];
 var JG_BIG=["oak","broad","tall","palm"];   // the only plants drawn when zoomed far out
@@ -58,8 +59,7 @@ function jgBuild(L){
   for(r=r0;r<r1;r+=JG_STEP){
    if(!jgBack(c,r,L))continue;
    if(rn()>JG_KEEP)continue;
-   // random spot inside each grid cell, so the jungle looks natural, not like a grid
-   pc=c+rn()*JG_STEP;pr=r+rn()*JG_STEP;
+   pc=c+rn()*JG_STEP;pr=r+rn()*JG_STEP;          // random spot inside each cell, so it looks natural
    if(!jgBack(pc,pr,L))continue;
    t=JG_TYPES[Math.floor(rn()*JG_TYPES.length)];
    list.push({t:t,c:pc,r:pr,s:.85+rn()*.5,ph:rn()*6.28,k:Math.floor(rn()*3),a:(rn()-.5)*1.2,f:rn()<.5})}}
@@ -86,11 +86,11 @@ function jgCanopy(cx,cy,R,n,p,seed){
  var rn=mk(seed),i,a,d,x,y,r;
  jgShadow(cx+R*.12,cy+R*.62,R*1.05,R*.32);
  for(i=0;i<n;i++){a=rn()*6.28;d=R*.55*rn();x=cx+Math.cos(a)*d;y=cy+Math.sin(a)*d*.65;r=R*(.36+rn()*.2);
-  jgPuff(x,y,r,[p[0],p[0],p[1]])}                      // back: dark
+  jgPuff(x,y,r,[p[0],p[0],p[1]])}
  for(i=0;i<n;i++){a=rn()*6.28;d=R*.5*rn();x=cx+Math.cos(a)*d;y=cy+Math.sin(a)*d*.6;r=R*(.3+rn()*.18);
-  jgPuff(x,y,r,p)}                                     // middle
+  jgPuff(x,y,r,p)}
  for(i=0;i<Math.ceil(n*.6);i++){x=cx-R*.35+rn()*R*.6;y=cy-R*.45+rn()*R*.35;r=R*(.14+rn()*.1);
-  jgPuff(x,y,r,[p[1],p[2],p[2]])}}                     // top-left highlights
+  jgPuff(x,y,r,[p[1],p[2],p[2]])}}
 
 // a trunk with a round shaded look (dark edges, lit middle) and bark lines
 function jgTrunk(x,y,w,h,lean,tint){
@@ -116,28 +116,24 @@ function jgFrond(x0,y0,cx,cy,ex,ey,w,col){
 
 // ---------- plant builders (ox, oy = the base point of the sprite) ----------
 
-// old thick tree
 function jgOak(ox,oy,k){
  jgTrunk(ox,oy,22,112,-3+k*2);
  jgCanopy(ox,oy-138,50,16,JGP[k%3],310+k)}
 
-// thick, wide tree
 function jgBroad(ox,oy,k){
  jgTrunk(ox,oy,16,92,-2+k*2);
  jgCanopy(ox,oy-112,44,14,JGP[(k+1)%3],330+k)}
 
-// tall thin tree: two stacked canopies
 function jgTall(ox,oy,k){
  jgTrunk(ox,oy,9,165,1-k);
  jgCanopy(ox,oy-178,26,9,JGP[k%3],350+k);
  jgCanopy(ox,oy-146,24,8,JGP[(k+2)%3],360+k)}
 
-// young small tree: thin trunk, bright new leaves
 function jgSapling(ox,oy,k){
  jgTrunk(ox,oy,4,52,k-1,"#8a6a3c");
  jgCanopy(ox,oy-72,22,7,JGY,370+k)}
 
-// palm with shaded fronds (back fronds dark, front fronds light)
+// palm with shaded fronds
 function jgPalm(x,y,s,a,ph){
  var h=110*s,lean=Math.sin(ph)*16*s,tx=x+lean,ty=y-h,mx=x+lean*.25,my=y-h*.55,k,ang,L,ex,ey,cx,cy;
  jgShadow(x+6*s,y+2,22*s,5*s);
@@ -163,22 +159,15 @@ function jgFern(x,y,s,a){
   cx=x+Math.cos(ang)*L*.5;cy=y+Math.sin(ang)*L*.5-4*s;
   jgFrond(x,y,cx,cy,ex,ey,3.5*s,k%2?"#1f5a26":"#3f9448")}}
 
-// round shaded bush
-function jgBushBig(ox,oy,k){
- jgCanopy(ox,oy-22,22,8,JGP[k%3],380+k)}
+function jgBushBig(ox,oy,k){jgCanopy(ox,oy-22,22,8,JGP[k%3],380+k)}
+function jgBushSmall(ox,oy,k){jgCanopy(ox,oy-12,13,6,JGP[(k+1)%3],390+k)}
 
-// small shaded bush
-function jgBushSmall(ox,oy,k){
- jgCanopy(ox,oy-12,13,6,JGP[(k+1)%3],390+k)}
-
-// a small orchid clump with flowers
 function jgOrchid(ox,oy,k){
  var rn=mk(400+k),i,x,y;
  jgFern(ox,oy,.6,k*.3);
  for(i=0;i<6;i++){x=ox+(rn()-.5)*30;y=oy-6-rn()*12;
   X.fillStyle=JGF[(k+i)%4];X.beginPath();X.arc(x,y,2.6,0,7);X.fill()}}
 
-// a hanging liana (vine)
 function jgVine(ox,oy,k){
  X.strokeStyle="rgba(70,120,46,.8)";X.lineWidth=1.6;X.beginPath();
  X.moveTo(ox,oy-70);X.bezierCurveTo(ox+10*Math.sin(k),oy-30,ox-10,oy,ox+4,oy+20);X.stroke()}
@@ -189,7 +178,7 @@ function jgSprite(t,k){
  if(JSPR[key])return JSPR[key];
  c=document.createElement("canvas");c.width=sz[0]*JSK;c.height=sz[1]*JSK;
  x=c.getContext("2d");x.setTransform(JSK,0,0,JSK,0,0);
- ks=X;X=x;                       // the builders draw on X, so point X at the sprite for a moment
+ ks=X;X=x;
  try{
   switch(t){
    case "oak":       jgOak(ox,oy,k);break;
@@ -208,16 +197,29 @@ function jgSprite(t,k){
  JSPR[key]={c:c,w:sz[0],h:sz[1],ox:ox,oy:oy};
  return JSPR[key]}
 
+// forest floor: a repeating tile of dense shaded canopy, drawn once and used as the back ground
+function jgFloorTex(){
+ if(JGTEX)return JGTEX;
+ var c=document.createElement("canvas"),T=260,x,ks,rn=mk(911);
+ c.width=T*JSK;c.height=T*JSK;x=c.getContext("2d");x.setTransform(JSK,0,0,JSK,0,0);
+ ks=X;X=x;
+ try{
+  for(var i=0;i<14;i++){
+   jgCanopy(20+rn()*220,20+rn()*220,30+rn()*16,6,JGP[i%3],920+i)}
+ }finally{X=ks}
+ JGTEX=X.createPattern(c,"repeat");
+ return JGTEX}
+
 // copy one cached plant onto the screen (mirrored for variety when f is set)
 function jgDraw(it){
  var p=Pp(it.c,it.r),s=it.s,sp=jgSprite(it.t,it.k);
  X.save();X.translate(p[0],p[1]);if(it.f)X.scale(-1,1);
  X.drawImage(sp.c,-sp.ox*s,-sp.oy*s,sp.w*s,sp.h*s);X.restore()}
 
-// Paint the back jungle: solid ground with straight edges, then the plants (far to near)
+// Paint the back jungle: dense forest floor first (no gaps), then the plants (far to near)
 function jungleOverlay(P){
  var L=jgLayout(P),key=L.c0+","+L.c1+","+L.r0+","+L.r1+","+P.length,
-  x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260,i,it,p,lod=LOD>1,far=-400;
+  x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260,i,it,p,lod=LOD>1,far=-600;
  if(!JG||JG.key!==key)JG={key:key,list:jgBuild(L)};
  // the back area as one shape: its edges run straight along the land's back sides
  X.save();
@@ -226,6 +228,7 @@ function jungleOverlay(P){
   var z=Pp(q[0],q[1]);j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])});
  X.closePath();X.clip();
  X.fillStyle="#163f1c";X.fillRect(x0,y0,x1-x0,y1-y0);
+ if(!lod){X.fillStyle=jgFloorTex();X.fillRect(x0,y0,x1-x0,y1-y0)}   // forest floor (not when far out)
  X.restore();
  // plants (only the ones on screen)
  for(i=0;i<JG.list.length;i++){
