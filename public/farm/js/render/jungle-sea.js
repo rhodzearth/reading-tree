@@ -110,4 +110,38 @@ function jgSprite(t,k){
  try{
   switch(t){
    case "tree":  jgTall(ox,oy,1,k);break;
-   case "crown":
+   case "crown": jgCrown(ox,oy,1,k,.5);break;
+   case "palm":  jgPalm(ox,oy,1,k*.3-.6,k*1.1);break;
+   case "fern":  jgFern(ox,oy,1,k*.4-.8);break;
+   case "bush":  jgBush(ox,oy,1,k);break;
+   case "vine":  jgVine(ox,oy,1,k*1.3);break;
+  }
+ }finally{X=ks}
+ JSPR[key]={c:c,w:sz[0],h:sz[1],ox:ox,oy:oy};
+ return JSPR[key]}
+
+// copy one cached plant onto the screen
+function jgDraw(it){
+ var p=Pp(it.c,it.r),s=it.s,sp=jgSprite(it.t,it.k);
+ X.drawImage(sp.c,p[0]-sp.ox*s,p[1]-sp.oy*s,sp.w*s,sp.h*s)}
+
+// Paint the back jungle: solid ground with straight edges, then the plants (far to near)
+function jungleOverlay(P){
+ var L=jgLayout(P),key=L.c0+","+L.c1+","+L.r0+","+L.r1+","+P.length,
+  x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260,i,it,p,lod=LOD>1,far=-400;
+ if(!JG||JG.key!==key)JG={key:key,list:jgBuild(L)};
+ // the back area as one shape: its edges run straight along the land's back sides
+ X.save();
+ X.beginPath();
+ [[far,far],[L.c1,far],[L.c1,L.r0],[L.c0,L.r0],[L.c0,L.r1],[far,L.r1]].forEach(function(q,j){
+  var z=Pp(q[0],q[1]);j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])});
+ X.closePath();X.clip();
+ X.fillStyle="#163f1c";X.fillRect(x0,y0,x1-x0,y1-y0);
+ X.restore();
+ // plants (only the ones on screen)
+ for(i=0;i<JG.list.length;i++){
+  it=JG.list[i];
+  p=Pp(it.c,it.r);
+  if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
+  if(lod&&it.t!=="tree"&&it.t!=="crown"&&it.t!=="palm")continue;   // zoomed far out: big plants only
+  jgDraw(it)}}
