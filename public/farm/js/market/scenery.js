@@ -1,13 +1,18 @@
 // ===================== SCENERY: the back two sides of the sea (ocean or jungle) =====================
-// Ocean is free. Jungle is bought once (100 white fruits), then you can switch any time.
-// You always preview first. Prices must match data/scenery.ts on the server.
+// Ocean is free. Jungle is bought once (1000 white fruits), then you can switch any time.
+// Locked until all lands are max expanded. You always preview first.
+// Prices must match data/scenery.ts on the server.
 var SCENERY=[
  {id:"ocean",name:"Ocean",wf:0,desc:"The default sea."},
- {id:"jungle",name:"Jungle",wf:100,desc:"Jungle along the top-left and top-right sea."}
+ {id:"jungle",name:"Jungle",wf:1000,desc:"Jungle along the top-left and top-right sea."}
 ];
 var SCPREV=null; // the scenery being previewed (not bought yet); null = no preview
 
 function sceneryOwned(id){return (S.sco||["ocean"]).indexOf(id)>=0}
+
+// unlocked when the main land is max expanded (S.exp is null at max)
+// TODO extension lands: also require every extension land to be max
+function sceneryUnlocked(){return S.exp===null}
 
 // the bar with Cancel / Buy shown during a preview
 function sceneryBar(){var b=$("scPrev");
@@ -39,6 +44,7 @@ function scenePreviewCancel(){
 function scenePreviewBuy(){
  var s=SCENERY.filter(function(x){return x.id===SCPREV})[0];
  if(!s)return;
+ if(!sceneryUnlocked()){toast("Scenery unlocks when all your lands are max expanded.");return}
  if((S.wf||0)<s.wf){toast(s.name+" costs "+s.wf+" white fruits. You have "+(S.wf||0)+".");return}
  SCPREV=null;
  $("scPrev").style.display="none";
@@ -49,18 +55,25 @@ function useScenery(s){
  if(sceneryOwned(s.id)||s.wf===0){
   landCall("farmScenery",s.id,"Changing scenery...",function(){toast("Scenery: "+s.name)});
   return}
+ if(!sceneryUnlocked()){toast("Scenery unlocks when all your lands are max expanded.");return}
  scenePreviewStart(s)}
 
-function renderScenery(){var box=$("mList"),frag=document.createDocumentFragment();
+function renderScenery(){var box=$("mList"),frag=document.createDocumentFragment(),locked=!sceneryUnlocked();
  $("mtSc").className="btn";
+ if(locked){
+  var n=document.createElement("div");n.className="small";
+  n.style.cssText="padding:8px 4px;color:#7a5a2a";
+  n.innerHTML="&#128274; Scenery unlocks when all your lands are max expanded (main land and every extension land).";
+  frag.appendChild(n)}
  SCENERY.forEach(function(s){
   var own=sceneryOwned(s.id),on=(S.sc||"ocean")===s.id,
    d=document.createElement("div"),t=document.createElement("b"),sm=document.createElement("div"),b=document.createElement("button");
   d.className="mc";t.textContent=s.name;sm.className="small";
   sm.innerHTML=s.desc+"<br>"+(own?"Owned":s.wf+" white fruits");
   b.className="btn"+(on?" alt":"");
-  b.textContent=on?"In use":own?"Use":"Preview & buy";
-  b.disabled=on;
+  var lockedHere=locked&&!own&&s.wf>0;
+  b.textContent=on?"In use":own?"Use":lockedHere?"Locked":"Preview & buy";
+  b.disabled=on||lockedHere;
   b.onclick=function(){useScenery(s)};
   d.appendChild(t);d.appendChild(sm);d.appendChild(b);frag.appendChild(d)});
  box.appendChild(frag)}
