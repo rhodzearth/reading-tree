@@ -1,13 +1,8 @@
-// ===== PURE-CODE JUNGLE (dense canopy, like the reference image) =====
-// Drawn only on the top-left and top-right sea. Called from jungleOverlay(G.P) in sea-style.js.
+// ===== PURE-CODE JUNGLE on the back of the farm (top-left and top-right) =====
+// Straight edges only: the jungle fills the back of the farm up to the land's back edges.
+// Called from drawSea() in decorations-art.js as jungleOverlay(G.P). The land is drawn over it.
 
-var JG=null;            // cached plant list, rebuilt only when the land layout changes
-var JS0=-160,JS1=200;   // how far along the coast the jungle is planned (tile numbers)
-
-// how far the back-left jungle reaches from the land, for each row (in tiles)
-function jgDL(s){return 11+2.6*Math.sin(s*.19)+1.8*Math.sin(s*.53+1.3)+.9*Math.sin(s*1.1+.4)}
-// how far the back-right jungle reaches from the land, for each column (in tiles)
-function jgDR(s){return 11+2.6*Math.sin(s*.17+2.1)+1.8*Math.sin(s*.61+.7)+.9*Math.sin(s*1.3+2.2)}
+var JG=null;   // cached plant list, rebuilt only when the land layout changes
 
 // bounding box of all your land (tile numbers)
 function jgLayout(P){
@@ -15,26 +10,21 @@ function jgLayout(P){
  for(i=0;i<P.length;i++){L.c0=Math.min(L.c0,P[i].c0);L.c1=Math.max(L.c1,P[i].c1);L.r0=Math.min(L.r0,P[i].r0);L.r1=Math.max(L.r1,P[i].r1)}
  return L}
 
-// build the coast edges and the plant list once per land layout (same random spots every time)
-function jgBuild(L){
- var rn=mk(77),list=[],EL=[],ER=[],s,k,dd,base,i,t,
-  types=["crown","crown","crown","palm","palm","fern","fern","vine","bush"];
- for(s=JS0;s<=JS1;s+=1){EL.push([L.c0-jgDL(s),s]);ER.push([s,L.r0-jgDR(s)])}
- for(i=0;i<520;i++){
-  k=rn()<.5?0:1;
-  s=JS0+rn()*(JS1-JS0);
-  dd=1+Math.pow(rn(),.6)*12;                       // distance behind the coast
-  base=k===0?[L.c0-jgDL(s)-dd,s]:[s,L.r0-jgDR(s)-dd];
-  t=types[Math.floor(rn()*types.length)];
-  list.push({t:t,c:base[0],r:base[1],dd:dd,s:.9+rn()*.7,ph:rn()*6.28,k:Math.floor(rn()*5),a:(rn()-.5)*1.2,sh:rn()})}
- list.sort(function(a,b){return b.dd-a.dd});       // far plants first, near plants last (near ones overlap far ones)
- return{list:list,EL:EL,ER:ER}}
+// is the tile point (c,r) in the back jungle? (left part or right part, never the front sea)
+function jgBack(c,r,L){return (c<L.c0&&r<L.r1)||(r<L.r0&&c<L.c1)}
 
-// draw a closed polygon given in tile numbers
-function jgPathClosed(arr){
- var j,z;X.beginPath();
- for(j=0;j<arr.length;j++){z=Pp(arr[j][0],arr[j][1]);j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])}
- X.closePath()}
+// make the plant list once per land layout (same random spots every time)
+function jgBuild(L){
+ var rn=mk(77),list=[],i,c,r,t,
+  types=["crown","crown","crown","crown","palm","fern","fern","bush","vine"];
+ for(i=0;i<900;i++){
+  c=L.c0-22+rn()*(L.c1-L.c0+26);
+  r=L.r0-22+rn()*(L.r1-L.r0+26);
+  if(!jgBack(c,r,L))continue;
+  t=types[Math.floor(rn()*types.length)];
+  list.push({t:t,c:c,r:r,s:.95+rn()*.7,ph:rn()*6.28,k:Math.floor(rn()*5),a:(rn()-.5)*1.2,sh:rn()})}
+ list.sort(function(a,b){return(a.c+a.r)-(b.c+b.r)});   // far plants first, near plants last
+ return list}
 
 // one leaf (frond): base -> control point -> tip, with a midrib
 function jgFrond(x0,y0,cx,cy,ex,ey,w,col){
@@ -44,9 +34,9 @@ function jgFrond(x0,y0,cx,cy,ex,ey,w,col){
  X.quadraticCurveTo(cx-nx*w*.6,cy-ny*w*.6,x0,y0);X.closePath();X.fill();
  X.strokeStyle="rgba(8,30,12,.5)";X.lineWidth=.8;X.beginPath();X.moveTo(x0,y0);X.quadraticCurveTo(cx,cy,ex,ey);X.stroke()}
 
-// one leafy crown: dark shadow, back clumps, mid clumps, light highlights, leaf dots
+// one leafy crown: shadow, dark back clumps, mid clumps, light highlights, leaf dots
 function jgCrown(x,y,s,k,sh){
- var R=(18+sh*10)*s,i,ang,dx,dy,r,
+ var R=(20+sh*10)*s,i,ang,dx,dy,r,
   dark=["#123a1a","#1a4a22","#21572a"],light=["#3a8a3c","#4ea64a","#66bf58"];
  X.fillStyle="rgba(4,22,8,.5)";X.beginPath();X.ellipse(x+3*s,y+4*s,R*1.1,R*.42,0,0,7);X.fill();
  X.strokeStyle="#3a2a18";X.lineWidth=3*s;X.beginPath();X.moveTo(x,y);X.lineTo(x,y-R*.6);X.stroke();
@@ -59,6 +49,7 @@ function jgCrown(x,y,s,k,sh){
  X.fillStyle="rgba(6,24,10,.55)";
  for(i=0;i<6;i++){dx=x+Math.sin(i*2.7+k)*R*.7;dy=y-R*.9+Math.cos(i*1.9)*R*.5;X.beginPath();X.arc(dx,dy,1.6*s,0,7);X.fill()}}
 
+// a palm tree with a trunk and fronds
 function jgPalm(x,y,s,a,ph){
  var h=110*s,lean=Math.sin(ph)*16*s,tx=x+lean,ty=y-h,mx=x+lean*.25,my=y-h*.55,k,ang,L,ex,ey,cx,cy;
  X.lineCap="round";
@@ -73,6 +64,7 @@ function jgPalm(x,y,s,a,ph){
  X.fillStyle="#5a3d1e";X.beginPath();X.arc(tx-3*s,ty+5*s,3.4*s,0,7);X.fill();
  X.beginPath();X.arc(tx+3.5*s,ty+6*s,3.4*s,0,7);X.fill()}
 
+// a low fern
 function jgFern(x,y,s,a){
  var k,ang,L,ex,ey,cx,cy;
  for(k=0;k<7;k++){
@@ -81,6 +73,7 @@ function jgFern(x,y,s,a){
   cx=x+Math.cos(ang)*L*.5;cy=y+Math.sin(ang)*L*.5-4*s;
   jgFrond(x,y,cx,cy,ex,ey,3.5*s,k%2?"#2f7d3a":"#3f9448")}}
 
+// a bush
 function jgBush(x,y,s,k){
  var i,dx,dy,r;
  for(i=0;i<7;i++){
@@ -102,19 +95,20 @@ function jgDraw(it){
   case "vine":  jgVine(x,y,s,it.ph);break;
  }}
 
-// Paint the back jungle: ground first, then the plants (far to near)
+// Paint the back jungle: solid ground with straight edges, then the plants (far to near)
 function jungleOverlay(P){
  var L=jgLayout(P),key=L.c0+","+L.c1+","+L.r0+","+L.r1+","+P.length,
-  x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260,i,it,p,lod=LOD>1,k,regs,far=-400;
- if(!JG||JG.key!==key){var B=jgBuild(L);JG={key:key,list:B.list,EL:B.EL,ER:B.ER}}
- regs=[
-  JG.EL.concat([[far,JS1],[far,JS0]]),        // back-left jungle
-  JG.ER.concat([[JS1,far],[JS0,far]])         // back-right jungle
- ];
- for(k=0;k<2;k++){
-  X.save();jgPathClosed(regs[k]);X.clip();
-  X.fillStyle="#0f2e14";X.fillRect(x0,y0,x1-x0,y1-y0);
-  X.restore()}
+  x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260,i,it,p,lod=LOD>1,far=-400;
+ if(!JG||JG.key!==key)JG={key:key,list:jgBuild(L)};
+ // the back area as one shape: its edges run straight along the land's back sides
+ X.save();
+ X.beginPath();
+ [[far,far],[L.c1,far],[L.c1,L.r0],[L.c0,L.r0],[L.c0,L.r1],[far,L.r1]].forEach(function(q,j){
+  var z=Pp(q[0],q[1]);j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])});
+ X.closePath();X.clip();
+ X.fillStyle="#163f1c";X.fillRect(x0,y0,x1-x0,y1-y0);
+ X.restore();
+ // plants
  for(i=0;i<JG.list.length;i++){
   it=JG.list[i];
   p=Pp(it.c,it.r);
