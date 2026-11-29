@@ -53,18 +53,63 @@ var JG_TYPES=["oak","oak","broad","broad","broad","tall","tall","tall","tall","s
 var JG_BIG=["oak","broad","tall","palm"];   // the only plants drawn when zoomed far out
 
 // make the plant list once per land layout: a dense, even spread that reaches far back
+// ---- realistic shore edge: a ragged line, and a clearing of low plants just inside it ----
+var JG_WOB=1.2;     // how ragged the jungle edge is, in tiles
+var JG_MARGIN=3;    // width of the clearing (tiles) between the shore and the tall trees
+var JG_LOW=["fern","fern","fern","fern","bushSmall","bushSmall","orchid","sapling"];   // plants allowed in the clearing
+
+// smooth irregular offset along a shore edge (t = position along the edge, s = which edge)
+function jgWob(t,s){return (Math.sin(t*.45+s)*.5+Math.sin(t*1.3+s*2)*.3+Math.sin(t*2.7+s*3)*.15)*JG_WOB}
+
+// distance (tiles) from a jungle point to the nearest shore edge
+function jgEdgeD(c,r,L){
+ var d=1e9;
+ if(c<L.c0)d=Math.min(d,L.r1+jgWob(c,0)-r);
+ if(r<L.r0)d=Math.min(d,L.c1+jgWob(r,1.7)-c);
+ return d}
+
+// make the plant list once per land layout: tall trees keep back from the shore, low plants fill the clearing
 function jgBuild(L){
- var rn=mk(77),list=[],c,r,t,c0=L.c0-JG_DEPTH,c1=L.c1+8,r0=L.r0-JG_DEPTH,r1=L.r1+8,pc,pr;
+ var rn=mk(77),list=[],c,r,t,c0=L.c0-JG_DEPTH,c1=L.c1+8,r0=L.r0-JG_DEPTH,r1=L.r1+8,pc,pr,md;
  for(c=c0;c<c1;c+=JG_STEP){
   for(r=r0;r<r1;r+=JG_STEP){
    if(!jgBack(c,r,L))continue;
    if(rn()>JG_KEEP)continue;
    pc=c+rn()*JG_STEP;pr=r+rn()*JG_STEP;          // random spot inside each cell, so it looks natural
    if(!jgBack(pc,pr,L))continue;
-   t=JG_TYPES[Math.floor(rn()*JG_TYPES.length)];
+   md=jgEdgeD(pc,pr,L);
+   if(md<JG_MARGIN){
+    if(rn()<.35)continue;                         // the clearing is open, with gaps
+    t=JG_LOW[Math.floor(rn()*JG_LOW.length)]}
+   else t=JG_TYPES[Math.floor(rn()*JG_TYPES.length)];
    list.push({t:t,c:pc,r:pr,s:.85+rn()*.5,ph:rn()*6.28,k:Math.floor(rn()*3),a:(rn()-.5)*1.2,f:rn()<.5})}}
  list.sort(function(a,b){return(a.c+a.r)-(b.c+b.r)});   // far plants first, near plants last
  return list}
+
+// the back jungle as one shape with a ragged shore edge (far = how far up the screen it reaches)
+function jgShape(L,far){
+ var pts=[],c,r;
+ pts.push([far,far]);
+ pts.push([L.c1+jgWob(far,1.7),far]);
+ for(r=far;r<L.r0;r+=1.5)pts.push([L.c1+jgWob(r,1.7),r]);
+ pts.push([L.c1+jgWob(L.r0,1.7),L.r0]);
+ pts.push([L.c0,L.r0]);
+ pts.push([L.c0,L.r1]);
+ for(c=L.c0;c>far;c-=1.5)pts.push([c,L.r1+jgWob(c,0)]);
+ pts.push([far,L.r1+jgWob(far,0)]);
+ return pts}
+
+// a band (JG_MARGIN or any width) running along both shore edges, inside the jungle
+function jgStrip(L,far,off,col){
+ var c,r,pts=[];
+ X.fillStyle=col;
+ for(c=far;c<=L.c0;c+=1.5)pts.push([c,L.r1+jgWob(c,0)-off]);
+ for(c=L.c0;c>=far;c-=1.5)pts.push([c,L.r1+jgWob(c,0)]);
+ jgPath(pts.map(function(q){return Pp(q[0],q[1])}));X.fill();
+ pts=[];
+ for(r=far;r<=L.r0;r+=1.5)pts.push([L.c1+jgWob(r,1.7)-off,r]);
+ for(r=L.r0;r>=far;r-=1.5)pts.push([L.c1+jgWob(r,1.7),r]);
+ jgPath(pts.map(function(q){return Pp(q[0],q[1])}));X.fill()}
 
 // ---------- shading helpers (draw on X, the current canvas) ----------
 
@@ -360,18 +405,19 @@ function jgPond(pd){
  X.stroke()}
 
 // Paint the back jungle: dense forest floor, then ponds, then the plants (far to near), none in the water
+// Paint the back jungle: ragged forest floor, grassy clearing, ponds, then the plants (far to near)
 function jungleOverlay(P){
  var L=jgLayout(P),key=L.c0+","+L.c1+","+L.r0+","+L.r1+","+P.length,
   x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260,i,it,p,lod=LOD>1,far=-600;
  if(!JG||JG.key!==key)JG={key:key,list:jgBuild(L),ponds:jgPonds(L)};
- // the back area as one shape: its edges run straight along the land's back sides
+ // the back area, with a ragged shore edge
  X.save();
- X.beginPath();
- [[far,far],[L.c1,far],[L.c1,L.r0],[L.c0,L.r0],[L.c0,L.r1],[far,L.r1]].forEach(function(q,j){
-  var z=Pp(q[0],q[1]);j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])});
- X.closePath();X.clip();
+ jgPath(jgShape(L,far).map(function(q){return Pp(q[0],q[1])}));X.clip();
  X.fillStyle="#163f1c";X.fillRect(x0,y0,x1-x0,y1-y0);
- if(!lod){X.fillStyle=jgFloorTex();X.fillRect(x0,y0,x1-x0,y1-y0)}   // forest floor (not when far out)
+ if(!lod){
+  X.fillStyle=jgFloorTex();X.fillRect(x0,y0,x1-x0,y1-y0);     // forest floor (not when far out)
+  jgStrip(L,far,JG_MARGIN,"rgba(92,112,50,.28)");              // grassy clearing by the shore
+  jgStrip(L,far,1.2,"rgba(140,120,70,.22)")}                   // dry earth right at the shore
  X.restore();
  // ponds (on the floor, under the plants)
  for(i=0;i<JG.ponds.length;i++){

@@ -20,16 +20,23 @@ function shoreRect(arr){
  for(j=0;j<arr.length;j++){z=Pp(arr[j][0],arr[j][1]);j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])}
  X.closePath();X.fill()}
 
+// the sand and foam strips follow the same ragged edge as the jungle, so the layers stay parallel
 function shoreExtend(P){
- var L=jgLayout(P),far=-400,SL=LOD>1?SHORE_FAR:SHORE_LY,i,d;
+ var L=jgLayout(P),far=-400,SL=LOD>1?SHORE_FAR:SHORE_LY,i,d,c,r,pl,pr;
  // same stacking as drawSea: widest strip first, narrower strips on top
  for(i=SL.length-1;i>0;i--){
   d=SL[i][0];
   X.fillStyle=SL[i-1][1];
-  // left: along the back-left jungle edge, from the land out to the top of the screen
-  shoreRect([[far,L.r1],[L.c0,L.r1],[L.c0,L.r1+d],[far,L.r1+d]]);
-  // right: along the back-right jungle edge, from the land out to the top of the screen
-  shoreRect([[L.c1,far],[L.c1+d,far],[L.c1+d,L.r0],[L.c1,L.r0]])}}
+  // left: along the ragged back-left jungle edge, out to the top of the screen
+  pl=[];
+  for(c=far;c<=L.c0;c+=1.5)pl.push([c,L.r1+jgWob(c,0)+d]);
+  for(c=L.c0;c>=far;c-=1.5)pl.push([c,L.r1+jgWob(c,0)]);
+  shoreRect(pl);
+  // right: along the ragged back-right jungle edge, out to the top of the screen
+  pr=[];
+  for(r=far;r<=L.r0;r+=1.5)pr.push([L.c1+jgWob(r,1.7)+d,r]);
+  for(r=L.r0;r>=far;r-=1.5)pr.push([L.c1+jgWob(r,1.7),r]);
+  shoreRect(pr)}}
 
 // wrap drawSea so the extension is drawn on top of it, only in jungle mode
 (function(){
