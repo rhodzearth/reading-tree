@@ -658,13 +658,23 @@ var WC_GAP=2.0;        // no tree, bush or plant closer than this many tiles aro
 var WC_FRONT_X=3;      // a tree standing in front of a cow must not cover it: sideways reach (tiles)
 var WC_FRONT_Y=5;      // ...and how far in front the tree can be (tiles)
 var WC_APART=3.5;      // minimum distance between two cows (tiles)
+var WC_SHRINK=0.12;    // how much of each plant picture's edge counts as empty (0 = strict, bigger = more cows fit)
 
 function wcBuild(L,ponds){
  var rn=mk(808),W={meadows:[],cows:[]},tries,c,r,md,ok,k,it,q,sp,cw,list=JG.list,deco=JG.deco,
-  grid={},gk,i,j,gi,gj,cell,CS=6;
- // put every plant in a coarse grid, so each check only looks at the plants close to the cow
- for(k=0;k<list.length;k++){it=list[k];gk=Math.floor(it.c/CS)+","+Math.floor(it.r/CS);(grid[gk]||(grid[gk]=[])).push(it)}
- for(tries=0;tries<60000&&W.cows.length<WC_COUNT;tries++){
+  grid={},GS=120,gk,i,j,gi,gj,cell,p,px,py,sz,s,cp,hw=40*WC_SCALE*1.1,hu=64*WC_SCALE*1.1,hd=6,
+  pl,L1,R1,T1,B1,mx,my;
+ // 1. screen box of every plant picture, stored in a grid of 120px cells
+ for(k=0;k<list.length;k++){
+  it=list[k];sz=JSIZE[it.t];s=it.s;p=Pp(it.c,it.r);
+  mx=(sz[0]*s)*WC_SHRINK;my=(sz[1]*s)*WC_SHRINK;
+  it.bx0=p[0]-sz[2]*s+mx;it.bx1=p[0]+(sz[0]-sz[2])*s-mx;       // left and right edge
+  it.by0=p[1]-sz[3]*s+my;it.by1=p[1]+(sz[1]-sz[3])*s-my;       // top and bottom edge
+  gi=Math.floor(p[0]/GS);gj=Math.floor(p[1]/GS);
+  for(i=Math.floor(it.bx0/GS);i<=Math.floor(it.bx1/GS);i++)
+   for(j=Math.floor(it.by0/GS);j<=Math.floor(it.by1/GS);j++){gk=i+","+j;(grid[gk]||(grid[gk]=[])).push(it)}}
+ // 2. try random spots; keep only spots where nothing overlaps the cow picture
+ for(tries=0;tries<80000&&W.cows.length<WC_COUNT;tries++){
   c=L.c0-JG_DEPTH+rn()*(L.c1-L.c0+JG_DEPTH+8);
   r=L.r0-JG_DEPTH+rn()*(L.r1-L.r0+JG_DEPTH+8);
   if(!jgBack(c,r,L))continue;
@@ -674,14 +684,15 @@ function wcBuild(L,ponds){
   for(k=0;k<ponds.length&&ok;k++)if(Math.hypot(ponds[k].c-c,ponds[k].r-r)<ponds[k].rad*1.4+2)ok=false;
   for(k=0;k<W.cows.length&&ok;k++)if(Math.hypot(W.cows[k].c-c,W.cows[k].r-r)<WC_APART)ok=false;
   for(k=0;k<deco.length&&ok;k++)if(Math.hypot(deco[k].c-c,deco[k].r-r)<1.5)ok=false;   // rocks, logs, branches, tufts
-  gi=Math.floor(c/CS);gj=Math.floor(r/CS);
+  if(!ok)continue;
+  cp=Pp(c,r);
+  L1=cp[0]-hw;R1=cp[0]+hw;T1=cp[1]-hu;B1=cp[1]+hd;           // the cow picture box
+  gi=Math.floor(cp[0]/GS);gj=Math.floor(cp[1]/GS);
   for(i=gi-1;i<=gi+1&&ok;i++)for(j=gj-1;j<=gj+1&&ok;j++){
    cell=grid[i+","+j];if(!cell)continue;
    for(k=0;k<cell.length;k++){
     it=cell[k];
-    if(Math.hypot(it.c-c,it.r-r)<WC_GAP){ok=false;break}      // standing on or next to a plant
-    q=(it.c+it.r)-(c+r);
-    if(q>0&&q<WC_FRONT_Y&&Math.abs((it.c-it.r)-(c-r))<WC_FRONT_X){ok=false;break}}}   // a tree in front would hide the cow
+    if(L1<it.bx1&&R1>it.bx0&&T1<it.by1&&B1>it.by0){ok=false;break}}}   // any plant picture touches the cow
   if(!ok)continue;
   sp=[];for(k=0;k<4;k++)sp.push([-24+rn()*50,-54+rn()*26,5+rn()*7,4+rn()*5,rn()*3]);
   q=rn()<.4;
