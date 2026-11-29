@@ -64,19 +64,72 @@ function jgEdgeD(c,r,L){
  return d}
 
 // make the plant list once per land layout; nothing grows inside the open strip by the shore
+// ---- transition zone by the shore: small sparse plants only ----
+var JG_SMALL=2.5;   // closer than this (tiles) to the shore: nothing grows
+var JG_SHORE_TYPES=["palmY","palmY","bushSmall","bushSmall","fern","fern","orchid","sapling"];   // small plants allowed in the transition zone
+
+// make the plant list once per land layout: big plants stay back, small ones may reach the transition zone
 function jgBuild(L){
- var rn=mk(77),list=[],c,r,t,c0=L.c0-JG_DEPTH,c1=L.c1+8,r0=L.r0-JG_DEPTH,r1=L.r1+8,pc,pr;
+ var rn=mk(77),list=[],c,r,t,c0=L.c0-JG_DEPTH,c1=L.c1+8,r0=L.r0-JG_DEPTH,r1=L.r1+8,pc,pr,md;
  for(c=c0;c<c1;c+=JG_STEP){
   for(r=r0;r<r1;r+=JG_STEP){
    if(!jgBack(c,r,L))continue;
    if(rn()>JG_KEEP)continue;
    pc=c+rn()*JG_STEP;pr=r+rn()*JG_STEP;          // random spot inside each cell, so it looks natural
    if(!jgBack(pc,pr,L))continue;
-   if(jgEdgeD(pc,pr,L)<JG_MARGIN)continue;        // open strip by the shore: nothing grows here
-   t=JG_TYPES[Math.floor(rn()*JG_TYPES.length)];
+   md=jgEdgeD(pc,pr,L);
+   if(md<JG_SMALL)continue;                       // right at the shore: nothing grows
+   if(md<JG_MARGIN){
+    if(rn()>.3)continue;                          // transition zone: sparse, small plants only
+    t=JG_SHORE_TYPES[Math.floor(rn()*JG_SHORE_TYPES.length)]}
+   else t=JG_TYPES[Math.floor(rn()*JG_TYPES.length)];
    list.push({t:t,c:pc,r:pr,s:.85+rn()*.5,ph:rn()*6.28,k:Math.floor(rn()*3),a:(rn()-.5)*1.2,f:rn()<.5})}}
  list.sort(function(a,b){return(a.c+a.r)-(b.c+b.r)});   // far plants first, near plants last
  return list}
+
+// ---- ground scatter along both shores: sandy patches, grass tufts, logs, branches, rocks, leaf litter ----
+// built once per land layout; every item sits inside the shore strip, 1.5 tiles or more from the edge
+function jgDecor(L){
+ var rn=mk(555),out=[],i,k,c,r;
+ for(i=0;i<260;i++){
+  if(rn()<.5){c=L.c0-rn()*JG_DEPTH;r=L.r1-1.5-rn()*(JG_MARGIN-1.5)}    // left shore strip
+  else{c=L.c1-1.5-rn()*(JG_MARGIN-1.5);r=L.r0-rn()*JG_DEPTH}          // right shore strip
+  k=rn();
+  out.push({kind:k<.25?"patch":k<.5?"tuft":k<.65?"log":k<.78?"branch":k<.9?"rock":"litter",
+   c:c,r:r,len:.8+rn()*1.4,ang:(rn()-.5)*.8,rad:1.2+rn()*1.4})}
+ return out}
+
+// draw one decor item (screen coordinates from Pp)
+function jgDrawDecor(d){
+ var p=Pp(d.c,d.r),i,q;
+ if(d.kind==="patch"){                             // sandy soil blended into the green
+  X.fillStyle="rgba(176,146,96,.32)";X.beginPath();
+  for(i=0;i<10;i++){q=Pp(d.c+Math.cos(i*.628)*d.rad,d.r+Math.sin(i*.628)*d.rad);i?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1])}
+  X.closePath();X.fill();return}
+ if(d.kind==="tuft"){                              // a little clump of grass blades
+  X.strokeStyle="#7fb84a";X.lineWidth=1.2;X.beginPath();
+  for(i=-2;i<=2;i++){X.moveTo(p[0]+i*2.5,p[1]);X.lineTo(p[0]+i*3.2,p[1]-7-Math.abs(i)*1.5)}
+  X.stroke();return}
+ if(d.kind==="log"){                               // fallen log with a shadow
+  q=Pp(d.c+Math.cos(d.ang)*d.len,d.r+Math.sin(d.ang)*d.len);
+  X.lineCap="round";
+  X.strokeStyle="#3a2412";X.lineWidth=7;X.beginPath();X.moveTo(p[0],p[1]+1);X.lineTo(q[0],q[1]+1);X.stroke();
+  X.strokeStyle="#8a5e34";X.lineWidth=5;X.beginPath();X.moveTo(p[0],p[1]);X.lineTo(q[0],q[1]);X.stroke();
+  X.lineCap="butt";return}
+ if(d.kind==="branch"){                            // small dry branch with a twig
+  q=Pp(d.c+Math.cos(d.ang)*d.len*.8,d.r+Math.sin(d.ang)*d.len*.8);
+  X.strokeStyle="#6b4a2a";X.lineWidth=1.6;X.lineCap="round";X.beginPath();
+  X.moveTo(p[0],p[1]);X.lineTo(q[0],q[1]);
+  X.moveTo(p[0]+(q[0]-p[0])*.5,p[1]+(q[1]-p[1])*.5);X.lineTo(p[0]+(q[0]-p[0])*.5+5,p[1]+(q[1]-p[1])*.5-5);
+  X.stroke();X.lineCap="butt";return}
+ if(d.kind==="rock"){                              // small grey stone with a light top
+  X.fillStyle="rgba(20,30,20,.35)";X.beginPath();X.ellipse(p[0]+2,p[1]+3,6,2.5,0,0,6.283);X.fill();
+  X.fillStyle="#8d9186";X.beginPath();X.ellipse(p[0],p[1],6,4,0,0,6.283);X.fill();
+  X.fillStyle="#c5c8bd";X.beginPath();X.ellipse(p[0]-1.5,p[1]-1.5,2.5,1.5,0,0,6.283);X.fill();return}
+ // leaf litter: small brown and orange specks
+ for(i=0;i<6;i++){
+  X.fillStyle=i%2?"#8c5a2b":"#b9793a";
+  X.beginPath();X.ellipse(p[0]+(i*7%11)-5,p[1]+(i*5%7)-3,2,1,i*.7,0,6.283);X.fill()}}
 
 // fill a straight rectangle given in tile numbers
 // (no longer used: the grassy strip was removed. You can leave this here or delete it.)
@@ -383,10 +436,11 @@ function jgPond(pd){
 // Paint the back jungle: ragged forest floor, grassy clearing, ponds, then the plants (far to near)
 // Paint the back jungle: straight shore, open grassy strip, forest floor, ponds, then the plants (far to near)
 // Paint the back jungle: forest floor running under the sand (no seam), open strip by the shore, ponds, then plants (far to near)
+// Paint the back jungle: forest floor under the sand, ground scatter, ponds, then plants (far to near)
 function jungleOverlay(P){
  var L=jgLayout(P),key=L.c0+","+L.c1+","+L.r0+","+L.r1+","+P.length,
   x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260,i,it,p,lod=LOD>1,far=-600;
- if(!JG||JG.key!==key)JG={key:key,list:jgBuild(L),ponds:jgPonds(L)};
+ if(!JG||JG.key!==key)JG={key:key,list:jgBuild(L),ponds:jgPonds(L),deco:jgDecor(L)};
  // the back area, drawn 2 tiles under the sand so no dark seam shows at the shore
  X.save();
  X.beginPath();
@@ -394,8 +448,12 @@ function jungleOverlay(P){
   var z=Pp(q[0],q[1]);j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])});
  X.closePath();X.clip();
  X.fillStyle="#163f1c";X.fillRect(x0,y0,x1-x0,y1-y0);
- if(!lod)X.fillStyle=jgFloorTex(),X.fillRect(x0,y0,x1-x0,y1-y0);   // forest floor (not when far out)
+ if(!lod){
+  X.fillStyle=jgFloorTex();X.fillRect(x0,y0,x1-x0,y1-y0);     // forest floor (not when far out)
+  for(i=0;i<JG.deco.length;i++)if(JG.deco[i].kind==="patch")jgDrawDecor(JG.deco[i])}   // sandy patches blend the green
  X.restore();
+ if(!lod){
+  for(i=0;i<JG.deco.length;i++)if(JG.deco[i].kind!=="patch")jgDrawDecor(JG.deco[i])}  // tufts, logs, branches, rocks, litter
  // ponds (on the floor, under the plants)
  for(i=0;i<JG.ponds.length;i++){
   p=Pp(JG.ponds[i].c,JG.ponds[i].r);
