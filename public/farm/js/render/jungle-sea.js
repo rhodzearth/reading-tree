@@ -653,15 +653,18 @@ var WC_T=0;            // last frame time (for smooth movement)
 
 // make the meadows and the herds once per land layout (called from jungleOverlay)
 // ---- wild cow placement: single cows scattered over the whole back jungle ----
-var WC_COUNT=40;       // how many wild cows in total
-var WC_GAP=2.2;        // no tree, bush or plant closer than this many tiles around a cow
+var WC_COUNT=160;      // how many wild cows in total
+var WC_GAP=2.0;        // no tree, bush or plant closer than this many tiles around a cow
 var WC_FRONT_X=3;      // a tree standing in front of a cow must not cover it: sideways reach (tiles)
 var WC_FRONT_Y=5;      // ...and how far in front the tree can be (tiles)
-var WC_APART=5;        // minimum distance between two cows (tiles)
+var WC_APART=3.5;      // minimum distance between two cows (tiles)
 
 function wcBuild(L,ponds){
- var rn=mk(808),W={meadows:[],cows:[]},tries,c,r,md,ok,k,it,q,sp,cw,list=JG.list,deco=JG.deco;
- for(tries=0;tries<8000&&W.cows.length<WC_COUNT;tries++){
+ var rn=mk(808),W={meadows:[],cows:[]},tries,c,r,md,ok,k,it,q,sp,cw,list=JG.list,deco=JG.deco,
+  grid={},gk,i,j,gi,gj,cell,CS=6;
+ // put every plant in a coarse grid, so each check only looks at the plants close to the cow
+ for(k=0;k<list.length;k++){it=list[k];gk=Math.floor(it.c/CS)+","+Math.floor(it.r/CS);(grid[gk]||(grid[gk]=[])).push(it)}
+ for(tries=0;tries<60000&&W.cows.length<WC_COUNT;tries++){
   c=L.c0-JG_DEPTH+rn()*(L.c1-L.c0+JG_DEPTH+8);
   r=L.r0-JG_DEPTH+rn()*(L.r1-L.r0+JG_DEPTH+8);
   if(!jgBack(c,r,L))continue;
@@ -671,11 +674,14 @@ function wcBuild(L,ponds){
   for(k=0;k<ponds.length&&ok;k++)if(Math.hypot(ponds[k].c-c,ponds[k].r-r)<ponds[k].rad*1.4+2)ok=false;
   for(k=0;k<W.cows.length&&ok;k++)if(Math.hypot(W.cows[k].c-c,W.cows[k].r-r)<WC_APART)ok=false;
   for(k=0;k<deco.length&&ok;k++)if(Math.hypot(deco[k].c-c,deco[k].r-r)<1.5)ok=false;   // rocks, logs, branches, tufts
-  for(k=0;k<list.length&&ok;k++){
-   it=list[k];
-   if(Math.hypot(it.c-c,it.r-r)<WC_GAP){ok=false;break}       // standing on or next to a plant
-   q=(it.c+it.r)-(c+r);
-   if(q>0&&q<WC_FRONT_Y&&Math.abs((it.c-it.r)-(c-r))<WC_FRONT_X)ok=false}   // a tree in front would hide the cow
+  gi=Math.floor(c/CS);gj=Math.floor(r/CS);
+  for(i=gi-1;i<=gi+1&&ok;i++)for(j=gj-1;j<=gj+1&&ok;j++){
+   cell=grid[i+","+j];if(!cell)continue;
+   for(k=0;k<cell.length;k++){
+    it=cell[k];
+    if(Math.hypot(it.c-c,it.r-r)<WC_GAP){ok=false;break}      // standing on or next to a plant
+    q=(it.c+it.r)-(c+r);
+    if(q>0&&q<WC_FRONT_Y&&Math.abs((it.c-it.r)-(c-r))<WC_FRONT_X){ok=false;break}}}   // a tree in front would hide the cow
   if(!ok)continue;
   sp=[];for(k=0;k<4;k++)sp.push([-24+rn()*50,-54+rn()*26,5+rn()*7,4+rn()*5,rn()*3]);
   q=rn()<.4;
