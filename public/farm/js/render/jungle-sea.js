@@ -460,7 +460,7 @@ function jungleOverlay(P){
   if(jgInPond(it.c,it.r,JG.ponds))continue;
   jgDraw(it)}}
   // ===== NOTHING TOUCHES THE WHITE BEACH (overrides the earlier versions above) =====
-var JG_CLEAR=9;     // nothing (plants, logs, rocks, ponds) grows closer than this many tiles to the white beach
+var JG_CLEAR=17;    // nothing grows within the sand bands (they reach 15.6 tiles), plus a small margin
 var JG_REACH=0;     // 0 = no plants are moved to the after-sand pass; everything is drawn before the sand
 
 // ground scatter: placed only at least JG_CLEAR tiles away from the beach
