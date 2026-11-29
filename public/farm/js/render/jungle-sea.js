@@ -69,6 +69,28 @@ function jgEdgeD(c,r,L){
  return d}
 
 // make the plant list once per land layout: a dense spread, nothing within JG_CLEAR of the beach
+// ---- extra scattered big trees, spread over the whole back jungle ----
+// A coarse grid of big trees (oak, broad, tall, palm). Sparse on purpose, so it reads as open forest.
+// Keeps the same JG_CLEAR distance from the white beach as every other plant.
+var JG_SCAT_STEP=5;                                  // grid size for the extra trees (tiles). Bigger = fewer trees
+var JG_SCAT_KEEP=0.5;                                // share of grid cells that get a tree (0..1)
+var JG_SCAT_TYPES=["oak","broad","tall","palm","palmY"];
+
+function jgScatter(L){
+ var rn=mk(4242),list=[],c,r,pc,pr,md,t,
+  c0=L.c0-JG_DEPTH,c1=L.c1+8,r0=L.r0-JG_DEPTH,r1=L.r1+8;
+ for(c=c0;c<c1;c+=JG_SCAT_STEP){
+  for(r=r0;r<r1;r+=JG_SCAT_STEP){
+   if(rn()>JG_SCAT_KEEP)continue;
+   pc=c+rn()*JG_SCAT_STEP;pr=r+rn()*JG_SCAT_STEP;
+   if(!jgBack(pc,pr,L))continue;
+   md=jgEdgeD(pc,pr,L);
+   if(md<JG_CLEAR)continue;                          // same beach clearance as the rest of the jungle
+   t=JG_SCAT_TYPES[Math.floor(rn()*JG_SCAT_TYPES.length)];
+   list.push({t:t,c:pc,r:pr,s:.9+rn()*.4,ph:rn()*6.28,k:Math.floor(rn()*3),a:(rn()-.5)*1.2,f:rn()<.5,md:md})}}
+ return list}
+
+// make the plant list once per land layout: the dense mix plus the extra scattered trees
 function jgBuild(L){
  var rn=mk(77),list=[],c,r,t,c0=L.c0-JG_DEPTH,c1=L.c1+8,r0=L.r0-JG_DEPTH,r1=L.r1+8,pc,pr,md;
  for(c=c0;c<c1;c+=JG_STEP){
@@ -81,6 +103,7 @@ function jgBuild(L){
    if(md<JG_CLEAR)continue;                       // too close to the white beach: nothing here
    t=JG_TYPES[Math.floor(rn()*JG_TYPES.length)];
    list.push({t:t,c:pc,r:pr,s:.85+rn()*.5,ph:rn()*6.28,k:Math.floor(rn()*3),a:(rn()-.5)*1.2,f:rn()<.5,md:md})}}
+ list=list.concat(jgScatter(L));                  // add the scattered big trees
  list.sort(function(a,b){return(a.c+a.r)-(b.c+b.r)});   // far plants first, near plants last
  return list}
 
