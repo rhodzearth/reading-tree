@@ -54,8 +54,8 @@ var JG_BIG=["oak","broad","tall","palm"];   // the only plants drawn when zoomed
 
 // make the plant list once per land layout: a dense, even spread that reaches far back
 // ---- open strip by the shore: no trees, plants or ponds here, so the jungle edge does not look cut ----
-var JG_MARGIN=6;    // below this distance from the shore, only small plants, and their density grows smoothly
-var JG_REACH=18;    // keep equal to SHORE_FADE_END (shore-extend.js): plants this close are drawn after the shore fade
+var JG_REACH=18;    // plants this close to the shore are drawn after the shore fade (jgFringe). Keep equal to SHORE_FADE_END
+var JG_MARGIN=6;
 
 // distance (tiles) from a jungle point to the nearest straight shore edge
 function jgEdgeD(c,r,L){
@@ -189,7 +189,6 @@ function jgCanopy(cx,cy,R,n,p,seed){
   x=cx+(rn()-.5)*R*1.1;y=cy+(rn()-.2)*R*.7;
   X.fillStyle="rgba(4,18,6,.45)";X.beginPath();X.arc(x,y,R*(.03+rn()*.04),0,7);X.fill()}}
 
-// a trunk with a round shaded look (dark edges, lit middle) and bark lines
 // a trunk with flared roots, bark cracks, a moss patch and a shaded foot
 function jgTrunk(x,y,w,h,lean,tint){
  var tx=x+lean,ty=y-h,g,i,n,bx,by,rn=mk(Math.round(x*7+h));
@@ -244,7 +243,6 @@ function jgSapling(ox,oy,k){
  jgTrunk(ox,oy,4,52,k-1,"#8a6a3c");
  jgCanopy(ox,oy-72,22,7,JGY,370+k)}
 
-// palm with shaded fronds
 // palm with a ringed trunk, arching fronds and leaflets along each frond
 function jgPalm(x,y,s,a,ph){
  var h=110*s,lean=Math.sin(ph)*16*s,tx=x+lean,ty=y-h,mx=x+lean*.25,my=y-h*.55,k,j,ang,L,ex,ey,cx,cy,t,u,fx,fy;
@@ -275,7 +273,6 @@ function jgPalm(x,y,s,a,ph){
  X.fillStyle="#5a3d1e";X.beginPath();X.arc(tx-3*s,ty+5*s,3.4*s,0,7);X.fill();
  X.beginPath();X.arc(tx+3.5*s,ty+6*s,3.4*s,0,7);X.fill()}
 
-// a low fern with shading
 // a low fern: arching fronds with small leaflets (pinnae) along each one
 function jgFern(x,y,s,a){
  var k,j,ang,L,ex,ey,cx,cy,t,u,fx,fy;
@@ -355,7 +352,6 @@ function jgDraw(it){
  X.save();X.translate(p[0],p[1]);if(it.f)X.scale(-1,1);
  X.drawImage(sp.c,-sp.ox*s,-sp.oy*s,sp.w*s,sp.h*s);X.restore()}
 
-// Paint the back jungle: dense forest floor first (no gaps), then the plants (far to near)
 // ---------- ponds ----------
 // the outline of a pond in screen space; sc = 1 water, >1 wider rim
 function jgPondShape(pd,sc){
@@ -369,8 +365,6 @@ function jgPath(pts){
  pts.forEach(function(z,j){j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])});
  X.closePath()}
 
-// make the ponds once per land layout: a few blobs inside the back jungle, never touching the land or each other
-// make the ponds once per land layout: many small ponds and some big ones, spread over the whole back jungle
 // make the ponds once per land layout: many small ponds and some big ones, kept away from the shore
 function jgPonds(L){
  var rn=mk(131),list=[],tries,pd,k,a,rad,pts,ok,i,c,r,n,small,goal=28;
@@ -433,10 +427,6 @@ function jgPond(pd){
   X.moveTo(z[0]+wd*.01,z[1]);X.lineTo(z[0]+q*.2,z[1]-q*.8)}
  X.stroke()}
 
-// Paint the back jungle: dense forest floor, then ponds, then the plants (far to near), none in the water
-// Paint the back jungle: ragged forest floor, grassy clearing, ponds, then the plants (far to near)
-// Paint the back jungle: straight shore, open grassy strip, forest floor, ponds, then the plants (far to near)
-// Paint the back jungle: forest floor running under the sand (no seam), open strip by the shore, ponds, then plants (far to near)
 // Paint the back jungle: forest floor under the sand, ground scatter, ponds, then plants (far to near)
 function jungleOverlay(P){
  var L=jgLayout(P),key=L.c0+","+L.c1+","+L.r0+","+L.r1+","+P.length,
@@ -469,7 +459,8 @@ function jungleOverlay(P){
   if(it.md<JG_REACH)continue;                   // near the shore: drawn later by jgFringe()
   if(jgInPond(it.c,it.r,JG.ponds))continue;
   jgDraw(it)}}
-  // plants near the shore: drawn AFTER the shore fade, so they stand on top of the sand and green blend
+
+// plants near the shore: drawn AFTER the shore fade, so they stand on top of the sand and green blend
 function jgFringe(){
  if(!JG||LOD>1)return;
  var i,it,p,x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260;
