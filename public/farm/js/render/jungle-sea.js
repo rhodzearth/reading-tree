@@ -508,7 +508,6 @@ function jungleOverlay(P){
   p=Pp(JG.ponds[i].c,JG.ponds[i].r);
   if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
   jgPond(JG.ponds[i])}
-   wcMeadows();
  // plants (only the ones on screen, and none standing in a pond)
  wcStep();var wcl=lod?[]:wcList(),wj=0;
  for(i=0;i<JG.list.length;i++){
@@ -640,9 +639,9 @@ function jgWallNow(){
 // A few herds live in grassy clearings in the back jungle. Cows are drawn live (not cached) so they can walk, graze and swing the tail.
 // The cow picture is copied from drawCow in cow-shed-dialog.js. Only the size and the position are different.
 var WC_HERDS=6;        // number of meadows (one herd each)
-var WC_R=7;            // meadow radius in tiles
+var WC_R=5;            // herd area radius in tiles (trees are cleared inside it)
 var WC_RANGE=70;       // how far from your land (tiles) the meadows may be
-var WC_SCALE=0.4;      // cow size. The cow in the shed is 1.0. Smaller = smaller cow in the jungle
+var WC_SCALE=0.52;     // cow size. The cow in the shed is 1.0. Smaller = smaller cow in the jungle
 var WC_SPEED=0.45;     // walking speed in tiles per second
 var WC_PAL=[
  {m:"#f6f2ea",d:"#d6d0c2",s:"#2a2a2e"},   // white with black spots
@@ -674,12 +673,12 @@ function wcBuild(L,ponds){
    sp=[];for(k=0;k<4;k++)sp.push([-24+rn()*50,-54+rn()*26,5+rn()*7,4+rn()*5,rn()*3]);
    a=rn()*6.283;rr=rn()*(WC_R-2);
    cw={c:m.c+Math.cos(a)*rr,r:m.r+Math.sin(a)*rr,hc:m.c,hr:m.r,tc:0,tr:0,dir:rn()<.5?-1:1,st:"idle",t:rn()*3,
-    ph:rn()*6,hd:0,tp:rn()*6,z:j===n?.55:.92+rn()*.16,sp:sp,pal:WC_PAL[Math.floor(rn()*WC_PAL.length)]};
+    ph:rn()*6,hd:(rn()<.4?1:0),tp:rn()*6,z:j===n?.55:.92+rn()*.16,sp:sp,pal:WC_PAL[Math.floor(rn()*WC_PAL.length)]};
    W.cows.push(cw)}}
  return W}
 
 // move the cows (once per frame)
-function wcStep(){
+function wcStep(){return;
  var n=performance.now(),dt=WC_T?Math.min(.05,(n-WC_T)/1000):0,W=JG&&JG.wild,i,c,dx,dy,d,s,q,v,a,rr;
  WC_T=n;if(!W||!dt)return;
  for(i=0;i<W.cows.length;i++){
