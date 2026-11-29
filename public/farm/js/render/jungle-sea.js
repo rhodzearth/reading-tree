@@ -459,3 +459,57 @@ function jungleOverlay(P){
   if(it.md<JG_REACH)continue;                   // near the shore: drawn later by jgFringe()
   if(jgInPond(it.c,it.r,JG.ponds))continue;
   jgDraw(it)}}
+  // ===== NOTHING TOUCHES THE WHITE BEACH (overrides the earlier versions above) =====
+var JG_CLEAR=9;     // nothing (plants, logs, rocks, ponds) grows closer than this many tiles to the white beach
+var JG_REACH=0;     // 0 = no plants are moved to the after-sand pass; everything is drawn before the sand
+
+// ground scatter: placed only at least JG_CLEAR tiles away from the beach
+function jgDecor(L){
+ var rn=mk(555),out=[],i,k,c,r;
+ for(i=0;i<260;i++){
+  if(rn()<.5){c=L.c0-rn()*JG_DEPTH;r=L.r1-JG_CLEAR-rn()*5}    // left shore strip, clear of the sand
+  else{c=L.c1-JG_CLEAR-rn()*5;r=L.r0-rn()*JG_DEPTH}          // right shore strip, clear of the sand
+  k=rn();
+  out.push({kind:k<.25?"patch":k<.5?"tuft":k<.65?"log":k<.78?"branch":k<.9?"rock":"litter",
+   c:c,r:r,len:.8+rn()*1.4,ang:(rn()-.5)*.8,rad:1.2+rn()*1.4})}
+ return out}
+
+// plants: nothing is planted closer than JG_CLEAR tiles to the beach
+function jgBuild(L){
+ var rn=mk(77),list=[],c,r,t,c0=L.c0-JG_DEPTH,c1=L.c1+8,r0=L.r0-JG_DEPTH,r1=L.r1+8,pc,pr,md;
+ for(c=c0;c<c1;c+=JG_STEP){
+  for(r=r0;r<r1;r+=JG_STEP){
+   if(!jgBack(c,r,L))continue;
+   if(rn()>JG_KEEP)continue;
+   pc=c+rn()*JG_STEP;pr=r+rn()*JG_STEP;          // random spot inside each cell, so it looks natural
+   if(!jgBack(pc,pr,L))continue;
+   md=jgEdgeD(pc,pr,L);
+   if(md<JG_CLEAR)continue;                       // too close to the white beach: nothing here
+   t=JG_TYPES[Math.floor(rn()*JG_TYPES.length)];
+   list.push({t:t,c:pc,r:pr,s:.85+rn()*.5,ph:rn()*6.28,k:Math.floor(rn()*3),a:(rn()-.5)*1.2,f:rn()<.5,md:md})}}
+ list.sort(function(a,b){return(a.c+a.r)-(b.c+b.r)});   // far plants first, near plants last
+ return list}
+
+// ponds: kept away from the beach as well
+function jgPonds(L){
+ var rn=mk(131),list=[],tries,pd,k,a,rad,pts,ok,i,c,r,n,small,goal=28;
+ for(tries=0;tries<3000&&list.length<goal;tries++){
+  c=L.c0-JG_DEPTH*.9+rn()*(L.c1-L.c0+JG_DEPTH*.9);
+  r=L.r0-JG_DEPTH*.9+rn()*(L.r1-L.r0+JG_DEPTH*.9);
+  small=rn()<.6;                                  // 60% small ponds, 40% big ones
+  rad=small?1+rn()*1.2:3.5+rn()*2.5;
+  n=small?10:12;
+  if(jgEdgeD(c,r,L)<JG_CLEAR+rad*1.5)continue;    // keep every pond clear of the white beach
+  pts=[];ok=jgBack(c,r,L);
+  for(i=0;i<n;i++){
+   a=i/n*6.283;k=.8+rn()*.3;
+   pts.push([Math.cos(a)*rad*k,Math.sin(a)*rad*k]);
+   if(!jgBack(c+Math.cos(a)*rad*1.4,r+Math.sin(a)*rad*1.4,L))ok=false}
+  if(!ok)continue;
+  for(k=0;k<list.length;k++){                     // keep a small gap between ponds
+   if(Math.hypot(list[k].c-c,list[k].r-r)<list[k].rad+rad+1.5){ok=false;break}}
+  if(!ok)continue;
+  pd={c:c,r:r,rad:rad,pts:pts,seed:Math.floor(rn()*9999),pads:[],small:small};
+  for(i=0;i<(small?2:4);i++){pd.pads.push([(rn()-.5)*rad*1.2,(rn()-.5)*rad*1.2,.05+rn()*.04,rn()<.3?1:0])}
+  list.push(pd)}
+ return list}
