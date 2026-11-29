@@ -548,3 +548,32 @@ function jgWallDraw(list){
   it=list[i];
   p=Pp(it.c,it.r);
   X.fillStyle="red";X.beginPath();X.arc(p[0],p[1],5,0,6.283);X.fill()}}
+  // ===== TREE WALL (direct draw, called from shore-extend_1.js) =====
+// A straight row of trees on the boundary between the white sand and the dark green jungle.
+var JG_WALL_IN=1.2;                                  // how far inside the jungle the trunks stand (tiles)
+var JG_WALL_STEP=2.0;                                // spacing between trees along the edge (tiles)
+var JG_WALL_RUN=160;                                 // how far along the edge the wall reaches (tiles)
+var JG_WALL_TYPES=["oak","broad","palm","tall"];     // tree types used in the wall
+
+function jgWallNow(){
+ var L=jgLayout(G.P),rn=mk(2024),list=[],i,n=Math.ceil(JG_WALL_RUN/JG_WALL_STEP),u,t,it,p;
+ // DIAGNOSTIC: a magenta box in the empty area below the HUD. If you see it, this function runs.
+ X.fillStyle="#ff00ff";X.fillRect(12,560,30,30);
+ // left edge: along r = L.r1, running out to the left
+ for(i=0;i<n;i++){
+  u=L.c0-1-i*JG_WALL_STEP;
+  t=JG_WALL_TYPES[Math.floor(rn()*JG_WALL_TYPES.length)];
+  list.push({t:t,c:u,r:L.r1-JG_WALL_IN,s:.95+rn()*.1,k:Math.floor(rn()*3),f:rn()<.5})}
+ // right edge: along c = L.c1, running up
+ for(i=0;i<n;i++){
+  u=L.r0-1-i*JG_WALL_STEP;
+  t=JG_WALL_TYPES[Math.floor(rn()*JG_WALL_TYPES.length)];
+  list.push({t:t,c:L.c1-JG_WALL_IN,r:u,s:.95+rn()*.1,k:Math.floor(rn()*3),f:rn()<.5})}
+ // far trees first, near trees last
+ list.sort(function(a,b){return(a.c+a.r)-(b.c+b.r)});
+ // draw the trees (no screen culling, so nothing is hidden by a bad check)
+ for(i=0;i<list.length;i++)jgDraw(list[i]);
+ // DIAGNOSTIC: a red dot at the base of every wall tree
+ for(i=0;i<list.length;i++){
+  p=Pp(list[i].c,list[i].r);
+  X.fillStyle="red";X.beginPath();X.arc(p[0],p[1],3,0,6.283);X.fill()}}

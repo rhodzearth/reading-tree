@@ -1,6 +1,7 @@
-// ===== SHORE EXTEND (v5): the main shoreline continued to the top, straight ======
-// The straight white beach and sea bands, as they were before the blend.
-// No fade or wobble. Drawn after drawSea() (which draws the jungle), only in jungle mode.
+// ===== SHORE EXTEND (v6): the main shoreline continued to the top, straight ======
+// The straight white beach and sea bands (unchanged from v5).
+// After the sand, it calls jgWallNow() (jungle-sea_1.js) to draw the tree wall.
+// Drawn only in jungle mode.
 
 // zoomed in (LOD 1): all layers, as drawSea() uses them
 var SHORE_LY=[
@@ -31,10 +32,12 @@ function shoreExtend(P){
   // right: along the back-right jungle edge, from the land out to the top of the screen
   shoreRect([[L.c1,far],[L.c1+d,far],[L.c1+d,L.r0],[L.c1,L.r0]])}}
 
-// wrap drawSea so the extension is drawn on top of it, only in jungle mode
+// wrap drawSea so the extension and the tree wall are drawn on top of it, only in jungle mode
 (function(){
  var base=drawSea;
  drawSea=function(){
   base.apply(this,arguments);
   var jf=(X.canvas.id!=="vCanvas"&&SCPREV)?SCPREV==="jungle":((X.canvas.id==="vCanvas"?(V&&V.sc):(S&&S.sc))==="jungle");
-  if(jf&&G.P&&G.P.length)shoreExtend(G.P)}})();
+  if(jf&&G.P&&G.P.length){
+   shoreExtend(G.P);
+   jgWallNow()}}})();
