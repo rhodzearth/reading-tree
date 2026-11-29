@@ -74,9 +74,9 @@ function jgEdgeD(c,r,L){
 // ---- extra scattered big trees, spread over the whole back jungle ----
 // A coarse grid of big trees (oak, broad, tall, palm). Sparse on purpose, so it reads as open forest.
 // Keeps the same JG_CLEAR distance from the white beach as every other plant.
-var JG_SCAT_STEP=5;                                  // grid size for the extra trees (tiles). Bigger = fewer trees
-var JG_SCAT_KEEP=0.5;                                // share of grid cells that get a tree (0..1)
-var JG_SCAT_TYPES=["oak","broad","tall","palm","palmY"];
+var JG_SCAT_STEP=4;                                  // grid size for the extra trees (tiles). Bigger = fewer trees
+var JG_SCAT_KEEP=0.8;                                // share of grid cells that get a tree (0..1)
+var JG_SCAT_TYPES=["oak","oak","oak","broad","broad","broad","tall","tall","palm","palmY"];
 
 function jgScatter(L){
  var rn=mk(4242),list=[],c,r,pc,pr,md,t,
@@ -677,7 +677,7 @@ function wcBuild(L,ponds){
   for(i=Math.floor(it.bx0/GS);i<=Math.floor(it.bx1/GS);i++)
    for(j=Math.floor(it.by0/GS);j<=Math.floor(it.by1/GS);j++){gk=i+","+j;(grid[gk]||(grid[gk]=[])).push(it)}}
  // 2. try random spots; keep only spots where nothing overlaps the cow picture
- for(tries=0;tries<80000&&W.cows.length<WC_COUNT;tries++){
+ for(tries=0;tries<200000&&W.cows.length<WC_COUNT;tries++){
   c=L.c0-JG_DEPTH+rn()*(L.c1-L.c0+JG_DEPTH+8);
   r=L.r0-JG_DEPTH+rn()*(L.r1-L.r0+JG_DEPTH+8);
   if(!jgBack(c,r,L))continue;
