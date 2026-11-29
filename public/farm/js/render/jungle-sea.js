@@ -1,7 +1,8 @@
 // ===== PURE-CODE 3D JUNGLE on the back of the farm (top-left and top-right) =====
-// A dense shaded forest floor covers the whole back area, and the plants are drawn on top.
-// Each plant type and the forest floor are drawn ONCE into cached images. Each frame only copies them.
+// Realistic 3D trees, bushes, palms, rocks and ponds, with cast shadows and light from the top-left.
+// Each plant type is drawn ONCE into a cached image (JSPR). Each frame only copies them.
 // Called from drawSea() as jungleOverlay(G.P).
+// Nothing grows within JG_CLEAR tiles of the white beach, so no bush is cut by the sand bands.
 
 // ---- tuning knobs ----
 var JG_DEPTH=220;     // how far back (in tiles) the jungle reaches from your land, toward the top of the screen
@@ -37,6 +38,14 @@ var JGP=[
 var JGY=["#3f8a2e","#5fae3e","#9ad65e"];   // young, bright leaves
 var JGF=["#e066c8","#9b59d0","#ff8fd0","#ffd23a"]; // flower colours
 
+// ---- distances from the white beach ----
+var JG_CLEAR=17;    // nothing (plants, logs, rocks, ponds) grows closer than this many tiles to the white beach.
+                    // The sand bands reach 15.6 tiles, so 17 keeps every plant clear of them.
+var JG_REACH=0;     // 0 = no plant is drawn after the sand, so nothing sits on top of the beach
+var JG_MARGIN=6;    // kept for compatibility
+var JG_SMALL=2.5;   // kept for compatibility
+var JG_SHORE_TYPES=["palmY","palmY","bushSmall","bushSmall","fern","fern","orchid","sapling"];
+
 // bounding box of all your land (tile numbers)
 function jgLayout(P){
  var L={c0:1e9,c1:-1e9,r0:1e9,r1:-1e9},i;
@@ -52,11 +61,6 @@ var JG_TYPES=["oak","oak","broad","broad","broad","tall","tall","tall","tall","s
  "fern","fern","fern","fern","orchid","vine"];
 var JG_BIG=["oak","broad","tall","palm"];   // the only plants drawn when zoomed far out
 
-// make the plant list once per land layout: a dense, even spread that reaches far back
-// ---- open strip by the shore: no trees, plants or ponds here, so the jungle edge does not look cut ----
-var JG_REACH=18;    // plants this close to the shore are drawn after the shore fade (jgFringe). Keep equal to SHORE_FADE_END
-var JG_MARGIN=6;
-
 // distance (tiles) from a jungle point to the nearest straight shore edge
 function jgEdgeD(c,r,L){
  var d=1e9;
@@ -64,12 +68,7 @@ function jgEdgeD(c,r,L){
  if(r<L.r0)d=Math.min(d,L.c1-c);
  return d}
 
-// make the plant list once per land layout; nothing grows inside the open strip by the shore
-// ---- transition zone by the shore: small sparse plants only ----
-var JG_SMALL=2.5;   // closer than this (tiles) to the shore: nothing grows
-var JG_SHORE_TYPES=["palmY","palmY","bushSmall","bushSmall","fern","fern","orchid","sapling"];   // small plants allowed in the transition zone
-
-// make the plant list once per land layout: big plants stay back, small ones may reach the transition zone
+// make the plant list once per land layout: a dense spread, nothing within JG_CLEAR of the beach
 function jgBuild(L){
  var rn=mk(77),list=[],c,r,t,c0=L.c0-JG_DEPTH,c1=L.c1+8,r0=L.r0-JG_DEPTH,r1=L.r1+8,pc,pr,md;
  for(c=c0;c<c1;c+=JG_STEP){
@@ -79,61 +78,61 @@ function jgBuild(L){
    pc=c+rn()*JG_STEP;pr=r+rn()*JG_STEP;          // random spot inside each cell, so it looks natural
    if(!jgBack(pc,pr,L))continue;
    md=jgEdgeD(pc,pr,L);
-   if(md<JG_SMALL)continue;                       // right at the shore: nothing grows
-   if(md<JG_MARGIN){
-    if(rn()>(md-JG_SMALL)/(JG_MARGIN-JG_SMALL))continue;   // density grows smoothly away from the shore
-    t=JG_SHORE_TYPES[Math.floor(rn()*JG_SHORE_TYPES.length)]}
-   else t=JG_TYPES[Math.floor(rn()*JG_TYPES.length)];
+   if(md<JG_CLEAR)continue;                       // too close to the white beach: nothing here
+   t=JG_TYPES[Math.floor(rn()*JG_TYPES.length)];
    list.push({t:t,c:pc,r:pr,s:.85+rn()*.5,ph:rn()*6.28,k:Math.floor(rn()*3),a:(rn()-.5)*1.2,f:rn()<.5,md:md})}}
  list.sort(function(a,b){return(a.c+a.r)-(b.c+b.r)});   // far plants first, near plants last
  return list}
 
-// ---- ground scatter along both shores: sandy patches, grass tufts, logs, branches, rocks, leaf litter ----
-// built once per land layout; every item sits inside the shore strip, 1.5 tiles or more from the edge
+// ---- ground scatter: grass tufts, logs, branches, rocks, leaf litter (all at least JG_CLEAR from the beach) ----
 function jgDecor(L){
  var rn=mk(555),out=[],i,k,c,r;
  for(i=0;i<260;i++){
-  if(rn()<.5){c=L.c0-rn()*JG_DEPTH;r=L.r1-1.5-rn()*(JG_MARGIN-1.5)}    // left shore strip
-  else{c=L.c1-1.5-rn()*(JG_MARGIN-1.5);r=L.r0-rn()*JG_DEPTH}          // right shore strip
+  if(rn()<.5){c=L.c0-rn()*JG_DEPTH;r=L.r1-JG_CLEAR-rn()*5}    // left shore strip, clear of the sand
+  else{c=L.c1-JG_CLEAR-rn()*5;r=L.r0-rn()*JG_DEPTH}          // right shore strip, clear of the sand
   k=rn();
-  out.push({kind:k<.25?"patch":k<.5?"tuft":k<.65?"log":k<.78?"branch":k<.9?"rock":"litter",
+  out.push({kind:k<.35?"tuft":k<.55?"log":k<.7?"branch":k<.87?"rock":"litter",
    c:c,r:r,len:.8+rn()*1.4,ang:(rn()-.5)*.8,rad:1.2+rn()*1.4})}
  return out}
 
 // draw one decor item (screen coordinates from Pp)
 function jgDrawDecor(d){
- var p=Pp(d.c,d.r),i,q;
- if(d.kind==="patch"){                             // sandy soil blended into the green
-  X.fillStyle="rgba(176,146,96,.32)";X.beginPath();
-  for(i=0;i<10;i++){q=Pp(d.c+Math.cos(i*.628)*d.rad,d.r+Math.sin(i*.628)*d.rad);i?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1])}
-  X.closePath();X.fill();return}
+ var p=Pp(d.c,d.r),i,q,g;
  if(d.kind==="tuft"){                              // a little clump of grass blades
   X.strokeStyle="#7fb84a";X.lineWidth=1.2;X.beginPath();
   for(i=-2;i<=2;i++){X.moveTo(p[0]+i*2.5,p[1]);X.lineTo(p[0]+i*3.2,p[1]-7-Math.abs(i)*1.5)}
   X.stroke();return}
- if(d.kind==="log"){                               // fallen log with a shadow
+ if(d.kind==="log"){                               // fallen log: cast shadow, round body, light bark edge
   q=Pp(d.c+Math.cos(d.ang)*d.len,d.r+Math.sin(d.ang)*d.len);
   X.lineCap="round";
+  X.strokeStyle="rgba(10,20,8,.5)";X.lineWidth=9;X.beginPath();X.moveTo(p[0]+3,p[1]+3);X.lineTo(q[0]+3,q[1]+3);X.stroke();
   X.strokeStyle="#3a2412";X.lineWidth=7;X.beginPath();X.moveTo(p[0],p[1]+1);X.lineTo(q[0],q[1]+1);X.stroke();
   X.strokeStyle="#8a5e34";X.lineWidth=5;X.beginPath();X.moveTo(p[0],p[1]);X.lineTo(q[0],q[1]);X.stroke();
+  X.strokeStyle="rgba(220,170,110,.45)";X.lineWidth=1.4;X.beginPath();X.moveTo(p[0],p[1]-1.5);X.lineTo(q[0],q[1]-1.5);X.stroke();
   X.lineCap="butt";return}
  if(d.kind==="branch"){                            // small dry branch with a twig
   q=Pp(d.c+Math.cos(d.ang)*d.len*.8,d.r+Math.sin(d.ang)*d.len*.8);
-  X.strokeStyle="#6b4a2a";X.lineWidth=1.6;X.lineCap="round";X.beginPath();
+  X.strokeStyle="rgba(10,20,8,.4)";X.lineWidth=1.6;X.lineCap="round";X.beginPath();
+  X.moveTo(p[0]+1.5,p[1]+1.5);X.lineTo(q[0]+1.5,q[1]+1.5);X.stroke();
+  X.strokeStyle="#6b4a2a";X.lineWidth=1.6;X.beginPath();
   X.moveTo(p[0],p[1]);X.lineTo(q[0],q[1]);
   X.moveTo(p[0]+(q[0]-p[0])*.5,p[1]+(q[1]-p[1])*.5);X.lineTo(p[0]+(q[0]-p[0])*.5+5,p[1]+(q[1]-p[1])*.5-5);
   X.stroke();X.lineCap="butt";return}
- if(d.kind==="rock"){                              // small grey stone with a light top
-  X.fillStyle="rgba(20,30,20,.35)";X.beginPath();X.ellipse(p[0]+2,p[1]+3,6,2.5,0,0,6.283);X.fill();
-  X.fillStyle="#8d9186";X.beginPath();X.ellipse(p[0],p[1],6,4,0,0,6.283);X.fill();
-  X.fillStyle="#c5c8bd";X.beginPath();X.ellipse(p[0]-1.5,p[1]-1.5,2.5,1.5,0,0,6.283);X.fill();return}
+ if(d.kind==="rock"){                              // 3D stone: cast shadow, lit top-left face, dark bottom-right face
+  X.fillStyle="rgba(10,20,10,.45)";X.beginPath();X.ellipse(p[0]+3,p[1]+3,8,3,0,0,6.283);X.fill();
+  g=X.createLinearGradient(p[0]-7,p[1]-6,p[0]+6,p[1]+4);
+  g.addColorStop(0,"#d4d8cc");g.addColorStop(.5,"#8d9186");g.addColorStop(1,"#4d5148");
+  X.fillStyle=g;X.beginPath();
+  X.moveTo(p[0]-6,p[1]+1);X.quadraticCurveTo(p[0]-7,p[1]-5,p[0]-1,p[1]-6);
+  X.quadraticCurveTo(p[0]+5,p[1]-7,p[0]+7,p[1]-1);X.quadraticCurveTo(p[0]+6,p[1]+4,p[0],p[1]+4);
+  X.quadraticCurveTo(p[0]-5,p[1]+4,p[0]-6,p[1]+1);X.fill();
+  X.fillStyle="rgba(240,245,230,.55)";X.beginPath();X.ellipse(p[0]-2,p[1]-4,2.5,1.4,-.3,0,6.283);X.fill();return}
  // leaf litter: small brown and orange specks
  for(i=0;i<6;i++){
-  X.fillStyle=i%2?"#8c5a2b":"#b9793a";
+  X.fillStyle=i%2?"rgba(60,36,16,.8)":"rgba(185,121,58,.85)";
   X.beginPath();X.ellipse(p[0]+(i*7%11)-5,p[1]+(i*5%7)-3,2,1,i*.7,0,6.283);X.fill()}}
 
-// fill a straight rectangle given in tile numbers
-// (no longer used: the grassy strip was removed. You can leave this here or delete it.)
+// fill a straight rectangle given in tile numbers (kept for compatibility, not used)
 function jgRectFill(c0,r0,c1,r1){
  var a=Pp(c0,r0),b=Pp(c1,r0),c=Pp(c1,r1),d=Pp(c0,r1);
  X.beginPath();X.moveTo(a[0],a[1]);X.lineTo(b[0],b[1]);X.lineTo(c[0],c[1]);X.lineTo(d[0],d[1]);X.closePath();X.fill()}
@@ -146,14 +145,14 @@ function jgPuff(x,y,r,p){
  g.addColorStop(0,p[2]);g.addColorStop(.55,p[1]);g.addColorStop(1,p[0]);
  X.fillStyle=g;X.beginPath();X.arc(x,y,r,0,7);X.fill()}
 
-// soft dark ground shadow (an ellipse that fades out)
-function jgShadow(x,y,rx,ry){
+// soft dark ground shadow (an ellipse that fades out). al = darkness (0..1)
+function jgShadow(x,y,rx,ry,al){
+ var a=al===undefined?.5:al,g;
  X.save();X.translate(x,y);X.scale(1,ry/rx);
- var g=X.createRadialGradient(0,0,0,0,0,rx);
- g.addColorStop(0,"rgba(0,0,0,.5)");g.addColorStop(1,"rgba(0,0,0,0)");
+ g=X.createRadialGradient(0,0,0,0,0,rx);
+ g.addColorStop(0,"rgba(0,0,0,"+a+")");g.addColorStop(.6,"rgba(0,0,0,"+(a*.5)+")");g.addColorStop(1,"rgba(0,0,0,0)");
  X.fillStyle=g;X.beginPath();X.arc(0,0,rx,0,7);X.fill();X.restore()}
 
-// a leafy canopy: shadow, dark back puffs, mid puffs, bright highlights on top-left
 // one almond-shaped leaf pointing along angle ang; rim = optional light edge
 function jgLeaf(x,y,len,ang,col,rim){
  var w=len*.42;
@@ -164,14 +163,18 @@ function jgLeaf(x,y,len,ang,col,rim){
  if(rim){X.strokeStyle=rim;X.lineWidth=.6;X.beginPath();X.moveTo(0,0);X.quadraticCurveTo(len*.5,-w*.6,len*.9,-w*.05);X.stroke()}
  X.restore()}
 
-// a leafy canopy: shadow, dark body, leaf clusters lit from the top-left, sun flecks, dark gaps
+// a leafy 3D canopy: ground shadow, deep shade underneath, lit body, pale sunlit tops, leaves, flecks, gaps
 function jgCanopy(cx,cy,R,n,p,seed){
  var rn=mk(seed),i,a,d,x,y,r,cnt,sh,leaf,dark=p[0],mid=p[1],lit=p[2];
- jgShadow(cx+R*.12,cy+R*.62,R*1.05,R*.32);
- // 1. dark inner body
- for(i=0;i<n;i++){a=rn()*6.28;d=R*.55*rn();x=cx+Math.cos(a)*d;y=cy+Math.sin(a)*d*.65;r=R*(.36+rn()*.2);
+ // 0. cast shadow on the ground (thrown to the bottom-right, away from the light)
+ jgShadow(cx+R*.2,cy+R*.7,R*1.15,R*.36,.6);
+ // 1. deep shade: dark puffs low in the clump (gives the clump its volume)
+ for(i=0;i<n;i++){a=rn()*6.28;d=R*.5*rn();x=cx+Math.cos(a)*d;y=cy+Math.sin(a)*d*.6+R*.14;r=R*(.34+rn()*.18);
   jgPuff(x,y,r,[dark,dark,mid])}
- // 2. many small leaves; the top-left side is brighter, the bottom-right darker
+ // 2. body: mid-tone puffs, lit on the top-left
+ for(i=0;i<n;i++){a=rn()*6.28;d=R*.6*rn();x=cx+Math.cos(a)*d;y=cy+Math.sin(a)*d*.62-R*.04;r=R*(.3+rn()*.16);
+  jgPuff(x,y,r,[dark,mid,lit])}
+ // 3. many small leaves; the top-left side is brighter, the bottom-right darker
  cnt=Math.round(n*5);
  for(i=0;i<cnt;i++){
   a=rn()*6.28;d=R*(.15+.8*Math.sqrt(rn()));
@@ -179,17 +182,22 @@ function jgCanopy(cx,cy,R,n,p,seed){
   sh=(Math.cos(a+2.36)+1)/2;            // 1 = top-left (light), 0 = bottom-right (shade)
   leaf=sh>.6?lit:(sh>.3?mid:dark);
   jgLeaf(x,y,R*(.2+rn()*.14),a+(rn()-.5)*.8,leaf,sh>.55?"rgba(220,255,160,.35)":null)}
- // 3. sun flecks on the top-left edge
+ // 4. sunlit tops: small pale puffs on the top-left edge
+ for(i=0;i<Math.ceil(n*.5);i++){
+  a=Math.PI*(1.1+rn()*.6);d=R*(.4+rn()*.3);
+  x=cx+Math.cos(a)*d;y=cy+Math.sin(a)*d*.7;
+  jgPuff(x,y,R*(.09+rn()*.07),[mid,lit,"#b9ec7a"])}
+ // 5. sun flecks on the top-left edge
  for(i=0;i<Math.ceil(n*.8);i++){
   x=cx-R*.4+rn()*R*.55;y=cy-R*.5+rn()*R*.35;
   X.fillStyle="rgba(200,255,140,"+(.25+rn()*.3).toFixed(2)+")";
   X.beginPath();X.arc(x,y,R*(.03+rn()*.03),0,7);X.fill()}
- // 4. dark gaps between leaves
+ // 6. dark gaps between leaves
  for(i=0;i<Math.ceil(n*.5);i++){
   x=cx+(rn()-.5)*R*1.1;y=cy+(rn()-.2)*R*.7;
   X.fillStyle="rgba(4,18,6,.45)";X.beginPath();X.arc(x,y,R*(.03+rn()*.04),0,7);X.fill()}}
 
-// a trunk with flared roots, bark cracks, a moss patch and a shaded foot
+// a trunk with flared roots, bark cracks, a light stripe on the lit side, a moss patch and a shaded foot
 function jgTrunk(x,y,w,h,lean,tint){
  var tx=x+lean,ty=y-h,g,i,n,bx,by,rn=mk(Math.round(x*7+h));
  // flared roots at the base (drawn first, under the trunk)
@@ -198,7 +206,7 @@ function jgTrunk(x,y,w,h,lean,tint){
   X.beginPath();X.moveTo(x+sd*w*.25,y-3);
   X.quadraticCurveTo(x+sd*w*.75,y-4,x+sd*w*.95,y+3);
   X.quadraticCurveTo(x+sd*w*.5,y+1,x+sd*w*.2,y+1);X.closePath();X.fill()});
- // trunk body (same shape as before)
+ // trunk body: cylinder shading, dark edges, lit middle
  X.beginPath();X.moveTo(x-w*.5,y);X.quadraticCurveTo(x-w*.42+lean*.4,y-h*.5,tx-w*.36,ty);
  X.lineTo(tx+w*.36,ty);X.quadraticCurveTo(x+w*.42+lean*.4,y-h*.5,x+w*.5,y);X.closePath();
  g=X.createLinearGradient(x-w*.5,0,x+w*.5,0);
@@ -211,6 +219,9 @@ function jgTrunk(x,y,w,h,lean,tint){
   X.strokeStyle=rn()<.6?"rgba(18,10,4,.6)":"rgba(190,150,95,.3)";
   X.lineWidth=.7+rn()*.6;X.beginPath();X.moveTo(bx,by);
   X.quadraticCurveTo(bx+(rn()-.5)*2,by-h*.06,bx+(rn()-.5)*2.5,by-h*(.08+rn()*.1));X.stroke()}
+ // light stripe on the lit side of the trunk
+ X.strokeStyle="rgba(230,190,120,.28)";X.lineWidth=Math.max(1,w*.12);X.beginPath();
+ X.moveTo(x-w*.22,y-h*.06);X.lineTo(tx-w*.2,ty+6);X.stroke();
  // moss patch on the shaded side near the base
  X.fillStyle="rgba(70,140,50,.5)";X.beginPath();X.ellipse(x-w*.22,y-h*.14,w*.2,w*.09,0,0,7);X.fill();
  // dark shadow at the foot
@@ -250,6 +261,7 @@ function jgPalm(x,y,s,a,ph){
  X.lineCap="round";
  X.strokeStyle="#2e1f0e";X.lineWidth=9*s;X.beginPath();X.moveTo(x,y);X.quadraticCurveTo(mx,my,tx,ty);X.stroke();
  X.strokeStyle="#8a6a3c";X.lineWidth=5*s;X.beginPath();X.moveTo(x-1.5*s,y);X.quadraticCurveTo(mx-1.5*s,my,tx-1*s,ty);X.stroke();
+ X.strokeStyle="rgba(230,190,120,.25)";X.lineWidth=1.2*s;X.beginPath();X.moveTo(x-2.5*s,y-4*s);X.quadraticCurveTo(mx-2.5*s,my,tx-2*s,ty+4*s);X.stroke();
  // leaf scars on the trunk
  X.strokeStyle="rgba(40,24,10,.55)";X.lineWidth=.9*s;X.beginPath();
  for(k=1;k<9;k++){t=k/9;u=1-t;
@@ -289,8 +301,13 @@ function jgFern(x,y,s,a){
    X.moveTo(fx,fy);X.lineTo(fx+2.5*s,fy+3.5*s)}
   X.stroke()}}
 
-function jgBushBig(ox,oy,k){jgCanopy(ox,oy-22,22,8,JGP[k%3],380+k)}
-function jgBushSmall(ox,oy,k){jgCanopy(ox,oy-12,13,6,JGP[(k+1)%3],390+k)}
+// bushes: a dense 3D clump (canopy with shadow) with a dark ground pocket underneath
+function jgBushBig(ox,oy,k){
+ jgShadow(ox+4,oy-2,30,6,.45);
+ jgCanopy(ox,oy-22,22,8,JGP[k%3],380+k)}
+function jgBushSmall(ox,oy,k){
+ jgShadow(ox+2,oy-1,18,4,.4);
+ jgCanopy(ox,oy-12,13,6,JGP[(k+1)%3],390+k)}
 
 function jgOrchid(ox,oy,k){
  var rn=mk(400+k),i,x,y;
@@ -365,132 +382,7 @@ function jgPath(pts){
  pts.forEach(function(z,j){j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])});
  X.closePath()}
 
-// make the ponds once per land layout: many small ponds and some big ones, kept away from the shore
-function jgPonds(L){
- var rn=mk(131),list=[],tries,pd,k,a,rad,pts,ok,i,c,r,n,small,goal=28;
- for(tries=0;tries<3000&&list.length<goal;tries++){
-  c=L.c0-JG_DEPTH*.9+rn()*(L.c1-L.c0+JG_DEPTH*.9);
-  r=L.r0-JG_DEPTH*.9+rn()*(L.r1-L.r0+JG_DEPTH*.9);
-  small=rn()<.6;                                  // 60% small ponds, 40% big ones
-  rad=small?1+rn()*1.2:3.5+rn()*2.5;
-  n=small?10:12;
-  if(jgEdgeD(c,r,L)<JG_MARGIN+rad*1.5)continue;   // keep the open strip by the shore clear
-  pts=[];ok=jgBack(c,r,L);
-  for(i=0;i<n;i++){
-   a=i/n*6.283;k=.8+rn()*.3;
-   pts.push([Math.cos(a)*rad*k,Math.sin(a)*rad*k]);
-   if(!jgBack(c+Math.cos(a)*rad*1.4,r+Math.sin(a)*rad*1.4,L))ok=false}
-  if(!ok)continue;
-  for(k=0;k<list.length;k++){                     // keep a small gap between ponds
-   if(Math.hypot(list[k].c-c,list[k].r-r)<list[k].rad+rad+1.5){ok=false;break}}
-  if(!ok)continue;
-  pd={c:c,r:r,rad:rad,pts:pts,seed:Math.floor(rn()*9999),pads:[],small:small};
-  for(i=0;i<(small?2:4);i++){pd.pads.push([(rn()-.5)*rad*1.2,(rn()-.5)*rad*1.2,.05+rn()*.04,rn()<.3?1:0])}
-  list.push(pd)}
- return list}
-
-// is a tile point inside a pond? (used so no plant grows in the water)
-function jgInPond(c,r,list){
- var k;
- for(k=0;k<list.length;k++){if(Math.hypot(c-list[k].c,r-list[k].r)<list[k].rad*1.1)return true}
- return false}
-
-// draw one pond: mud rim, water with light from the top-left, shimmer, lily pads, reeds
-function jgPond(pd){
- var w=jgPondShape(pd,1),rim=jgPondShape(pd,1.14),g,i,q,z,p,wd,
-  xs=w.map(function(v){return v[0]}),ys=w.map(function(v){return v[1]}),
-  minX=Math.min.apply(null,xs),maxX=Math.max.apply(null,xs),minY=Math.min.apply(null,ys),maxY=Math.max.apply(null,ys);
- wd=maxX-minX;
- // dark ground under the pond, then mossy rim, then muddy edge
- jgPath(jgPondShape(pd,1.22));X.fillStyle="rgba(4,14,6,.45)";X.fill();
- jgPath(rim);X.fillStyle="#2b3d1a";X.fill();
- jgPath(jgPondShape(pd,1.04));X.fillStyle="#3a3320";X.fill();
- // water, lit from the top-left
- g=X.createLinearGradient(minX,minY,maxX,maxY);
- g.addColorStop(0,"#8fe0d4");g.addColorStop(.35,"#3d9aa6");g.addColorStop(.75,"#1d5f70");g.addColorStop(1,"#123c4c");
- jgPath(w);X.fillStyle=g;X.fill();
- // light shimmer on the top-left part of the water
- X.fillStyle="rgba(230,255,250,.5)";
- for(i=0;i<3;i++){
-  X.beginPath();X.ellipse(minX+wd*(.25+.12*i),minY+(maxY-minY)*(.28+.08*i),wd*.07,wd*.02,-.3,0,6.283);X.fill()}
- // lily pads, some with a small pink flower
- pd.pads.forEach(function(v){
-  p=Pp(pd.c+v[0],pd.r+v[1]);
-  X.fillStyle="#2f7a34";X.beginPath();X.ellipse(p[0],p[1],wd*v[2],wd*v[2]*.5,0,.35,6.2);X.lineTo(p[0],p[1]);X.fill();
-  X.fillStyle="#4fa84c";X.beginPath();X.ellipse(p[0],p[1]-wd*v[2]*.1,wd*v[2]*.6,wd*v[2]*.25,0,0,6.283);X.fill();
-  if(v[3]){X.fillStyle="#ff8fd0";X.beginPath();X.arc(p[0],p[1]-wd*v[2]*.2,wd*.02,0,6.283);X.fill()}});
- // reeds standing on the bank (in front of the water)
- X.strokeStyle="#5f9a44";X.lineWidth=Math.max(1,wd*.01);X.beginPath();
- for(i=0;i<rim.length;i+=3){
-  z=rim[i];q=wd*(.05+((i*37+pd.seed)%7)*.01);
-  X.moveTo(z[0],z[1]);X.lineTo(z[0]-q*.3,z[1]-q);
-  X.moveTo(z[0]+wd*.01,z[1]);X.lineTo(z[0]+q*.2,z[1]-q*.8)}
- X.stroke()}
-
-// Paint the back jungle: forest floor under the sand, ground scatter, ponds, then plants (far to near)
-// Paint the back jungle: forest floor under the sand, ground scatter (no sandy patches), ponds, then plants (far to near)
-function jungleOverlay(P){
- var L=jgLayout(P),key=L.c0+","+L.c1+","+L.r0+","+L.r1+","+P.length,
-  x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260,i,it,p,lod=LOD>1,far=-600;
- if(!JG||JG.key!==key)JG={key:key,list:jgBuild(L),ponds:jgPonds(L),deco:jgDecor(L)};
- // the back area, drawn 2 tiles under the sand so no dark seam shows at the shore
- X.save();
- X.beginPath();
- [[far,far],[L.c1+2,far],[L.c1+2,L.r0],[L.c0,L.r0],[L.c0,L.r1+2],[far,L.r1+2]].forEach(function(q,j){
-  var z=Pp(q[0],q[1]);j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])});
- X.closePath();X.clip();
- X.fillStyle="#163f1c";X.fillRect(x0,y0,x1-x0,y1-y0);
- if(!lod){
-  X.fillStyle=jgFloorTex();X.fillRect(x0,y0,x1-x0,y1-y0)}     // forest floor (not when far out)
- X.restore();
- if(!lod){
-  for(i=0;i<JG.deco.length;i++)if(JG.deco[i].kind!=="patch")jgDrawDecor(JG.deco[i])}  // tufts, logs, branches, rocks, litter (sandy patches removed)
- // ponds (on the floor, under the plants)
- for(i=0;i<JG.ponds.length;i++){
-  p=Pp(JG.ponds[i].c,JG.ponds[i].r);
-  if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
-  jgPond(JG.ponds[i])}
- // plants (only the ones on screen, and none standing in a pond)
- for(i=0;i<JG.list.length;i++){
-  it=JG.list[i];
-  p=Pp(it.c,it.r);
-  if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
-  if(lod&&JG_BIG.indexOf(it.t)<0)continue;     // zoomed far out: big trees only
-  if(it.md<JG_REACH)continue;                   // near the shore: drawn later by jgFringe()
-  if(jgInPond(it.c,it.r,JG.ponds))continue;
-  jgDraw(it)}}
-  // ===== NOTHING TOUCHES THE WHITE BEACH (overrides the earlier versions above) =====
-var JG_CLEAR=17;    // nothing grows within the sand bands (they reach 15.6 tiles), plus a small margin
-var JG_REACH=0;     // 0 = no plants are moved to the after-sand pass; everything is drawn before the sand
-
-// ground scatter: placed only at least JG_CLEAR tiles away from the beach
-function jgDecor(L){
- var rn=mk(555),out=[],i,k,c,r;
- for(i=0;i<260;i++){
-  if(rn()<.5){c=L.c0-rn()*JG_DEPTH;r=L.r1-JG_CLEAR-rn()*5}    // left shore strip, clear of the sand
-  else{c=L.c1-JG_CLEAR-rn()*5;r=L.r0-rn()*JG_DEPTH}          // right shore strip, clear of the sand
-  k=rn();
-  out.push({kind:k<.25?"patch":k<.5?"tuft":k<.65?"log":k<.78?"branch":k<.9?"rock":"litter",
-   c:c,r:r,len:.8+rn()*1.4,ang:(rn()-.5)*.8,rad:1.2+rn()*1.4})}
- return out}
-
-// plants: nothing is planted closer than JG_CLEAR tiles to the beach
-function jgBuild(L){
- var rn=mk(77),list=[],c,r,t,c0=L.c0-JG_DEPTH,c1=L.c1+8,r0=L.r0-JG_DEPTH,r1=L.r1+8,pc,pr,md;
- for(c=c0;c<c1;c+=JG_STEP){
-  for(r=r0;r<r1;r+=JG_STEP){
-   if(!jgBack(c,r,L))continue;
-   if(rn()>JG_KEEP)continue;
-   pc=c+rn()*JG_STEP;pr=r+rn()*JG_STEP;          // random spot inside each cell, so it looks natural
-   if(!jgBack(pc,pr,L))continue;
-   md=jgEdgeD(pc,pr,L);
-   if(md<JG_CLEAR)continue;                       // too close to the white beach: nothing here
-   t=JG_TYPES[Math.floor(rn()*JG_TYPES.length)];
-   list.push({t:t,c:pc,r:pr,s:.85+rn()*.5,ph:rn()*6.28,k:Math.floor(rn()*3),a:(rn()-.5)*1.2,f:rn()<.5,md:md})}}
- list.sort(function(a,b){return(a.c+a.r)-(b.c+b.r)});   // far plants first, near plants last
- return list}
-
-// ponds: kept away from the beach as well
+// make the ponds once per land layout: many small ponds and some big ones, kept well clear of the beach
 function jgPonds(L){
  var rn=mk(131),list=[],tries,pd,k,a,rad,pts,ok,i,c,r,n,small,goal=28;
  for(tries=0;tries<3000&&list.length<goal;tries++){
@@ -513,3 +405,98 @@ function jgPonds(L){
   for(i=0;i<(small?2:4);i++){pd.pads.push([(rn()-.5)*rad*1.2,(rn()-.5)*rad*1.2,.05+rn()*.04,rn()<.3?1:0])}
   list.push(pd)}
  return list}
+
+// is a tile point inside a pond? (used so no plant grows in the water)
+function jgInPond(c,r,list){
+ var k;
+ for(k=0;k<list.length;k++){if(Math.hypot(c-list[k].c,r-list[k].r)<list[k].rad*1.1)return true}
+ return false}
+
+// draw one pond with depth: cast shadow, raised earth bank, wet edge, deep water, reflections, ripples, lily pads, reeds
+function jgPond(pd){
+ var w=jgPondShape(pd,1),rim=jgPondShape(pd,1.14),g,i,q,z,p,wd,
+  xs=w.map(function(v){return v[0]}),ys=w.map(function(v){return v[1]}),
+  minX=Math.min.apply(null,xs),maxX=Math.max.apply(null,xs),minY=Math.min.apply(null,ys),maxY=Math.max.apply(null,ys);
+ wd=maxX-minX;
+ // 1. cast shadow of the bank, thrown to the bottom-right
+ X.save();X.translate(wd*.04,wd*.06);jgPath(jgPondShape(pd,1.3));X.fillStyle="rgba(4,14,6,.5)";X.fill();X.restore();
+ // 2. earth bank: lit top-left, dark bottom-right (gives the pond height)
+ g=X.createLinearGradient(minX,minY,maxX,maxY);
+ g.addColorStop(0,"#6b8a40");g.addColorStop(.5,"#34502a");g.addColorStop(1,"#14260f");
+ jgPath(rim);X.fillStyle=g;X.fill();
+ // 3. wet muddy edge
+ jgPath(jgPondShape(pd,1.04));X.fillStyle="#3a3320";X.fill();
+ // 4. water: light at the top-left, deep at the bottom-right
+ g=X.createLinearGradient(minX,minY,maxX,maxY);
+ g.addColorStop(0,"#8fe0d4");g.addColorStop(.35,"#3d9aa6");g.addColorStop(.75,"#1d5f70");g.addColorStop(1,"#0c2e3a");
+ jgPath(w);X.fillStyle=g;X.fill();
+ // 5. inner shadow along the far bank (the bottom-right part of the water)
+ X.save();jgPath(w);X.clip();
+ X.translate(-wd*.02,-wd*.03);X.strokeStyle="rgba(5,25,30,.6)";X.lineWidth=wd*.12;jgPath(w);X.stroke();
+ X.restore();
+ // 6. sky reflections (light streaks, top-left) and ripples around the centre
+ X.save();jgPath(w);X.clip();
+ X.fillStyle="rgba(230,255,250,.45)";
+ for(i=0;i<3;i++){X.beginPath();X.ellipse(minX+wd*(.25+.12*i),minY+(maxY-minY)*(.28+.08*i),wd*.07,wd*.02,-.3,0,6.283);X.fill()}
+ p=Pp(pd.c-pd.rad*.2,pd.r-pd.rad*.2);
+ X.strokeStyle="rgba(220,255,250,.3)";X.lineWidth=1;
+ for(i=1;i<=2;i++){X.beginPath();X.ellipse(p[0],p[1],wd*(.12*i),wd*(.05*i),0,0,6.283);X.stroke()}
+ X.restore();
+ // 7. lily pads with a small shadow under each, some with a pink flower
+ pd.pads.forEach(function(v){
+  p=Pp(pd.c+v[0],pd.r+v[1]);
+  X.fillStyle="rgba(4,14,6,.35)";X.beginPath();X.ellipse(p[0]+2,p[1]+3,wd*v[2],wd*v[2]*.5,0,0,6.283);X.fill();
+  X.fillStyle="#2f7a34";X.beginPath();X.ellipse(p[0],p[1],wd*v[2],wd*v[2]*.5,0,.35,6.2);X.lineTo(p[0],p[1]);X.fill();
+  X.fillStyle="#4fa84c";X.beginPath();X.ellipse(p[0],p[1]-wd*v[2]*.1,wd*v[2]*.6,wd*v[2]*.25,0,0,6.283);X.fill();
+  if(v[3]){X.fillStyle="#ff8fd0";X.beginPath();X.arc(p[0],p[1]-wd*v[2]*.2,wd*.02,0,6.283);X.fill()}});
+ // 8. reeds standing on the bank (in front of the water)
+ X.strokeStyle="#5f9a44";X.lineWidth=Math.max(1,wd*.01);X.beginPath();
+ for(i=0;i<rim.length;i+=3){
+  z=rim[i];q=wd*(.05+((i*37+pd.seed)%7)*.01);
+  X.moveTo(z[0],z[1]);X.lineTo(z[0]-q*.3,z[1]-q);
+  X.moveTo(z[0]+wd*.01,z[1]);X.lineTo(z[0]+q*.2,z[1]-q*.8)}
+ X.stroke()}
+
+// Paint the back jungle: forest floor under the sand, ground scatter, ponds, then plants (far to near)
+function jungleOverlay(P){
+ var L=jgLayout(P),key=L.c0+","+L.c1+","+L.r0+","+L.r1+","+P.length,
+  x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260,i,it,p,lod=LOD>1,far=-600;
+ if(!JG||JG.key!==key)JG={key:key,list:jgBuild(L),ponds:jgPonds(L),deco:jgDecor(L)};
+ // the back area, drawn 2 tiles under the sand so no dark seam shows at the shore
+ X.save();
+ X.beginPath();
+ [[far,far],[L.c1+2,far],[L.c1+2,L.r0],[L.c0,L.r0],[L.c0,L.r1+2],[far,L.r1+2]].forEach(function(q,j){
+  var z=Pp(q[0],q[1]);j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])});
+ X.closePath();X.clip();
+ X.fillStyle="#163f1c";X.fillRect(x0,y0,x1-x0,y1-y0);
+ if(!lod){
+  X.fillStyle=jgFloorTex();X.fillRect(x0,y0,x1-x0,y1-y0)}     // forest floor (not when far out)
+ X.restore();
+ if(!lod){
+  for(i=0;i<JG.deco.length;i++)if(JG.deco[i].kind!=="patch")jgDrawDecor(JG.deco[i])}   // tufts, logs, branches, rocks, litter
+ // ponds (on the floor, under the plants)
+ for(i=0;i<JG.ponds.length;i++){
+  p=Pp(JG.ponds[i].c,JG.ponds[i].r);
+  if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
+  jgPond(JG.ponds[i])}
+ // plants (only the ones on screen, and none standing in a pond)
+ for(i=0;i<JG.list.length;i++){
+  it=JG.list[i];
+  p=Pp(it.c,it.r);
+  if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
+  if(lod&&JG_BIG.indexOf(it.t)<0)continue;     // zoomed far out: big trees only
+  if(it.md<JG_REACH)continue;                   // near the shore: drawn later by jgFringe() (none with JG_REACH=0)
+  if(jgInPond(it.c,it.r,JG.ponds))continue;
+  jgDraw(it)}}
+
+// plants near the shore: drawn AFTER the sand. Empty while JG_REACH=0, kept so shore-extend.js can call it.
+function jgFringe(){
+ if(!JG||LOD>1)return;
+ var i,it,p,x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260;
+ for(i=0;i<JG.list.length;i++){
+  it=JG.list[i];
+  if(it.md>=JG_REACH)continue;
+  p=Pp(it.c,it.r);
+  if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
+  if(jgInPond(it.c,it.r,JG.ponds))continue;
+  jgDraw(it)}}
