@@ -579,9 +579,9 @@ var JG_WALL_IN=0.2;                                  // wall trunks: 0.2 tiles i
 var JG_WALL_STEP=1.4;                                // spacing of the wall (tiles). Smaller = denser
 var JG_WALL_RUN=180;                                 // how far along each edge the wall reaches (tiles)
 var JG_WALL_TYPES=["oak","broad","palm","tall"];     // tree types in the wall
-var JG_NEAR_DEPTH=12;                                // scattered trees stand 1..12 tiles from the beach edge
-var JG_NEAR_STEP=2.6;                                // spacing of the scattered trees along the edge (tiles)
-var JG_NEAR_KEEP=0.6;                                // share of slots that get a scattered tree (0..1)
+var JG_NEAR_DEPTH=14;                                // scattered trees stand 1..14 tiles from the beach edge (was 12)
+var JG_NEAR_STEP=1.5;                                // spacing along the edge (was 2.6): more trees per length
+var JG_NEAR_KEEP=0.95;                               // share of slots that get a tree (was 0.6): almost every slot
 var JG_NEAR_TYPES=["palmY","broad","sapling","tall","palm","bushBig"];   // types for the scattered trees
 var JG_WALL_CACHE=null;                              // built list, rebuilt only when the land layout changes
 var JG_WALL_KEY="";
