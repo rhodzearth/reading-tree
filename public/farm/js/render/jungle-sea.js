@@ -658,7 +658,7 @@ var WC_GAP=2.0;        // no tree, bush or plant closer than this many tiles aro
 var WC_FRONT_X=3;      // a tree standing in front of a cow must not cover it: sideways reach (tiles)
 var WC_FRONT_Y=5;      // ...and how far in front the tree can be (tiles)
 var WC_APART=3.5;      // minimum distance between two cows (tiles)
-var WC_SHRINK=0.12;    // how much of each plant picture's edge counts as empty (0 = strict, bigger = more cows fit)
+var WC_SHRINK=0;    // how much of each plant picture's edge counts as empty (0 = strict, bigger = more cows fit)
 
 function wcBuild(L,ponds){
  var rn=mk(808),W={meadows:[],cows:[]},tries,c,r,md,ok,k,it,q,sp,cw,list=JG.list,deco=JG.deco,
@@ -668,8 +668,9 @@ function wcBuild(L,ponds){
  for(k=0;k<list.length;k++){
   it=list[k];sz=JSIZE[it.t];s=it.s;p=Pp(it.c,it.r);
   mx=(sz[0]*s)*WC_SHRINK;my=(sz[1]*s)*WC_SHRINK;
-  it.bx0=p[0]-sz[2]*s+mx;it.bx1=p[0]+(sz[0]-sz[2])*s-mx;       // left and right edge
-  it.by0=p[1]-sz[3]*s+my;it.by1=p[1]+(sz[1]-sz[3])*s-my;       // top and bottom edge
+  mx=(Math.max(sz[2],sz[0]-sz[2])+14)*s-mx;                    // half width, with the margin, same for a mirrored plant
+  it.bx0=p[0]-mx;it.bx1=p[0]+mx;                               // left and right edge
+  it.by0=p[1]-(sz[3]+14)*s+my;it.by1=p[1]+(sz[1]-sz[3]+14)*s-my;   // top and bottom edge
   gi=Math.floor(p[0]/GS);gj=Math.floor(p[1]/GS);
   for(i=Math.floor(it.bx0/GS);i<=Math.floor(it.bx1/GS);i++)
    for(j=Math.floor(it.by0/GS);j<=Math.floor(it.by1/GS);j++){gk=i+","+j;(grid[gk]||(grid[gk]=[])).push(it)}}
@@ -686,7 +687,7 @@ function wcBuild(L,ponds){
   for(k=0;k<deco.length&&ok;k++)if(Math.hypot(deco[k].c-c,deco[k].r-r)<1.5)ok=false;   // rocks, logs, branches, tufts
   if(!ok)continue;
   cp=Pp(c,r);
-  L1=cp[0]-hw;R1=cp[0]+hw;T1=cp[1]-hu;B1=cp[1]+hd;           // the cow picture box
+  L1=cp[0]-hw-12;R1=cp[0]+hw+12;T1=cp[1]-hu-8;B1=cp[1]+hd+6;   // the cow picture box, with a small safety border
   gi=Math.floor(cp[0]/GS);gj=Math.floor(cp[1]/GS);
   for(i=gi-1;i<=gi+1&&ok;i++)for(j=gj-1;j<=gj+1&&ok;j++){
    cell=grid[i+","+j];if(!cell)continue;
@@ -749,9 +750,14 @@ function wcMeadows(){
 
 // draw one wild cow if it is on screen
 function wcDraw(c,x0,x1,y0,y1){
- var p=Pp(c.c,c.r);
+ var p=Pp(c.c,c.r),k=WC_SCALE*c.z,g;
  if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)return;
- wcCow({x:p[0],y:p[1],dir:c.dir,st:c.st,ph:c.ph,hd:c.hd,tp:c.tp,sp:c.sp,pal:c.pal},performance.now()/1000,WC_SCALE*c.z)}
+ // plain dark green ground under the cow (same colour as the jungle base), soft edge
+ X.save();X.translate(p[0],p[1]-10*k);X.scale(1,.55);
+ g=X.createRadialGradient(0,0,0,0,0,70*k);
+ g.addColorStop(0,"rgba(22,63,28,1)");g.addColorStop(.65,"rgba(22,63,28,.95)");g.addColorStop(1,"rgba(22,63,28,0)");
+ X.fillStyle=g;X.beginPath();X.arc(0,0,70*k,0,7);X.fill();X.restore();
+ wcCow({x:p[0],y:p[1],dir:c.dir,st:c.st,ph:c.ph,hd:c.hd,tp:c.tp,sp:c.sp,pal:c.pal},performance.now()/1000,k)}
 
 // the cow picture: copied from drawCow (cow-shed-dialog.js). cx = the current canvas X, k = size
 function wcCow(c,t,k){
