@@ -7,7 +7,7 @@
 // ---- tuning knobs ----
 var JG_DEPTH=220;     // how far back (in tiles) the jungle reaches from your land, toward the top of the screen
 var JG_STEP=2.6;      // spacing between plant spots (smaller = denser)
-var JG_KEEP=0.45;     // share of spots that get a plant (smaller = more open)
+var JG_KEEP=0.75;     // share of spots that get a plant (smaller = more open)
 
 var JG=null;          // cached plant list, rebuilt only when the land layout changes
 var JSPR={};          // sprite cache: "type:variant" -> {c, w, h, ox, oy}
@@ -57,8 +57,8 @@ function jgBack(c,r,L){return (c<L.c0&&r<L.r1)||(r<L.r0&&c<L.c1)}
 
 // plant mix: old and thick trees are less common, young and small plants are common
 var JG_TYPES=["oak","oak","broad","broad","broad","tall","tall","tall","tall","sapling","sapling","sapling","sapling",
- "palm","palm","palmY","palmY","bushBig","bushSmall",
- "fern","fern","fern","fern","orchid","vine"];
+ "palm","palm","palmY","palmY","bushBig","bushBig","bushBig","bushBig","bushBig","bushSmall","bushSmall","bushSmall","bushSmall",
+ "fern","fern","fern","fern","fern","orchid","orchid","vine"];
 var JG_BIG=["oak","broad","tall","palm"];   // the only plants drawn when zoomed far out
 
 // distance (tiles) from a jungle point to the nearest straight shore edge
@@ -73,7 +73,7 @@ function jgEdgeD(c,r,L){
 // A coarse grid of big trees (oak, broad, tall, palm). Sparse on purpose, so it reads as open forest.
 // Keeps the same JG_CLEAR distance from the white beach as every other plant.
 var JG_SCAT_STEP=5;                                  // grid size for the extra trees (tiles). Bigger = fewer trees
-var JG_SCAT_KEEP=0.35;                               // share of grid cells that get a tree (0..1)
+var JG_SCAT_KEEP=0.5;                                // share of grid cells that get a tree (0..1)
 var JG_SCAT_TYPES=["oak","broad","tall","palm","palmY"];
 
 function jgScatter(L){
@@ -659,14 +659,14 @@ var WC_FRONT_X=3;      // a tree standing in front of a cow must not cover it: s
 var WC_FRONT_Y=5;      // ...and how far in front the tree can be (tiles)
 var WC_APART=3.5;      // minimum distance between two cows (tiles)
 var WC_SHRINK=0;    // how much of each plant picture's edge counts as empty (0 = strict, bigger = more cows fit)
-
+var WC_SOFT=["bushBig","bushSmall","fern","orchid","vine"];   // low plants: removed around a cow instead of blocking it
 function wcBuild(L,ponds){
  var rn=mk(808),W={meadows:[],cows:[]},tries,c,r,md,ok,k,it,q,sp,cw,list=JG.list,deco=JG.deco,
   grid={},GS=120,gk,i,j,gi,gj,cell,p,px,py,sz,s,cp,hw=40*WC_SCALE*1.1,hu=64*WC_SCALE*1.1,hd=6,
   pl,L1,R1,T1,B1,mx,my;
  // 1. screen box of every plant picture, stored in a grid of 120px cells
  for(k=0;k<list.length;k++){
-  it=list[k];sz=JSIZE[it.t];s=it.s;p=Pp(it.c,it.r);
+  it=list[k];if(WC_SOFT.indexOf(it.t)>=0)continue;sz=JSIZE[it.t];s=it.s;p=Pp(it.c,it.r);
   mx=(sz[0]*s)*WC_SHRINK;my=(sz[1]*s)*WC_SHRINK;
   mx=(Math.max(sz[2],sz[0]-sz[2])+14)*s-mx;                    // half width, with the margin, same for a mirrored plant
   it.bx0=p[0]-mx;it.bx1=p[0]+mx;                               // left and right edge
@@ -700,6 +700,15 @@ function wcBuild(L,ponds){
   cw={c:c,r:r,hc:c,hr:r,tc:0,tr:0,dir:rn()<.5?-1:1,st:q?"graze":"idle",t:rn()*3,
    ph:rn()*6,hd:q?1:0,tp:rn()*6,z:rn()<.15?.55:.92+rn()*.16,sp:sp,pal:WC_PAL[Math.floor(rn()*WC_PAL.length)]};
   W.cows.push(cw)}
+   // remove every low plant whose picture touches a cow, so each cow stands on plain ground
+ JG.list=list.filter(function(t){
+  var q,sz2,s2,hx,i,cp2;
+  if(WC_SOFT.indexOf(t.t)<0)return true;
+  q=Pp(t.c,t.r);sz2=JSIZE[t.t];s2=t.s;hx=(Math.max(sz2[2],sz2[0]-sz2[2])+14)*s2;
+  for(i=0;i<W.cows.length;i++){
+   cp2=Pp(W.cows[i].c,W.cows[i].r);
+   if(Math.abs(q[0]-cp2[0])<hx+hw+12&&q[1]-(sz2[3]+14)*s2<cp2[1]+hd+6&&q[1]+(sz2[1]-sz2[3]+14)*s2>cp2[1]-hu-8)return false}
+  return true});
  return W}
 
 // move the cows (once per frame)
