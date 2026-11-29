@@ -54,7 +54,7 @@ var JG_BIG=["oak","broad","tall","palm"];   // the only plants drawn when zoomed
 
 // make the plant list once per land layout: a dense, even spread that reaches far back
 // ---- open strip by the shore: no trees, plants or ponds here, so the jungle edge does not look cut ----
-var JG_MARGIN=3;    // width (tiles) of the open strip along both shores (try 2 for narrower, 4 for wider)
+var JG_MARGIN=6;    // open strip (tiles) along both shores with no trees, bushes, plants or ponds (big sprites need about 6)
 
 // distance (tiles) from a jungle point to the nearest straight shore edge
 function jgEdgeD(c,r,L){
@@ -79,6 +79,7 @@ function jgBuild(L){
  return list}
 
 // fill a straight rectangle given in tile numbers
+// (no longer used: the grassy strip was removed. You can leave this here or delete it.)
 function jgRectFill(c0,r0,c1,r1){
  var a=Pp(c0,r0),b=Pp(c1,r0),c=Pp(c1,r1),d=Pp(c0,r1);
  X.beginPath();X.moveTo(a[0],a[1]);X.lineTo(b[0],b[1]);X.lineTo(c[0],c[1]);X.lineTo(d[0],d[1]);X.closePath();X.fill()}
@@ -381,22 +382,19 @@ function jgPond(pd){
 // Paint the back jungle: dense forest floor, then ponds, then the plants (far to near), none in the water
 // Paint the back jungle: ragged forest floor, grassy clearing, ponds, then the plants (far to near)
 // Paint the back jungle: straight shore, open grassy strip, forest floor, ponds, then the plants (far to near)
+// Paint the back jungle: forest floor running under the sand (no seam), open strip by the shore, ponds, then plants (far to near)
 function jungleOverlay(P){
  var L=jgLayout(P),key=L.c0+","+L.c1+","+L.r0+","+L.r1+","+P.length,
   x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260,i,it,p,lod=LOD>1,far=-600;
  if(!JG||JG.key!==key)JG={key:key,list:jgBuild(L),ponds:jgPonds(L)};
- // the back area as one shape: its edges run straight along the land's back sides
+ // the back area, drawn 2 tiles under the sand so no dark seam shows at the shore
  X.save();
  X.beginPath();
- [[far,far],[L.c1,far],[L.c1,L.r0],[L.c0,L.r0],[L.c0,L.r1],[far,L.r1]].forEach(function(q,j){
+ [[far,far],[L.c1+2,far],[L.c1+2,L.r0],[L.c0,L.r0],[L.c0,L.r1+2],[far,L.r1+2]].forEach(function(q,j){
   var z=Pp(q[0],q[1]);j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])});
  X.closePath();X.clip();
  X.fillStyle="#163f1c";X.fillRect(x0,y0,x1-x0,y1-y0);
- if(!lod){
-  X.fillStyle=jgFloorTex();X.fillRect(x0,y0,x1-x0,y1-y0);     // forest floor (not when far out)
-  X.fillStyle="rgba(92,112,50,.22)";                          // open grassy strip along both shores
-  jgRectFill(far,L.r1-JG_MARGIN,L.c0,L.r1);
-  jgRectFill(L.c1-JG_MARGIN,far,L.c1,L.r0)}
+ if(!lod)X.fillStyle=jgFloorTex(),X.fillRect(x0,y0,x1-x0,y1-y0);   // forest floor (not when far out)
  X.restore();
  // ponds (on the floor, under the plants)
  for(i=0;i<JG.ponds.length;i++){
