@@ -325,11 +325,27 @@ function jgVine(ox,oy,k){
   y=u*u*u*(oy-70)+3*u*u*t*(oy-30)+3*u*t*t*oy+t*t*t*(oy+20);
   jgLeaf(x,y,7,j%2?-.7:.7,j%3?"#4f9a3c":"#79bd52",null)}}
 
-// draw one plant type into a small cached image, once
+// forest floor: a repeating tile of dense shaded canopy.
+// Each canopy is drawn 9 times around the tile (wrapping at the edges), so nothing is cut at a seam.
+function jgFloorTex(){
+ if(JGTEX)return JGTEX;
+ var c=document.createElement("canvas"),T=260,x,ks,rn=mk(911),i,dx,dy,cx,cy,R;
+ c.width=T*JSK;c.height=T*JSK;x=c.getContext("2d");x.setTransform(JSK,0,0,JSK,0,0);
+ ks=X;X=x;
+ try{
+  for(i=0;i<14;i++){
+   cx=20+rn()*220;cy=20+rn()*220;R=30+rn()*16;
+   for(dx=-T;dx<=T;dx+=T)for(dy=-T;dy<=T;dy+=T)jgCanopy(cx+dx,cy+dy,R,6,JGP[i%3],920+i)}
+ }finally{X=ks}
+ JGTEX=X.createPattern(c,"repeat");
+ return JGTEX}
+
+// draw one plant type into a small cached image, once.
+// A transparent margin (PAD) is added around each sprite, so nothing is cut at its edge.
 function jgSprite(t,k){
- var key=t+":"+k,sz=JSIZE[t],c,x,ks,ox=sz[2],oy=sz[3];
+ var key=t+":"+k,sz=JSIZE[t],PAD=14,c,x,ks,ox=sz[2]+PAD,oy=sz[3]+PAD;
  if(JSPR[key])return JSPR[key];
- c=document.createElement("canvas");c.width=sz[0]*JSK;c.height=sz[1]*JSK;
+ c=document.createElement("canvas");c.width=(sz[0]+PAD*2)*JSK;c.height=(sz[1]+PAD*2)*JSK;
  x=c.getContext("2d");x.setTransform(JSK,0,0,JSK,0,0);
  ks=X;X=x;
  try{
@@ -347,21 +363,8 @@ function jgSprite(t,k){
    case "vine":      jgVine(ox,oy,k);break;
   }
  }finally{X=ks}
- JSPR[key]={c:c,w:sz[0],h:sz[1],ox:ox,oy:oy};
+ JSPR[key]={c:c,w:sz[0]+PAD*2,h:sz[1]+PAD*2,ox:ox,oy:oy};
  return JSPR[key]}
-
-// forest floor: a repeating tile of dense shaded canopy, drawn once and used as the back ground
-function jgFloorTex(){
- if(JGTEX)return JGTEX;
- var c=document.createElement("canvas"),T=260,x,ks,rn=mk(911);
- c.width=T*JSK;c.height=T*JSK;x=c.getContext("2d");x.setTransform(JSK,0,0,JSK,0,0);
- ks=X;X=x;
- try{
-  for(var i=0;i<14;i++){
-   jgCanopy(20+rn()*220,20+rn()*220,30+rn()*16,6,JGP[i%3],920+i)}
- }finally{X=ks}
- JGTEX=X.createPattern(c,"repeat");
- return JGTEX}
 
 // copy one cached plant onto the screen (mirrored for variety when f is set)
 function jgDraw(it){
