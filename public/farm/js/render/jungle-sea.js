@@ -652,29 +652,36 @@ var WC_PAL=[
 var WC_T=0;            // last frame time (for smooth movement)
 
 // make the meadows and the herds once per land layout (called from jungleOverlay)
+// ---- wild cow placement: single cows scattered over the whole back jungle ----
+var WC_COUNT=40;       // how many wild cows in total
+var WC_GAP=2.2;        // no tree, bush or plant closer than this many tiles around a cow
+var WC_FRONT_X=3;      // a tree standing in front of a cow must not cover it: sideways reach (tiles)
+var WC_FRONT_Y=5;      // ...and how far in front the tree can be (tiles)
+var WC_APART=5;        // minimum distance between two cows (tiles)
+
 function wcBuild(L,ponds){
- var rn=mk(808),W={meadows:[],cows:[]},tries,c,r,md,ok,k,m,n,j,a,rr,sp,cw;
- for(tries=0;tries<4000&&W.meadows.length<WC_HERDS;tries++){
-  c=L.c0-WC_RANGE+rn()*(L.c1-L.c0+WC_RANGE);
-  r=L.r0-WC_RANGE+rn()*(L.r1-L.r0+WC_RANGE);
+ var rn=mk(808),W={meadows:[],cows:[]},tries,c,r,md,ok,k,it,q,sp,cw,list=JG.list,deco=JG.deco;
+ for(tries=0;tries<8000&&W.cows.length<WC_COUNT;tries++){
+  c=L.c0-JG_DEPTH+rn()*(L.c1-L.c0+JG_DEPTH+8);
+  r=L.r0-JG_DEPTH+rn()*(L.r1-L.r0+JG_DEPTH+8);
   if(!jgBack(c,r,L))continue;
   md=jgEdgeD(c,r,L);
-  if(md<JG_CLEAR+WC_R*1.4+4)continue;                       // far from the white beach
+  if(md<JG_CLEAR+3)continue;                                  // away from the beach and the tree wall
   ok=true;
-  for(k=0;k<ponds.length;k++)if(Math.hypot(ponds[k].c-c,ponds[k].r-r)<ponds[k].rad+WC_R*1.4+1){ok=false;break}
-  for(k=0;k<W.meadows.length&&ok;k++)if(Math.hypot(W.meadows[k].c-c,W.meadows[k].r-r)<WC_R*3)ok=false;
-  for(k=0;k<8&&ok;k++)if(!jgBack(c+Math.cos(k*.785)*WC_R*1.4,r+Math.sin(k*.785)*WC_R*1.4,L))ok=false;
+  for(k=0;k<ponds.length&&ok;k++)if(Math.hypot(ponds[k].c-c,ponds[k].r-r)<ponds[k].rad*1.4+2)ok=false;
+  for(k=0;k<W.cows.length&&ok;k++)if(Math.hypot(W.cows[k].c-c,W.cows[k].r-r)<WC_APART)ok=false;
+  for(k=0;k<deco.length&&ok;k++)if(Math.hypot(deco[k].c-c,deco[k].r-r)<1.5)ok=false;   // rocks, logs, branches, tufts
+  for(k=0;k<list.length&&ok;k++){
+   it=list[k];
+   if(Math.hypot(it.c-c,it.r-r)<WC_GAP){ok=false;break}       // standing on or next to a plant
+   q=(it.c+it.r)-(c+r);
+   if(q>0&&q<WC_FRONT_Y&&Math.abs((it.c-it.r)-(c-r))<WC_FRONT_X)ok=false}   // a tree in front would hide the cow
   if(!ok)continue;
-  m={c:c,r:r,w:[]};
-  for(k=0;k<20;k++)m.w.push((rn()-.5)*.24);                 // irregular meadow edge
-  W.meadows.push(m);
-  n=3+Math.floor(rn()*3);                                   // 3 to 5 adults, then 1 calf
-  for(j=0;j<=n;j++){
-   sp=[];for(k=0;k<4;k++)sp.push([-24+rn()*50,-54+rn()*26,5+rn()*7,4+rn()*5,rn()*3]);
-   a=rn()*6.283;rr=rn()*(WC_R-2);
-   cw={c:m.c+Math.cos(a)*rr,r:m.r+Math.sin(a)*rr,hc:m.c,hr:m.r,tc:0,tr:0,dir:rn()<.5?-1:1,st:"idle",t:rn()*3,
-    ph:rn()*6,hd:(rn()<.4?1:0),tp:rn()*6,z:j===n?.55:.92+rn()*.16,sp:sp,pal:WC_PAL[Math.floor(rn()*WC_PAL.length)]};
-   W.cows.push(cw)}}
+  sp=[];for(k=0;k<4;k++)sp.push([-24+rn()*50,-54+rn()*26,5+rn()*7,4+rn()*5,rn()*3]);
+  q=rn()<.4;
+  cw={c:c,r:r,hc:c,hr:r,tc:0,tr:0,dir:rn()<.5?-1:1,st:q?"graze":"idle",t:rn()*3,
+   ph:rn()*6,hd:q?1:0,tp:rn()*6,z:rn()<.15?.55:.92+rn()*.16,sp:sp,pal:WC_PAL[Math.floor(rn()*WC_PAL.length)]};
+  W.cows.push(cw)}
  return W}
 
 // move the cows (once per frame)
