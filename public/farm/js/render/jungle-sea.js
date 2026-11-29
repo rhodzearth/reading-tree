@@ -82,28 +82,67 @@ function jgShadow(x,y,rx,ry){
  X.fillStyle=g;X.beginPath();X.arc(0,0,rx,0,7);X.fill();X.restore()}
 
 // a leafy canopy: shadow, dark back puffs, mid puffs, bright highlights on top-left
+// one almond-shaped leaf pointing along angle ang; rim = optional light edge
+function jgLeaf(x,y,len,ang,col,rim){
+ var w=len*.42;
+ X.save();X.translate(x,y);X.rotate(ang);
+ X.fillStyle=col;X.beginPath();X.moveTo(0,0);
+ X.quadraticCurveTo(len*.5,-w,len,0);
+ X.quadraticCurveTo(len*.5,w,0,0);X.fill();
+ if(rim){X.strokeStyle=rim;X.lineWidth=.6;X.beginPath();X.moveTo(0,0);X.quadraticCurveTo(len*.5,-w*.6,len*.9,-w*.05);X.stroke()}
+ X.restore()}
+
+// a leafy canopy: shadow, dark body, leaf clusters lit from the top-left, sun flecks, dark gaps
 function jgCanopy(cx,cy,R,n,p,seed){
- var rn=mk(seed),i,a,d,x,y,r;
+ var rn=mk(seed),i,a,d,x,y,r,cnt,sh,leaf,dark=p[0],mid=p[1],lit=p[2];
  jgShadow(cx+R*.12,cy+R*.62,R*1.05,R*.32);
+ // 1. dark inner body
  for(i=0;i<n;i++){a=rn()*6.28;d=R*.55*rn();x=cx+Math.cos(a)*d;y=cy+Math.sin(a)*d*.65;r=R*(.36+rn()*.2);
-  jgPuff(x,y,r,[p[0],p[0],p[1]])}
- for(i=0;i<n;i++){a=rn()*6.28;d=R*.5*rn();x=cx+Math.cos(a)*d;y=cy+Math.sin(a)*d*.6;r=R*(.3+rn()*.18);
-  jgPuff(x,y,r,p)}
- for(i=0;i<Math.ceil(n*.6);i++){x=cx-R*.35+rn()*R*.6;y=cy-R*.45+rn()*R*.35;r=R*(.14+rn()*.1);
-  jgPuff(x,y,r,[p[1],p[2],p[2]])}}
+  jgPuff(x,y,r,[dark,dark,mid])}
+ // 2. many small leaves; the top-left side is brighter, the bottom-right darker
+ cnt=Math.round(n*5);
+ for(i=0;i<cnt;i++){
+  a=rn()*6.28;d=R*(.15+.8*Math.sqrt(rn()));
+  x=cx+Math.cos(a)*d;y=cy+Math.sin(a)*d*.7;
+  sh=(Math.cos(a+2.36)+1)/2;            // 1 = top-left (light), 0 = bottom-right (shade)
+  leaf=sh>.6?lit:(sh>.3?mid:dark);
+  jgLeaf(x,y,R*(.2+rn()*.14),a+(rn()-.5)*.8,leaf,sh>.55?"rgba(220,255,160,.35)":null)}
+ // 3. sun flecks on the top-left edge
+ for(i=0;i<Math.ceil(n*.8);i++){
+  x=cx-R*.4+rn()*R*.55;y=cy-R*.5+rn()*R*.35;
+  X.fillStyle="rgba(200,255,140,"+(.25+rn()*.3).toFixed(2)+")";
+  X.beginPath();X.arc(x,y,R*(.03+rn()*.03),0,7);X.fill()}
+ // 4. dark gaps between leaves
+ for(i=0;i<Math.ceil(n*.5);i++){
+  x=cx+(rn()-.5)*R*1.1;y=cy+(rn()-.2)*R*.7;
+  X.fillStyle="rgba(4,18,6,.45)";X.beginPath();X.arc(x,y,R*(.03+rn()*.04),0,7);X.fill()}}
 
 // a trunk with a round shaded look (dark edges, lit middle) and bark lines
+// a trunk with flared roots, bark cracks, a moss patch and a shaded foot
 function jgTrunk(x,y,w,h,lean,tint){
  var tx=x+lean,ty=y-h,g,i,n,bx,by,rn=mk(Math.round(x*7+h));
+ // flared roots at the base (drawn first, under the trunk)
+ X.fillStyle="#24160a";
+ [-1,1].forEach(function(sd){
+  X.beginPath();X.moveTo(x+sd*w*.25,y-3);
+  X.quadraticCurveTo(x+sd*w*.75,y-4,x+sd*w*.95,y+3);
+  X.quadraticCurveTo(x+sd*w*.5,y+1,x+sd*w*.2,y+1);X.closePath();X.fill()});
+ // trunk body (same shape as before)
  X.beginPath();X.moveTo(x-w*.5,y);X.quadraticCurveTo(x-w*.42+lean*.4,y-h*.5,tx-w*.36,ty);
  X.lineTo(tx+w*.36,ty);X.quadraticCurveTo(x+w*.42+lean*.4,y-h*.5,x+w*.5,y);X.closePath();
  g=X.createLinearGradient(x-w*.5,0,x+w*.5,0);
  g.addColorStop(0,"#1a0f07");g.addColorStop(.3,tint||"#7a5630");g.addColorStop(.55,"#5e4024");g.addColorStop(1,"#1a0f07");
  X.fillStyle=g;X.fill();
- n=Math.max(2,Math.round(w/4));
- X.strokeStyle="rgba(20,12,5,.55)";X.lineWidth=1;X.beginPath();
- for(i=0;i<n;i++){bx=x-w*.35+i*(w*.7/n);by=y-h*(.15+rn()*.6);X.moveTo(bx,by);X.lineTo(bx+(rn()-.5)*2,by-h*.12)}
- X.stroke();
+ // bark: dark cracks and light streaks
+ n=Math.max(4,Math.round(w/2.5));
+ for(i=0;i<n;i++){
+  bx=x-w*.42+rn()*w*.84;by=y-h*(.05+rn()*.7);
+  X.strokeStyle=rn()<.6?"rgba(18,10,4,.6)":"rgba(190,150,95,.3)";
+  X.lineWidth=.7+rn()*.6;X.beginPath();X.moveTo(bx,by);
+  X.quadraticCurveTo(bx+(rn()-.5)*2,by-h*.06,bx+(rn()-.5)*2.5,by-h*(.08+rn()*.1));X.stroke()}
+ // moss patch on the shaded side near the base
+ X.fillStyle="rgba(70,140,50,.5)";X.beginPath();X.ellipse(x-w*.22,y-h*.14,w*.2,w*.09,0,0,7);X.fill();
+ // dark shadow at the foot
  X.fillStyle="#2a1a0c";X.beginPath();X.ellipse(x,y,w*.62,w*.22,0,0,7);X.fill()}
 
 // one leaf (frond): base -> control point -> tip, with a midrib
@@ -134,30 +173,52 @@ function jgSapling(ox,oy,k){
  jgCanopy(ox,oy-72,22,7,JGY,370+k)}
 
 // palm with shaded fronds
+// palm with a ringed trunk, arching fronds and leaflets along each frond
 function jgPalm(x,y,s,a,ph){
- var h=110*s,lean=Math.sin(ph)*16*s,tx=x+lean,ty=y-h,mx=x+lean*.25,my=y-h*.55,k,ang,L,ex,ey,cx,cy;
+ var h=110*s,lean=Math.sin(ph)*16*s,tx=x+lean,ty=y-h,mx=x+lean*.25,my=y-h*.55,k,j,ang,L,ex,ey,cx,cy,t,u,fx,fy;
  jgShadow(x+6*s,y+2,22*s,5*s);
  X.lineCap="round";
  X.strokeStyle="#2e1f0e";X.lineWidth=9*s;X.beginPath();X.moveTo(x,y);X.quadraticCurveTo(mx,my,tx,ty);X.stroke();
  X.strokeStyle="#8a6a3c";X.lineWidth=5*s;X.beginPath();X.moveTo(x-1.5*s,y);X.quadraticCurveTo(mx-1.5*s,my,tx-1*s,ty);X.stroke();
+ // leaf scars on the trunk
+ X.strokeStyle="rgba(40,24,10,.55)";X.lineWidth=.9*s;X.beginPath();
+ for(k=1;k<9;k++){t=k/9;u=1-t;
+  fx=u*u*x+2*u*t*mx+t*t*tx;fy=u*u*y+2*u*t*my+t*t*ty;
+  X.moveTo(fx-3*s,fy);X.lineTo(fx+3*s,fy-1*s)}
+ X.stroke();
  X.lineCap="butt";
  for(k=0;k<9;k++){
   ang=-Math.PI*.9+k*Math.PI*.23+a*.5;L=(48+(k%3)*9)*s;
   ex=tx+Math.cos(ang)*L;ey=ty+Math.sin(ang)*L*.45+L*.35;
   cx=tx+Math.cos(ang)*L*.5;cy=ty+Math.sin(ang)*L*.35-6*s;
-  jgFrond(tx,ty,cx,cy,ex,ey,7*s,k%2?"#1f5a26":"#3fa34a")}
+  jgFrond(tx,ty,cx,cy,ex,ey,7*s,k%2?"#1f5a26":"#3fa34a");
+  // leaflets hanging from both sides of the frond
+  X.strokeStyle=k%2?"#2c6e34":"#5cbf5e";X.lineWidth=1*s;X.beginPath();
+  for(j=1;j<=7;j++){t=j/8;u=1-t;
+   fx=u*u*tx+2*u*t*cx+t*t*ex;fy=u*u*ty+2*u*t*cy+t*t*ey;
+   X.moveTo(fx,fy);X.lineTo(fx+3*s,fy+6*s);
+   X.moveTo(fx,fy);X.lineTo(fx-3*s,fy+5*s)}
+  X.stroke()}
+ // coconuts
  X.fillStyle="#5a3d1e";X.beginPath();X.arc(tx-3*s,ty+5*s,3.4*s,0,7);X.fill();
  X.beginPath();X.arc(tx+3.5*s,ty+6*s,3.4*s,0,7);X.fill()}
 
 // a low fern with shading
+// a low fern: arching fronds with small leaflets (pinnae) along each one
 function jgFern(x,y,s,a){
- var k,ang,L,ex,ey,cx,cy;
+ var k,j,ang,L,ex,ey,cx,cy,t,u,fx,fy;
  jgShadow(x,y+2,26*s,5*s);
  for(k=0;k<7;k++){
   ang=-Math.PI*.5+(k-3)*.42+a*.3;L=26*s;
-  ex=x+Math.cos(ang)*L;ey=y+Math.sin(ang)*L*.6+4*s;
+  ex=x+Math.cos(ang)*L;ey=y+Math.sin(ang)*L*.6+8*s;   // the tip droops
   cx=x+Math.cos(ang)*L*.5;cy=y+Math.sin(ang)*L*.5-4*s;
-  jgFrond(x,y,cx,cy,ex,ey,3.5*s,k%2?"#1f5a26":"#3f9448")}}
+  jgFrond(x,y,cx,cy,ex,ey,3.5*s,k%2?"#1f5a26":"#3f9448");
+  X.strokeStyle=k%2?"#2c6e34":"#5cbf5e";X.lineWidth=.9*s;X.beginPath();
+  for(j=1;j<=6;j++){t=j/7;u=1-t;
+   fx=u*u*x+2*u*t*cx+t*t*ex;fy=u*u*y+2*u*t*cy+t*t*ey;
+   X.moveTo(fx,fy);X.lineTo(fx-2.5*s,fy+3.5*s);
+   X.moveTo(fx,fy);X.lineTo(fx+2.5*s,fy+3.5*s)}
+  X.stroke()}}
 
 function jgBushBig(ox,oy,k){jgCanopy(ox,oy-22,22,8,JGP[k%3],380+k)}
 function jgBushSmall(ox,oy,k){jgCanopy(ox,oy-12,13,6,JGP[(k+1)%3],390+k)}
@@ -168,9 +229,15 @@ function jgOrchid(ox,oy,k){
  for(i=0;i<6;i++){x=ox+(rn()-.5)*30;y=oy-6-rn()*12;
   X.fillStyle=JGF[(k+i)%4];X.beginPath();X.arc(x,y,2.6,0,7);X.fill()}}
 
+// a hanging vine with small leaves along it
 function jgVine(ox,oy,k){
+ var j,t,u,x,y,p1x=ox+10*Math.sin(k),p2x=ox-10;
  X.strokeStyle="rgba(70,120,46,.8)";X.lineWidth=1.6;X.beginPath();
- X.moveTo(ox,oy-70);X.bezierCurveTo(ox+10*Math.sin(k),oy-30,ox-10,oy,ox+4,oy+20);X.stroke()}
+ X.moveTo(ox,oy-70);X.bezierCurveTo(p1x,oy-30,p2x,oy,ox+4,oy+20);X.stroke();
+ for(j=1;j<=6;j++){t=j/7;u=1-t;
+  x=u*u*u*ox+3*u*u*t*p1x+3*u*t*t*p2x+t*t*t*(ox+4);
+  y=u*u*u*(oy-70)+3*u*u*t*(oy-30)+3*u*t*t*oy+t*t*t*(oy+20);
+  jgLeaf(x,y,7,j%2?-.7:.7,j%3?"#4f9a3c":"#79bd52",null)}}
 
 // draw one plant type into a small cached image, once
 function jgSprite(t,k){
