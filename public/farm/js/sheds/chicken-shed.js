@@ -52,8 +52,9 @@
  dot(x-6.5,y+26,2,"#fff7e6");dot(x-2.5,y+25.5,2,"#f4e2c0");dot(x-4.2,y+24.4,1.9,"#fff");
  hen2(x+24,y+18,1.15);hen2(x-26,y+14,1);chick(x+7,y+26,1.2);chick(x+14,y+28,1);chick(x-13,y+24,1.1)};
 function chickDlg(shId){var sd=dcById(shId),dlg=$("dlg"),body=$("dlgBody"),W=640,H=Math.min(1300,Math.round(640*Math.max(300,innerHeight-252)/Math.min(innerWidth-32,560))),FY0=H*.4,FY1=H*.95,cv,cx,bgM,bgL,bgR,hens=[],raf=0,last=0,alive=true,shPt=[],sig="",lastSig=0,seed=11,rm=0,pos=0,swp=0,kids={},tx0=0,ty0=0,tOn=false,Z=1.4,ZK=1.9,
- CK=["#ffe27a","#fff0a8","#f6c85a","#ffd966","#f0d8a8"],
- PAL=[{m:"#f7f3e8",d:"#d8d0bb",l:"#ffffff",w:"#e6dec8",t:"#cfc6ae",sp:null},{m:"#b8602a",d:"#7a3a14",l:"#d8863a",w:"#8f4418",t:"#4a2a14",sp:null},{m:"#8a8378",d:"#4e4a42",l:"#b8b0a0",w:"#6a645a",t:"#2a2824",sp:"#f2eee2"},{m:"#2e2c30",d:"#141316",l:"#4a4850",w:"#1c1a1e",t:"#0e0d10",sp:null},{m:"#e2b26a",d:"#b08040",l:"#f2cf8c",w:"#c4924c",t:"#8a5c28",sp:null}];
+ CK=["#ffe27a"],
+ PAL=[{m:"#f7f3e8",d:"#d8d0bb",l:"#ffffff",w:"#e6dec8",t:"#cfc6ae",sp:null}],
+ YEL={m:"#ffe27a",d:"#d9a838",l:"#fff3b0",w:"#f0c85a",t:"#c99a2e",sp:null};
  if(!sd)return;
  function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
  function SH(){return dcById(shId)||sd}
@@ -190,9 +191,10 @@ leg(3.5,c.ph,"#e0a028");
   k.hx=W*(n%5+.5)/5;k.hy=FY0+(FY1-FY0)*(.3+.4*(n%2));k.x=k.hx;k.y=k.hy}return k}
  function kidsUpd(dt,t){var a=(SH().cf||[]).map(kid);function cl(){a.forEach(function(k){k.tx=Math.max(k.hx-42,Math.min(k.hx+42,k.tx));k.ty=Math.max(k.hy-14,Math.min(k.hy+14,k.ty))})}cl();upd(a,dt,t,34);cl()}
  function kidGrow(q){return Math.min(1,Math.max(0,(nowT()-q.b)/SH().cc.g))}
+  function mixPal(a,b,u){var o={sp:null},k,i,v,h=function(s,j){return parseInt(s.substr(j,2),16)};for(k in a){if(k==="sp")continue;o[k]="#";for(i=1;i<7;i+=2){v=Math.round(h(a[k],i)+(h(b[k],i)-h(a[k],i))*u);o[k]+=(v<16?"0":"")+v.toString(16)}}return o}
  function drawKid(q,t){var c=SH().cc,k=kid(q),now=nowT(),g=kidGrow(q),rdy=g>=1&&(!q.m||now-q.m>=c.m),kk=1.25+(k.y-FY0)/(FY1-FY0)*.55,by,nm=g<.5?"Chick":"Young";
   if(g<.5){by=k.y-26*ZK*kk*(.9+g*.5)-14;drawChick(k,t,ZK*kk*(.9+g*.5))}
-  else{k.pal=PAL[(parseInt(q.i.slice(1),10)||0)%PAL.length];drawHen(k,t,Z*kk*(.55+.45*g),rdy);by=k.y-44*Z*kk*(.55+.45*g)-16}
+  else{k.pal=mixPal(YEL,PAL[0],(g-.5)/.5);drawHen(k,t,Z*kk*(.55+.45*g),rdy);by=k.y-44*Z*kk*(.55+.45*g)-16}
   if(g<1){cx.save();cx.textAlign="center";cx.fillStyle="rgba(0,0,0,.55)";cx.fillRect(k.x-20,by,40,6);cx.fillStyle="#8be37f";cx.fillRect(k.x-19,by+1,38*g,4);cx.font="bold 11px sans-serif";cx.lineWidth=3;cx.strokeStyle="rgba(0,0,0,.7)";cx.fillStyle="#fff";cx.strokeText(nm,k.x,by-3);cx.fillText(nm,k.x,by-3);cx.restore()}}
  function milkKid(q){var c=SH().cc,now=nowT(),k=kid(q);
   if(now-q.b<c.g){toast("\uD83D\uDC25 Still growing: grown-up in "+fmtDur(c.g-(now-q.b)));return}
