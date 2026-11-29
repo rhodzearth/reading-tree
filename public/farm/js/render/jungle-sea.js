@@ -284,10 +284,83 @@ function jgDraw(it){
  X.drawImage(sp.c,-sp.ox*s,-sp.oy*s,sp.w*s,sp.h*s);X.restore()}
 
 // Paint the back jungle: dense forest floor first (no gaps), then the plants (far to near)
+// ---------- ponds ----------
+// the outline of a pond in screen space; sc = 1 water, >1 wider rim
+function jgPondShape(pd,sc){
+ var i,out=[];
+ for(i=0;i<pd.pts.length;i++){out.push(Pp(pd.c+pd.pts[i][0]*sc,pd.r+pd.pts[i][1]*sc))}
+ return out}
+
+// fill a list of screen points as one closed shape
+function jgPath(pts){
+ X.beginPath();
+ pts.forEach(function(z,j){j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])});
+ X.closePath()}
+
+// make the ponds once per land layout: a few blobs inside the back jungle, never touching the land or each other
+function jgPonds(L){
+ var rn=mk(131),list=[],tries,pd,k,a,rad,pts,ok,i,c,r,n=12;
+ for(tries=0;tries<400&&list.length<6;tries++){
+  c=L.c0-JG_DEPTH*.8+rn()*(L.c1-L.c0+JG_DEPTH*.8);
+  r=L.r0-JG_DEPTH*.8+rn()*(L.r1-L.r0+JG_DEPTH*.8);
+  rad=3+rn()*3;
+  pts=[];ok=jgBack(c,r,L);
+  for(i=0;i<n;i++){
+   a=i/n*6.283;k=.8+rn()*.3;
+   pts.push([Math.cos(a)*rad*k,Math.sin(a)*rad*k]);
+   if(!jgBack(c+Math.cos(a)*rad*1.4,r+Math.sin(a)*rad*1.4,L))ok=false}
+  if(!ok)continue;
+  for(k=0;k<list.length;k++){
+   if(Math.hypot(list[k].c-c,list[k].r-r)<list[k].rad+rad+4){ok=false;break}}
+  if(!ok)continue;
+  pd={c:c,r:r,rad:rad,pts:pts,seed:Math.floor(rn()*9999),pads:[]};
+  for(i=0;i<4;i++){pd.pads.push([(rn()-.5)*rad*1.2,(rn()-.5)*rad*1.2,.05+rn()*.04,rn()<.3?1:0])}
+  list.push(pd)}
+ return list}
+
+// is a tile point inside a pond? (used so no plant grows in the water)
+function jgInPond(c,r,list){
+ var k;
+ for(k=0;k<list.length;k++){if(Math.hypot(c-list[k].c,r-list[k].r)<list[k].rad*1.1)return true}
+ return false}
+
+// draw one pond: mud rim, water with light from the top-left, shimmer, lily pads, reeds
+function jgPond(pd){
+ var w=jgPondShape(pd,1),rim=jgPondShape(pd,1.14),g,i,q,z,p,wd,
+  xs=w.map(function(v){return v[0]}),ys=w.map(function(v){return v[1]}),
+  minX=Math.min.apply(null,xs),maxX=Math.max.apply(null,xs),minY=Math.min.apply(null,ys),maxY=Math.max.apply(null,ys);
+ wd=maxX-minX;
+ // dark ground under the pond, then mossy rim, then muddy edge
+ jgPath(jgPondShape(pd,1.22));X.fillStyle="rgba(4,14,6,.45)";X.fill();
+ jgPath(rim);X.fillStyle="#2b3d1a";X.fill();
+ jgPath(jgPondShape(pd,1.04));X.fillStyle="#3a3320";X.fill();
+ // water, lit from the top-left
+ g=X.createLinearGradient(minX,minY,maxX,maxY);
+ g.addColorStop(0,"#8fe0d4");g.addColorStop(.35,"#3d9aa6");g.addColorStop(.75,"#1d5f70");g.addColorStop(1,"#123c4c");
+ jgPath(w);X.fillStyle=g;X.fill();
+ // light shimmer on the top-left part of the water
+ X.fillStyle="rgba(230,255,250,.5)";
+ for(i=0;i<3;i++){
+  X.beginPath();X.ellipse(minX+wd*(.25+.12*i),minY+(maxY-minY)*(.28+.08*i),wd*.07,wd*.02,-.3,0,6.283);X.fill()}
+ // lily pads, some with a small pink flower
+ pd.pads.forEach(function(v){
+  p=Pp(pd.c+v[0],pd.r+v[1]);
+  X.fillStyle="#2f7a34";X.beginPath();X.ellipse(p[0],p[1],wd*v[2],wd*v[2]*.5,0,.35,6.2);X.lineTo(p[0],p[1]);X.fill();
+  X.fillStyle="#4fa84c";X.beginPath();X.ellipse(p[0],p[1]-wd*v[2]*.1,wd*v[2]*.6,wd*v[2]*.25,0,0,6.283);X.fill();
+  if(v[3]){X.fillStyle="#ff8fd0";X.beginPath();X.arc(p[0],p[1]-wd*v[2]*.2,wd*.02,0,6.283);X.fill()}});
+ // reeds standing on the bank (in front of the water)
+ X.strokeStyle="#5f9a44";X.lineWidth=Math.max(1,wd*.01);X.beginPath();
+ for(i=0;i<rim.length;i+=3){
+  z=rim[i];q=wd*(.05+((i*37+pd.seed)%7)*.01);
+  X.moveTo(z[0],z[1]);X.lineTo(z[0]-q*.3,z[1]-q);
+  X.moveTo(z[0]+wd*.01,z[1]);X.lineTo(z[0]+q*.2,z[1]-q*.8)}
+ X.stroke()}
+
+// Paint the back jungle: dense forest floor, then ponds, then the plants (far to near), none in the water
 function jungleOverlay(P){
  var L=jgLayout(P),key=L.c0+","+L.c1+","+L.r0+","+L.r1+","+P.length,
   x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260,i,it,p,lod=LOD>1,far=-600;
- if(!JG||JG.key!==key)JG={key:key,list:jgBuild(L)};
+ if(!JG||JG.key!==key)JG={key:key,list:jgBuild(L),ponds:jgPonds(L)};
  // the back area as one shape: its edges run straight along the land's back sides
  X.save();
  X.beginPath();
@@ -297,10 +370,16 @@ function jungleOverlay(P){
  X.fillStyle="#163f1c";X.fillRect(x0,y0,x1-x0,y1-y0);
  if(!lod){X.fillStyle=jgFloorTex();X.fillRect(x0,y0,x1-x0,y1-y0)}   // forest floor (not when far out)
  X.restore();
- // plants (only the ones on screen)
+ // ponds (on the floor, under the plants)
+ for(i=0;i<JG.ponds.length;i++){
+  p=Pp(JG.ponds[i].c,JG.ponds[i].r);
+  if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
+  jgPond(JG.ponds[i])}
+ // plants (only the ones on screen, and none standing in a pond)
  for(i=0;i<JG.list.length;i++){
   it=JG.list[i];
   p=Pp(it.c,it.r);
   if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
   if(lod&&JG_BIG.indexOf(it.t)<0)continue;     // zoomed far out: big trees only
+  if(jgInPond(it.c,it.r,JG.ponds))continue;
   jgDraw(it)}}
