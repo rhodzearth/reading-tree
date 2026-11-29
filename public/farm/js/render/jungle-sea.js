@@ -571,19 +571,27 @@ function jgWallDraw(list){
   it=list[i];
   p=Pp(it.c,it.r);
   X.fillStyle="red";X.beginPath();X.arc(p[0],p[1],5,0,6.283);X.fill()}}
-// ===== TREE WALL: a straight row of trees standing on the edge of the white beach =====
-// Called from shore-extend_1.js after the sand is drawn. The trunks stand on the sand line and the
-// canopies rise over the dark green jungle, so the row works as a wall between the beach and the jungle.
-var JG_WALL_IN=0.2;                                  // trunk base: 0.2 tiles inside the jungle (sits on the edge)
-var JG_WALL_STEP=1.4;                                // spacing between trees along the edge (tiles). Smaller = denser
+// ===== TREE WALL + SCATTERED TREES NEAR THE WHITE BEACH =====
+// Called from shore-extend_1.js after the sand is drawn. Both the straight wall and the scattered
+// trees stand in the strip next to the beach, so the bare area near the shore is filled
+// without putting anything on the beach itself.
+var JG_WALL_IN=0.2;                                  // wall trunks: 0.2 tiles inside the jungle (on the edge)
+var JG_WALL_STEP=1.4;                                // spacing of the wall (tiles). Smaller = denser
 var JG_WALL_RUN=180;                                 // how far along each edge the wall reaches (tiles)
-var JG_WALL_TYPES=["oak","broad","palm","tall"];     // tree types used in the wall
-var JG_WALL_CACHE=null;                              // the built wall, rebuilt only when the land layout changes
+var JG_WALL_TYPES=["oak","broad","palm","tall"];     // tree types in the wall
+var JG_NEAR_DEPTH=12;                                // scattered trees stand 1..12 tiles from the beach edge
+var JG_NEAR_STEP=2.6;                                // spacing of the scattered trees along the edge (tiles)
+var JG_NEAR_KEEP=0.6;                                // share of slots that get a scattered tree (0..1)
+var JG_NEAR_TYPES=["palmY","broad","sapling","tall","palm","bushBig"];   // types for the scattered trees
+var JG_WALL_CACHE=null;                              // built list, rebuilt only when the land layout changes
 var JG_WALL_KEY="";
 
-// build the wall once per land layout
+// build the wall and the scattered trees once per land layout
 function jgWallBuild(L){
- var rn=mk(2024),list=[],i,n=Math.ceil(JG_WALL_RUN/JG_WALL_STEP),u,t;
+ var rn=mk(2024),list=[],i,n=Math.ceil(JG_WALL_RUN/JG_WALL_STEP),
+  m=Math.ceil(JG_WALL_RUN/JG_NEAR_STEP),u,t,md;
+
+ // 1. the wall: a straight row of trunks standing on the edge
  // left edge: along r = L.r1, running out to the left
  for(i=0;i<n;i++){
   u=L.c0-1-i*JG_WALL_STEP;
@@ -594,11 +602,28 @@ function jgWallBuild(L){
   u=L.r0-1-i*JG_WALL_STEP;
   t=JG_WALL_TYPES[Math.floor(rn()*JG_WALL_TYPES.length)];
   list.push({t:t,c:L.c1-JG_WALL_IN,r:u+(rn()-.5)*.25,s:.95+rn()*.1,k:Math.floor(rn()*3),f:rn()<.5})}
+
+ // 2. scattered trees in the strip between the wall and the clear zone (both shores)
+ // left edge
+ for(i=0;i<m;i++){
+  if(rn()>JG_NEAR_KEEP)continue;
+  u=L.c0-1-i*JG_NEAR_STEP+(rn()-.5)*JG_NEAR_STEP;
+  md=1+rn()*(JG_NEAR_DEPTH-1);
+  t=JG_NEAR_TYPES[Math.floor(rn()*JG_NEAR_TYPES.length)];
+  list.push({t:t,c:u,r:L.r1-md,s:.8+rn()*.3,k:Math.floor(rn()*3),f:rn()<.5})}
+ // right edge
+ for(i=0;i<m;i++){
+  if(rn()>JG_NEAR_KEEP)continue;
+  u=L.r0-1-i*JG_NEAR_STEP+(rn()-.5)*JG_NEAR_STEP;
+  md=1+rn()*(JG_NEAR_DEPTH-1);
+  t=JG_NEAR_TYPES[Math.floor(rn()*JG_NEAR_TYPES.length)];
+  list.push({t:t,c:L.c1-md,r:u,s:.8+rn()*.3,k:Math.floor(rn()*3),f:rn()<.5})}
+
  // far trees first, near trees last
  list.sort(function(a,b){return(a.c+a.r)-(b.c+b.r)});
  return list}
 
-// draw the wall (called once per frame from shore-extend_1.js)
+// draw the wall and the scattered trees (called once per frame from shore-extend_1.js)
 function jgWallNow(){
  var L=jgLayout(G.P),key=L.c0+","+L.c1+","+L.r0+","+L.r1,i;
  if(!JG_WALL_CACHE||JG_WALL_KEY!==key){JG_WALL_CACHE=jgWallBuild(L);JG_WALL_KEY=key}
