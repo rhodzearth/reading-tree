@@ -67,7 +67,7 @@ DEC.pigshed=function(p){var x=p[0],y=p[1],lu=40,lv=30,h=22,f=BFp(x,y,lu,lv),k,a,
  qr(.43,.7,6.6,h-3.2,"rgba(255,215,140,.16)");
  X.save();X.beginPath();[Rp(.43,6.6),Rp(.92,6.6),Rp(.92,h-3.2),Rp(.43,h-3.2)].forEach(function(c,i){i?X.lineTo(c[0],c[1]):X.moveTo(c[0],c[1])});X.closePath();X.clip();
  q=Rp(.55,12.4);pigHead(q[0],q[1],.5,{m:"#f6bcc0",d:"#d98f97"});
- q=Rp(.79,12.2);pigHead(q[0],q[1],.46,{m:"#f2c4c0",d:"#cf9a98",s:"#3a3034"});X.restore();
+ q=Rp(.79,12.2);pigHead(q[0],q[1],.46,{m:"#f6bcc0",d:"#d98f97"});X.restore();
  qr(.43,.92,h-6.6,h-3.2,lg(Rp(.5,h-3.2)[0],Rp(.5,h-3.2)[1],Rp(.5,h-6.6)[0],Rp(.5,h-6.6)[1],[[0,"rgba(0,0,0,.5)"],[1,"rgba(0,0,0,0)"]]));
  qr(.43,.92,3.2,6.8,lg(Rp(.5,6.8)[0],Rp(.5,6.8)[1],Rp(.5,3.2)[0],Rp(.5,3.2)[1],[[0,"#3f8466"],[1,"#2a5f48"]]),"rgba(0,0,0,.4)",.8);
  X.strokeStyle="rgba(10,40,25,.45)";X.lineWidth=.8;X.beginPath();for(k=1;k<9;k++){a=Rp(.43+.49*k/9,3.2);b=Rp(.43+.49*k/9,6.8);X.moveTo(a[0],a[1]);X.lineTo(b[0],b[1])}X.stroke();
@@ -218,7 +218,7 @@ function close(){alive=false;cancelAnimationFrame(raf);dlg.style.display="none";
   ln(W/2,0,W/2,42,"#1a0f06",2.5);poly([[W/2-5,40],[W/2+5,40],[W/2+14,53],[W/2-14,53]],vg(40,53,"#5a3a1c","#2a1a0c"));
   gg=g.createRadialGradient(W/2-3,55,1,W/2,57,10);gg.addColorStop(0,"#fffbe0");gg.addColorStop(1,"#f2b84a");g.fillStyle=gg;g.beginPath();g.arc(W/2,57,9,0,7);g.fill();
   return b}
- function newPig(c,i){var sp=[],j,pal=i%3===1?{m:"#f3c3c1",d:"#d29a9c",s:"#2b2528",h:"#e8a8aa",e:"#e08a96"}:i%3===2?{m:"#c98a58",d:"#94602f",s:"#7a4524",h:"#b87a48",e:"#a8683a"}:{m:"#f6bcc0",d:"#d98f97",s:"#f0a6ad",h:"#eaa4ac",e:"#e58d9c"};
+ function newPig(c,i){var sp=[],j,pal={m:"#f6bcc0",d:"#d98f97",s:"#f0a6ad",h:"#eaa4ac",e:"#e58d9c"};
   for(j=0;j<3;j++)sp.push([-20+rnd()*40,-48+rnd()*14,6+rnd()*6,4+rnd()*4,rnd()*3]);
   return{id:c.id,x:90+rnd()*(W-180),y:FY0+14+rnd()*(FY1-FY0-18),dir:rnd()<.5?-1:1,st:"idle",t:rnd()*2,tx:0,ty:0,ph:rnd()*6,hd:0,tp:rnd()*6,sp:sp,pal:pal}}
  function sync(){var L=shedCows(sd),old={};cows.forEach(function(c){old[c.id]=c});cows=L.map(function(c,i){return old[c.id]||newPig(c,i)})}
