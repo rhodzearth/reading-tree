@@ -428,6 +428,7 @@ function jgPond(pd){
  X.stroke()}
 
 // Paint the back jungle: forest floor under the sand, ground scatter, ponds, then plants (far to near)
+// Paint the back jungle: forest floor under the sand, ground scatter (no sandy patches), ponds, then plants (far to near)
 function jungleOverlay(P){
  var L=jgLayout(P),key=L.c0+","+L.c1+","+L.r0+","+L.r1+","+P.length,
   x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260,i,it,p,lod=LOD>1,far=-600;
@@ -440,11 +441,10 @@ function jungleOverlay(P){
  X.closePath();X.clip();
  X.fillStyle="#163f1c";X.fillRect(x0,y0,x1-x0,y1-y0);
  if(!lod){
-  X.fillStyle=jgFloorTex();X.fillRect(x0,y0,x1-x0,y1-y0);     // forest floor (not when far out)
-  for(i=0;i<JG.deco.length;i++)if(JG.deco[i].kind==="patch")jgDrawDecor(JG.deco[i])}   // sandy patches blend the green
+  X.fillStyle=jgFloorTex();X.fillRect(x0,y0,x1-x0,y1-y0)}     // forest floor (not when far out)
  X.restore();
  if(!lod){
-  for(i=0;i<JG.deco.length;i++)if(JG.deco[i].kind!=="patch")jgDrawDecor(JG.deco[i])}  // tufts, logs, branches, rocks, litter
+  for(i=0;i<JG.deco.length;i++)if(JG.deco[i].kind!=="patch")jgDrawDecor(JG.deco[i])}  // tufts, logs, branches, rocks, litter (sandy patches removed)
  // ponds (on the floor, under the plants)
  for(i=0;i<JG.ponds.length;i++){
   p=Pp(JG.ponds[i].c,JG.ponds[i].r);
@@ -457,17 +457,5 @@ function jungleOverlay(P){
   if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
   if(lod&&JG_BIG.indexOf(it.t)<0)continue;     // zoomed far out: big trees only
   if(it.md<JG_REACH)continue;                   // near the shore: drawn later by jgFringe()
-  if(jgInPond(it.c,it.r,JG.ponds))continue;
-  jgDraw(it)}}
-
-// plants near the shore: drawn AFTER the shore fade, so they stand on top of the sand and green blend
-function jgFringe(){
- if(!JG||LOD>1)return;
- var i,it,p,x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260;
- for(i=0;i<JG.list.length;i++){
-  it=JG.list[i];
-  if(it.md>=JG_REACH)continue;
-  p=Pp(it.c,it.r);
-  if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
   if(jgInPond(it.c,it.r,JG.ponds))continue;
   jgDraw(it)}}
