@@ -541,3 +541,10 @@ function jgFringe(){
   if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
   if(jgInPond(it.c,it.r,JG.ponds))continue;
   jgDraw(it)}}
+  // temporary test: draws a red dot where each wall tree should be
+function jgWallDraw(list){
+ var i,it,p;
+ for(i=0;i<list.length;i++){
+  it=list[i];
+  p=Pp(it.c,it.r);
+  X.fillStyle="red";X.beginPath();X.arc(p[0],p[1],5,0,6.283);X.fill()}}
