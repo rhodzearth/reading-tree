@@ -67,7 +67,7 @@ DEC.horseshed=function(p){var x=p[0],y=p[1],lu=40,lv=30,h=22,f=BFp(x,y,lu,lv),k,
  qr(.43,.7,6.6,h-3.2,"rgba(255,215,140,.16)");
  X.save();X.beginPath();[Rp(.43,6.6),Rp(.92,6.6),Rp(.92,h-3.2),Rp(.43,h-3.2)].forEach(function(c,i){i?X.lineTo(c[0],c[1]):X.moveTo(c[0],c[1])});X.closePath();X.clip();
  q=Rp(.55,11.6);horseHead(q[0],q[1],.27,{m:"#8d4f2b",d:"#5b3017",k:"#1c120a",n:"#d9a08a",b:1});
- q=Rp(.79,11.4);horseHead(q[0],q[1],.26,{m:"#dcae62",d:"#ab7a35",k:"#f6ecd2",n:"#e8b8a2",b:0});X.restore();
+ q=Rp(.79,11.4);horseHead(q[0],q[1],.26,{m:"#8d4f2b",d:"#5b3017",k:"#1c120a",n:"#d9a08a",b:0});X.restore();
  qr(.43,.92,h-6.6,h-3.2,lg(Rp(.5,h-3.2)[0],Rp(.5,h-3.2)[1],Rp(.5,h-6.6)[0],Rp(.5,h-6.6)[1],[[0,"rgba(0,0,0,.5)"],[1,"rgba(0,0,0,0)"]]));
  qr(.43,.92,3.2,6.8,lg(Rp(.5,6.8)[0],Rp(.5,6.8)[1],Rp(.5,3.2)[0],Rp(.5,3.2)[1],[[0,"#7a5430"],[1,"#4a3020"]]),"rgba(0,0,0,.4)",.8);
  X.strokeStyle="rgba(30,14,4,.55)";X.lineWidth=.8;X.beginPath();for(k=1;k<9;k++){a=Rp(.43+.49*k/9,3.2);b=Rp(.43+.49*k/9,6.8);X.moveTo(a[0],a[1]);X.lineTo(b[0],b[1])}X.stroke();
@@ -246,12 +246,8 @@ function close(){alive=false;cancelAnimationFrame(raf);dlg.style.display="none";
  /* colour set [shine, light, mid, shadow] from a base colour */
  function cset(m,d,dark){return dark?[mixc(m,"#a8b6d4",.55),mixc(m,"#7d8aa6",.4),m,mixc(m,"#000000",.45),1]:[mixc(m,"#ffffff",.3),mixc(m,"#fff2dc",.14),m,mixc(d,m,.5),1]}
  function newHorse(c,i){var K=[
-   {m:"#8d4f2b",d:"#5b3017",k:"#1c120a",n:"#d9a08a",b:1,sock:1},
-   {m:"#b3622b",d:"#74391a",k:"#d49a43",n:"#e3a58f",b:0,sock:0},
-   {m:"#34323a",d:"#161519",k:"#0a090b",n:"#9a746c",b:0,sock:1,dk:1},
-   {m:"#dcae62",d:"#ab7a35",k:"#f6ecd2",n:"#e8b8a2",b:1,sock:0},
-   {m:"#d8dadf",d:"#9b9ea9",k:"#7d808c",n:"#d8a9a0",b:0,sock:0}],
-  P=K[i%5],dk=P.dk||0;
+   {m:"#8d4f2b",d:"#5b3017",k:"#1c120a",n:"#d9a08a",b:0,sock:0}],
+  P=K[0],dk=0;
   if(!P.c){P.c=cset(P.m,P.d,dk);P.c2=[mixc(P.m,P.d,.5),mixc(P.m,P.d,.6),mixc(P.d,P.m,.35),mixc(P.d,"#000000",.3),1];
    P.mk=cset(P.k,P.k,P.k==="#1c120a"||P.k==="#0a090b"||P.k==="#7d808c"?1:0);P.sk=["#ffffff","#fbf8f2","#ece6da","#a8a091"];
    P.hf=["#6a5a50","#3a2c26","#241a16","#0e0908"];P.ey=["#8a6a44","#2a1a10","#130b07","#050302"];P.nn=[P.n,P.n,mixc(P.n,"#000000",.2),mixc(P.n,"#000000",.4)]}
