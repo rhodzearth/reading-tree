@@ -298,23 +298,26 @@ function jgPath(pts){
  X.closePath()}
 
 // make the ponds once per land layout: a few blobs inside the back jungle, never touching the land or each other
+// make the ponds once per land layout: many small ponds and some big ones, spread over the whole back jungle
 function jgPonds(L){
- var rn=mk(131),list=[],tries,pd,k,a,rad,pts,ok,i,c,r,n=12;
- for(tries=0;tries<400&&list.length<6;tries++){
-  c=L.c0-JG_DEPTH*.8+rn()*(L.c1-L.c0+JG_DEPTH*.8);
-  r=L.r0-JG_DEPTH*.8+rn()*(L.r1-L.r0+JG_DEPTH*.8);
-  rad=3+rn()*3;
+ var rn=mk(131),list=[],tries,pd,k,a,rad,pts,ok,i,c,r,n,small,goal=28;
+ for(tries=0;tries<3000&&list.length<goal;tries++){
+  c=L.c0-JG_DEPTH*.9+rn()*(L.c1-L.c0+JG_DEPTH*.9);
+  r=L.r0-JG_DEPTH*.9+rn()*(L.r1-L.r0+JG_DEPTH*.9);
+  small=rn()<.6;                                  // 60% small ponds, 40% big ones
+  rad=small?1+rn()*1.2:3.5+rn()*2.5;
+  n=small?10:12;
   pts=[];ok=jgBack(c,r,L);
   for(i=0;i<n;i++){
    a=i/n*6.283;k=.8+rn()*.3;
    pts.push([Math.cos(a)*rad*k,Math.sin(a)*rad*k]);
    if(!jgBack(c+Math.cos(a)*rad*1.4,r+Math.sin(a)*rad*1.4,L))ok=false}
   if(!ok)continue;
-  for(k=0;k<list.length;k++){
-   if(Math.hypot(list[k].c-c,list[k].r-r)<list[k].rad+rad+4){ok=false;break}}
+  for(k=0;k<list.length;k++){                     // keep a small gap between ponds
+   if(Math.hypot(list[k].c-c,list[k].r-r)<list[k].rad+rad+1.5){ok=false;break}}
   if(!ok)continue;
-  pd={c:c,r:r,rad:rad,pts:pts,seed:Math.floor(rn()*9999),pads:[]};
-  for(i=0;i<4;i++){pd.pads.push([(rn()-.5)*rad*1.2,(rn()-.5)*rad*1.2,.05+rn()*.04,rn()<.3?1:0])}
+  pd={c:c,r:r,rad:rad,pts:pts,seed:Math.floor(rn()*9999),pads:[],small:small};
+  for(i=0;i<(small?2:4);i++){pd.pads.push([(rn()-.5)*rad*1.2,(rn()-.5)*rad*1.2,.05+rn()*.04,rn()<.3?1:0])}
   list.push(pd)}
  return list}
 
