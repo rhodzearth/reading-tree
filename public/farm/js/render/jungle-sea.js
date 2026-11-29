@@ -7,7 +7,7 @@
 // ---- tuning knobs ----
 var JG_DEPTH=220;     // how far back (in tiles) the jungle reaches from your land, toward the top of the screen
 var JG_STEP=2.6;      // spacing between plant spots (smaller = denser)
-var JG_KEEP=0.7;      // share of spots that get a plant (smaller = more open)
+var JG_KEEP=0.45;     // share of spots that get a plant (smaller = more open)
 
 var JG=null;          // cached plant list, rebuilt only when the land layout changes
 var JSPR={};          // sprite cache: "type:variant" -> {c, w, h, ox, oy}
@@ -57,7 +57,7 @@ function jgBack(c,r,L){return (c<L.c0&&r<L.r1)||(r<L.r0&&c<L.c1)}
 
 // plant mix: old and thick trees are less common, young and small plants are common
 var JG_TYPES=["oak","oak","broad","broad","broad","tall","tall","tall","tall","sapling","sapling","sapling","sapling",
- "palm","palm","palmY","palmY","bushBig","bushBig","bushBig","bushBig","bushSmall","bushSmall","bushSmall",
+ "palm","palm","palmY","palmY","bushBig","bushSmall",
  "fern","fern","fern","fern","orchid","vine"];
 var JG_BIG=["oak","broad","tall","palm"];   // the only plants drawn when zoomed far out
 
@@ -73,7 +73,7 @@ function jgEdgeD(c,r,L){
 // A coarse grid of big trees (oak, broad, tall, palm). Sparse on purpose, so it reads as open forest.
 // Keeps the same JG_CLEAR distance from the white beach as every other plant.
 var JG_SCAT_STEP=5;                                  // grid size for the extra trees (tiles). Bigger = fewer trees
-var JG_SCAT_KEEP=0.5;                                // share of grid cells that get a tree (0..1)
+var JG_SCAT_KEEP=0.35;                               // share of grid cells that get a tree (0..1)
 var JG_SCAT_TYPES=["oak","broad","tall","palm","palmY"];
 
 function jgScatter(L){
@@ -359,7 +359,7 @@ function jgFloorTex(){
  c.width=T*JSK;c.height=T*JSK;x=c.getContext("2d");x.setTransform(JSK,0,0,JSK,0,0);
  ks=X;X=x;
  try{
-  for(i=0;i<14;i++){
+  for(i=0;i<3;i++){
    cx=20+rn()*220;cy=20+rn()*220;R=30+rn()*16;
    for(dx=-T;dx<=T;dx+=T)for(dy=-T;dy<=T;dy+=T)jgCanopy(cx+dx,cy+dy,R,6,JGP[i%3],920+i)}
  }finally{X=ks}
@@ -754,9 +754,9 @@ function wcDraw(c,x0,x1,y0,y1){
  if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)return;
  // plain dark green ground under the cow (same colour as the jungle base), soft edge
  X.save();X.translate(p[0],p[1]-10*k);X.scale(1,.55);
- g=X.createRadialGradient(0,0,0,0,0,70*k);
+ g=X.createRadialGradient(0,0,0,0,0,110*k);
  g.addColorStop(0,"rgba(22,63,28,1)");g.addColorStop(.65,"rgba(22,63,28,.95)");g.addColorStop(1,"rgba(22,63,28,0)");
- X.fillStyle=g;X.beginPath();X.arc(0,0,70*k,0,7);X.fill();X.restore();
+ X.fillStyle=g;X.beginPath();X.arc(0,0,110*k,0,7);X.fill();X.restore();
  wcCow({x:p[0],y:p[1],dir:c.dir,st:c.st,ph:c.ph,hd:c.hd,tp:c.tp,sp:c.sp,pal:c.pal},performance.now()/1000,k)}
 
 // the cow picture: copied from drawCow (cow-shed-dialog.js). cx = the current canvas X, k = size
