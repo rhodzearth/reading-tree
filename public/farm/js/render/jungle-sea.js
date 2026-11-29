@@ -54,7 +54,8 @@ var JG_BIG=["oak","broad","tall","palm"];   // the only plants drawn when zoomed
 
 // make the plant list once per land layout: a dense, even spread that reaches far back
 // ---- open strip by the shore: no trees, plants or ponds here, so the jungle edge does not look cut ----
-var JG_MARGIN=6;    // open strip (tiles) along both shores with no trees, bushes, plants or ponds (big sprites need about 6)
+var JG_MARGIN=6;    // below this distance from the shore, only small plants, and their density grows smoothly
+var JG_REACH=18;    // keep equal to SHORE_FADE_END (shore-extend.js): plants this close are drawn after the shore fade
 
 // distance (tiles) from a jungle point to the nearest straight shore edge
 function jgEdgeD(c,r,L){
@@ -80,10 +81,10 @@ function jgBuild(L){
    md=jgEdgeD(pc,pr,L);
    if(md<JG_SMALL)continue;                       // right at the shore: nothing grows
    if(md<JG_MARGIN){
-    if(rn()>.3)continue;                          // transition zone: sparse, small plants only
+    if(rn()>(md-JG_SMALL)/(JG_MARGIN-JG_SMALL))continue;   // density grows smoothly away from the shore
     t=JG_SHORE_TYPES[Math.floor(rn()*JG_SHORE_TYPES.length)]}
    else t=JG_TYPES[Math.floor(rn()*JG_TYPES.length)];
-   list.push({t:t,c:pc,r:pr,s:.85+rn()*.5,ph:rn()*6.28,k:Math.floor(rn()*3),a:(rn()-.5)*1.2,f:rn()<.5})}}
+   list.push({t:t,c:pc,r:pr,s:.85+rn()*.5,ph:rn()*6.28,k:Math.floor(rn()*3),a:(rn()-.5)*1.2,f:rn()<.5,md:md})}}
  list.sort(function(a,b){return(a.c+a.r)-(b.c+b.r)});   // far plants first, near plants last
  return list}
 
@@ -465,5 +466,17 @@ function jungleOverlay(P){
   p=Pp(it.c,it.r);
   if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
   if(lod&&JG_BIG.indexOf(it.t)<0)continue;     // zoomed far out: big trees only
+  if(it.md<JG_REACH)continue;                   // near the shore: drawn later by jgFringe()
+  if(jgInPond(it.c,it.r,JG.ponds))continue;
+  jgDraw(it)}}
+  // plants near the shore: drawn AFTER the shore fade, so they stand on top of the sand and green blend
+function jgFringe(){
+ if(!JG||LOD>1)return;
+ var i,it,p,x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260;
+ for(i=0;i<JG.list.length;i++){
+  it=JG.list[i];
+  if(it.md>=JG_REACH)continue;
+  p=Pp(it.c,it.r);
+  if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
   if(jgInPond(it.c,it.r,JG.ponds))continue;
   jgDraw(it)}}
