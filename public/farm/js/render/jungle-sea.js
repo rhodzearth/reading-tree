@@ -490,7 +490,7 @@ function jgPond(pd){
 function jungleOverlay(P){
  var L=jgLayout(P),key=L.c0+","+L.c1+","+L.r0+","+L.r1+","+P.length,
   x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260,i,it,p,lod=LOD>1,far=-600;
- if(!JG||JG.key!==key)JG={key:key,list:jgBuild(L),ponds:jgPonds(L),deco:jgDecor(L)};
+ if(!JG||JG.key!==key){JG={key:key,list:jgBuild(L),ponds:jgPonds(L),deco:jgDecor(L)};JG.wild=wcBuild(L,JG.ponds)}
  // the back area, drawn 2 tiles under the sand so no dark seam shows at the shore
  X.save();
  X.beginPath();
@@ -508,15 +508,20 @@ function jungleOverlay(P){
   p=Pp(JG.ponds[i].c,JG.ponds[i].r);
   if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
   jgPond(JG.ponds[i])}
+   wcMeadows();
  // plants (only the ones on screen, and none standing in a pond)
+ wcStep();var wcl=lod?[]:wcList(),wj=0;
  for(i=0;i<JG.list.length;i++){
   it=JG.list[i];
+  while(wj<wcl.length&&wcl[wj].c+wcl[wj].r<=it.c+it.r){wcDraw(wcl[wj],x0,x1,y0,y1);wj++}
   p=Pp(it.c,it.r);
   if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
   if(lod&&JG_BIG.indexOf(it.t)<0)continue;     // zoomed far out: big trees only
   if(it.md<JG_REACH)continue;                   // near the shore: drawn later by jgFringe() (none with JG_REACH=0)
   if(jgInPond(it.c,it.r,JG.ponds))continue;
-  jgDraw(it)}}
+    if(wcInMeadow(it.c,it.r))continue;
+  jgDraw(it)}
+ while(wj<wcl.length){wcDraw(wcl[wj],x0,x1,y0,y1);wj++}}
 
 // ===== TREE WALL along the white beach edge =====
 // A straight row of trees that stands on the boundary between the white sand and the dark green jungle.
@@ -631,3 +636,150 @@ function jgWallNow(){
  var L=jgLayout(G.P),key=L.c0+","+L.c1+","+L.r0+","+L.r1,i;
  if(!JG_WALL_CACHE||JG_WALL_KEY!==key){JG_WALL_CACHE=jgWallBuild(L);JG_WALL_KEY=key}
  for(i=0;i<JG_WALL_CACHE.length;i++)jgDraw(JG_WALL_CACHE[i])}
+ // ===== WILD COWS (herds in jungle meadows) =====
+// A few herds live in grassy clearings in the back jungle. Cows are drawn live (not cached) so they can walk, graze and swing the tail.
+// The cow picture is copied from drawCow in cow-shed-dialog.js. Only the size and the position are different.
+var WC_HERDS=6;        // number of meadows (one herd each)
+var WC_R=7;            // meadow radius in tiles
+var WC_RANGE=70;       // how far from your land (tiles) the meadows may be
+var WC_SCALE=0.4;      // cow size. The cow in the shed is 1.0. Smaller = smaller cow in the jungle
+var WC_SPEED=0.45;     // walking speed in tiles per second
+var WC_PAL=[
+ {m:"#f6f2ea",d:"#d6d0c2",s:"#2a2a2e"},   // white with black spots
+ {m:"#f1e8da",d:"#d2c6b0",s:"#7b4a2a"},   // white with brown spots
+ {m:"#8a5a34",d:"#5e3a1e",s:"#3a2412"},   // brown
+ {m:"#d9b98a",d:"#b08e5e",s:"#f0e6d2"}    // tan with light patches
+];
+var WC_T=0;            // last frame time (for smooth movement)
+
+// make the meadows and the herds once per land layout (called from jungleOverlay)
+function wcBuild(L,ponds){
+ var rn=mk(808),W={meadows:[],cows:[]},tries,c,r,md,ok,k,m,n,j,a,rr,sp,cw;
+ for(tries=0;tries<4000&&W.meadows.length<WC_HERDS;tries++){
+  c=L.c0-WC_RANGE+rn()*(L.c1-L.c0+WC_RANGE);
+  r=L.r0-WC_RANGE+rn()*(L.r1-L.r0+WC_RANGE);
+  if(!jgBack(c,r,L))continue;
+  md=jgEdgeD(c,r,L);
+  if(md<JG_CLEAR+WC_R*1.4+4)continue;                       // far from the white beach
+  ok=true;
+  for(k=0;k<ponds.length;k++)if(Math.hypot(ponds[k].c-c,ponds[k].r-r)<ponds[k].rad+WC_R*1.4+1){ok=false;break}
+  for(k=0;k<W.meadows.length&&ok;k++)if(Math.hypot(W.meadows[k].c-c,W.meadows[k].r-r)<WC_R*3)ok=false;
+  for(k=0;k<8&&ok;k++)if(!jgBack(c+Math.cos(k*.785)*WC_R*1.4,r+Math.sin(k*.785)*WC_R*1.4,L))ok=false;
+  if(!ok)continue;
+  m={c:c,r:r,w:[]};
+  for(k=0;k<20;k++)m.w.push((rn()-.5)*.24);                 // irregular meadow edge
+  W.meadows.push(m);
+  n=3+Math.floor(rn()*3);                                   // 3 to 5 adults, then 1 calf
+  for(j=0;j<=n;j++){
+   sp=[];for(k=0;k<4;k++)sp.push([-24+rn()*50,-54+rn()*26,5+rn()*7,4+rn()*5,rn()*3]);
+   a=rn()*6.283;rr=rn()*(WC_R-2);
+   cw={c:m.c+Math.cos(a)*rr,r:m.r+Math.sin(a)*rr,hc:m.c,hr:m.r,tc:0,tr:0,dir:rn()<.5?-1:1,st:"idle",t:rn()*3,
+    ph:rn()*6,hd:0,tp:rn()*6,z:j===n?.55:.92+rn()*.16,sp:sp,pal:WC_PAL[Math.floor(rn()*WC_PAL.length)]};
+   W.cows.push(cw)}}
+ return W}
+
+// move the cows (once per frame)
+function wcStep(){
+ var n=performance.now(),dt=WC_T?Math.min(.05,(n-WC_T)/1000):0,W=JG&&JG.wild,i,c,dx,dy,d,s,q,v,a,rr;
+ WC_T=n;if(!W||!dt)return;
+ for(i=0;i<W.cows.length;i++){
+  c=W.cows[i];c.t-=dt;
+  if(c.st==="walk"){
+   dx=c.tc-c.c;dy=c.tr-c.r;d=Math.hypot(dx,dy);
+   if(d<.12){c.st="idle";c.t=1.5+Math.random()*3}
+   else{
+    s=WC_SPEED*(c.z<.7?1.25:1)*dt;if(s>d)s=d;
+    c.c+=dx/d*s;c.r+=dy/d*s;
+    q=Pp(c.c+dx/d,c.r+dy/d)[0]-Pp(c.c,c.r)[0];            // which way the cow goes on the screen
+    if(q>.5)c.dir=1;else if(q<-.5)c.dir=-1;
+    c.ph+=dt*5.4}}
+  else if(c.t<=0){
+   v=Math.random();
+   if(v<.4){c.st="walk";a=Math.random()*6.283;rr=Math.random()*(WC_R-1.5);c.tc=c.hc+Math.cos(a)*rr;c.tr=c.hr+Math.sin(a)*rr}
+   else if(v<.8){c.st="graze";c.t=3+Math.random()*4}
+   else{c.st="idle";c.t=2+Math.random()*3}}
+  c.hd+=((c.st==="graze"?1:0)-c.hd)*Math.min(1,dt*4)}}
+
+// cows sorted far to near (so they can be mixed in with the trees)
+function wcList(){
+ var W=JG&&JG.wild;
+ return W?W.cows.slice().sort(function(a,b){return(a.c+a.r)-(b.c+b.r)}):[]}
+
+// is a tile point inside a meadow? (trees are not drawn there)
+function wcInMeadow(c,r){
+ var W=JG&&JG.wild,i,m,q=WC_R*1.3;
+ if(!W)return false;
+ for(i=0;i<W.meadows.length;i++){m=W.meadows[i];if((c-m.c)*(c-m.c)+(r-m.r)*(r-m.r)<q*q)return true}
+ return false}
+
+// draw the grass of every meadow (3 soft layers, under the cows)
+function wcMeadows(){
+ var W=JG&&JG.wild,i,m,p,k,a,q,x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260;
+ if(!W)return;
+ for(i=0;i<W.meadows.length;i++){
+  m=W.meadows[i];p=Pp(m.c,m.r);
+  if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
+  [[1.15,"rgba(70,130,50,.28)"],[.95,"rgba(100,165,65,.38)"],[.62,"rgba(130,190,80,.38)"]].forEach(function(ly){
+   X.beginPath();
+   for(k=0;k<20;k++){a=k/20*6.283;q=Pp(m.c+Math.cos(a)*WC_R*ly[0]*(1+m.w[k]),m.r+Math.sin(a)*WC_R*ly[0]*(1+m.w[k]));k?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1])}
+   X.closePath();X.fillStyle=ly[1];X.fill()})}}
+
+// draw one wild cow if it is on screen
+function wcDraw(c,x0,x1,y0,y1){
+ var p=Pp(c.c,c.r);
+ if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)return;
+ wcCow({x:p[0],y:p[1],dir:c.dir,st:c.st,ph:c.ph,hd:c.hd,tp:c.tp,sp:c.sp,pal:c.pal},performance.now()/1000,WC_SCALE*c.z)}
+
+// the cow picture: copied from drawCow (cow-shed-dialog.js). cx = the current canvas X, k = size
+function wcCow(c,t,k){
+ var cx=X,wk=c.st==="walk",nA=.27+c.hd*.8,nL=26+c.hd*7.5,na=Math.cos(nA),nb=Math.sin(nA),hx=20+na*nL,hy=-46+nb*nL,P=c.pal,bob=wk?Math.sin(c.ph*2)*1.1:Math.sin(t*1.7+c.tp)*.3,br=1+Math.sin(t*1.9+c.tp)*.012,tw=Math.sin(t*2.4+c.tp)*5,ch=c.st==="idle"?Math.sin(t*9+c.tp):c.st==="graze"?Math.sin(t*7+c.tp)*1.4:0,fl=Math.max(0,Math.sin(t*.9+c.tp*3)-.88)*9,g,j;
+ function rg(h,al){return"rgba("+parseInt(h.substr(1,2),16)+","+parseInt(h.substr(3,2),16)+","+parseInt(h.substr(5,2),16)+","+al+")"}
+ function hs(n){var v=Math.sin(n*12.9898)*43758.5453;return v-Math.floor(v)}
+ function leg(hx2,ph,far,hind){var s=wk?Math.sin(ph):0,l=wk?Math.max(0,Math.cos(ph))*5:0,kx=hx2+(hind?-3:2)+s*5,ky=-15-l*.4,fx2=hx2+(hind?-1:1)+s*9,fy=-1.5-l;
+  cx.lineCap="round";cx.lineJoin="round";cx.strokeStyle=P.m;cx.lineWidth=hind?8.6:7.4;cx.beginPath();cx.moveTo(hx2,-30);cx.lineTo(kx,ky);cx.stroke();
+  cx.lineWidth=4.6;cx.beginPath();cx.moveTo(kx,ky);cx.lineTo(fx2,fy-3);cx.stroke();
+  cx.strokeStyle="rgba(50,38,26,.28)";cx.lineWidth=3;cx.beginPath();cx.moveTo(hx2+2,-28);cx.lineTo(kx+1.6,ky);cx.lineTo(fx2+1.4,fy-3);cx.stroke();
+  cx.fillStyle="#2b211b";cx.beginPath();cx.moveTo(fx2-3.2,fy-4);cx.lineTo(fx2+3.2,fy-4);cx.lineTo(fx2+4.2,fy+1.8);cx.lineTo(fx2-4.2,fy+1.8);cx.closePath();cx.fill();
+  cx.fillStyle="rgba(255,255,255,.18)";cx.fillRect(fx2-2.4,fy-3.6,1.6,3);
+  if(far){cx.strokeStyle="rgba(30,22,14,.4)";cx.lineWidth=hind?8.6:7.4;cx.beginPath();cx.moveTo(hx2,-30);cx.lineTo(kx,ky);cx.stroke();cx.lineWidth=4.6;cx.beginPath();cx.moveTo(kx,ky);cx.lineTo(fx2,fy-3);cx.stroke()}}
+ function spot(s){var n=18,i,a,r,x,y;cx.beginPath();for(i=0;i<=n;i++){a=i/n*6.2832;r=1+.3*Math.sin(3*a+s[4])+.18*Math.sin(5*a+s[0]);x=s[0]+Math.cos(a+s[4])*s[2]*1.7*r;y=s[1]+Math.sin(a+s[4])*s[3]*1.5*r;i?cx.lineTo(x,y):cx.moveTo(x,y)}cx.closePath();cx.fill();cx.stroke()}
+ cx.save();cx.translate(c.x,c.y+bob*k);cx.scale(c.dir*k,k);
+ cx.save();cx.translate(5,1-bob);cx.scale(1,.17);g=cx.createRadialGradient(0,0,2,0,0,48);g.addColorStop(0,"rgba(0,0,0,.45)");g.addColorStop(1,"rgba(0,0,0,0)");cx.fillStyle=g;cx.beginPath();cx.arc(0,0,48,0,7);cx.fill();cx.restore();
+ leg(-21,c.ph+Math.PI,1,1);leg(21,c.ph,1,0);
+ cx.strokeStyle=P.m;cx.lineWidth=2.8;cx.lineCap="round";cx.beginPath();cx.moveTo(-34,-51);cx.bezierCurveTo(-41,-46,-40+tw*.4,-38,-38+tw,-24);cx.stroke();
+ cx.strokeStyle="rgba(40,30,20,.3)";cx.lineWidth=1;cx.beginPath();cx.moveTo(-33,-51);cx.bezierCurveTo(-40,-46,-39+tw*.4,-38,-37+tw,-24);cx.stroke();
+ cx.fillStyle=P.s;cx.beginPath();cx.ellipse(-38+tw,-20,3,6.5,tw*.03,0,7);cx.fill();cx.strokeStyle=rg(P.s,.7);cx.lineWidth=.8;cx.beginPath();cx.moveTo(-38+tw,-15);cx.lineTo(-38+tw*1.2,-12);cx.moveTo(-39+tw,-16);cx.lineTo(-40+tw*1.2,-13);cx.stroke();
+ cx.beginPath();cx.moveTo(18,-56);cx.bezierCurveTo(30,-60,hx-3*na+9*nb-10*na,hy-3*nb-9*na-10*nb,hx-3*na+9*nb,hy-3*nb-9*na);cx.lineTo(hx-3*na-9*nb,hy-3*nb+9*na);cx.bezierCurveTo(hx-3*na-9*nb-9*na,hy-3*nb+9*na-9*nb,24,-30,22,-24);cx.lineTo(16,-30);cx.closePath();
+ g=cx.createLinearGradient(0,-60,0,-26);g.addColorStop(0,P.m);g.addColorStop(1,P.d);cx.fillStyle=g;cx.fill();
+ cx.save();cx.clip();cx.fillStyle="rgba(60,45,30,.18)";cx.beginPath();cx.ellipse(hx-8,hy+8,12,5,.5,0,7);cx.fill();cx.strokeStyle="rgba(60,45,30,.22)";cx.lineWidth=.9;cx.beginPath();cx.moveTo(26,-33);cx.quadraticCurveTo(34,-30,hx-6,hy+9);cx.moveTo(28,-38);cx.quadraticCurveTo(36,-35,hx-4,hy+4);cx.stroke();cx.restore();
+ cx.save();cx.translate(0,-22);cx.scale(1,br);cx.translate(0,22);
+ cx.beginPath();cx.moveTo(-34,-50);cx.bezierCurveTo(-32,-57,-25,-59,-18,-57);cx.bezierCurveTo(-8,-54,6,-55,16,-58);cx.bezierCurveTo(26,-60,33,-55,36,-46);cx.bezierCurveTo(39,-36,34,-26,27,-23);cx.bezierCurveTo(18,-19,2,-20,-12,-21);cx.bezierCurveTo(-24,-21,-34,-26,-36,-37);cx.bezierCurveTo(-37,-42,-36,-47,-34,-50);cx.closePath();
+ g=cx.createLinearGradient(0,-60,0,-20);g.addColorStop(0,P.m);g.addColorStop(.6,P.m);g.addColorStop(1,P.d);cx.fillStyle=g;cx.fill();
+ cx.save();cx.clip();cx.fillStyle=P.s;cx.strokeStyle=rg(P.s,.22);cx.lineWidth=1.6;cx.lineJoin="round";for(j=0;j<c.sp.length;j++)spot(c.sp[j]);
+ cx.strokeStyle="rgba(60,45,30,.11)";cx.lineWidth=.8;cx.beginPath();for(j=0;j<80;j++){var fx0=-36+hs(j)*74,fy0=-60+hs(j+100)*40;cx.moveTo(fx0,fy0);cx.lineTo(fx0+4,fy0+1.4)}cx.stroke();
+ g=cx.createLinearGradient(0,-60,0,-19);g.addColorStop(0,"rgba(255,255,255,.14)");g.addColorStop(.3,"rgba(255,255,255,0)");g.addColorStop(.7,"rgba(60,45,30,.2)");g.addColorStop(1,"rgba(40,28,18,.6)");cx.fillStyle=g;cx.fillRect(-40,-62,82,44);
+ g=cx.createLinearGradient(-38,0,38,0);g.addColorStop(0,"rgba(40,28,18,.34)");g.addColorStop(.22,"rgba(0,0,0,0)");g.addColorStop(.78,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(40,28,18,.3)");cx.fillStyle=g;cx.fillRect(-40,-62,82,44);
+ [[-19,-48,13,8],[20,-47,11,9]].forEach(function(h){cx.save();cx.translate(h[0],h[1]);cx.scale(h[2],h[3]);g=cx.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,"rgba(255,255,255,.2)");g.addColorStop(1,"rgba(255,255,255,0)");cx.fillStyle=g;cx.beginPath();cx.arc(0,0,1,0,7);cx.fill();cx.restore()});
+ cx.strokeStyle="rgba(50,38,26,.22)";cx.lineWidth=1.1;cx.beginPath();cx.moveTo(-31,-48);cx.bezierCurveTo(-24,-54,-14,-53,-6,-51);cx.moveTo(22,-50);cx.bezierCurveTo(26,-44,26,-36,22,-30);cx.stroke();
+ cx.restore();
+ cx.strokeStyle="rgba(40,30,20,.4)";cx.lineWidth=1.2;cx.beginPath();cx.moveTo(-34,-50);cx.bezierCurveTo(-32,-57,-25,-59,-18,-57);cx.bezierCurveTo(-8,-54,6,-55,16,-58);cx.bezierCurveTo(26,-60,33,-55,36,-46);cx.stroke();
+ cx.restore();
+ g=cx.createLinearGradient(0,-24,0,-14);g.addColorStop(0,"#eab0a8");g.addColorStop(1,"#c98780");cx.fillStyle=g;cx.beginPath();cx.ellipse(-4,-20,8,5.4,0,0,Math.PI);cx.fill();cx.fillStyle="#d48f89";[-8,-1.5].forEach(function(u){cx.beginPath();cx.ellipse(u,-15.5,1.5,2.6,0,0,7);cx.fill()});
+ leg(-25,c.ph,0,1);leg(15,c.ph+Math.PI,0,0);
+ cx.save();cx.translate(hx,hy);cx.rotate(.3+c.hd*.88);
+ g=cx.createLinearGradient(0,-9,0,9);g.addColorStop(0,P.m);g.addColorStop(.6,P.m);g.addColorStop(1,P.d);cx.fillStyle=g;
+ cx.beginPath();cx.moveTo(-9,-7);cx.bezierCurveTo(-4,-11,3,-10,9,-6);cx.bezierCurveTo(14,-4,19,-2,19,2);cx.bezierCurveTo(19,6,16,8,12,8);cx.bezierCurveTo(6,10,-2,10,-7,7);cx.bezierCurveTo(-11,4,-11,-3,-9,-7);cx.closePath();cx.fill();
+ cx.strokeStyle="rgba(40,30,20,.35)";cx.lineWidth=.9;cx.stroke();
+ cx.save();cx.clip();cx.fillStyle=P.s;cx.strokeStyle=rg(P.s,.4);cx.lineWidth=2;cx.beginPath();cx.ellipse(-3,-5,7,4.6,-.3,0,7);cx.fill();cx.stroke();
+ g=cx.createLinearGradient(0,-10,0,10);g.addColorStop(0,"rgba(255,255,255,.16)");g.addColorStop(.5,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(40,28,18,.4)");cx.fillStyle=g;cx.fillRect(-12,-12,34,24);cx.restore();
+ g=cx.createLinearGradient(0,-3,0,9);g.addColorStop(0,"#f0b9b1");g.addColorStop(1,"#c98a84");cx.fillStyle=g;cx.beginPath();cx.ellipse(15.5,2.4+ch*.45,5.4,5.5,0,0,7);cx.fill();
+ cx.fillStyle="#8a4a48";cx.beginPath();cx.ellipse(18,.4,1.1,1.6,.3,0,7);cx.ellipse(18,4.6+ch*.3,1.1,1.6,-.3,0,7);cx.fill();
+ cx.fillStyle="rgba(255,255,255,.55)";cx.beginPath();cx.ellipse(14.2,-.8,1.8,.9,-.4,0,7);cx.fill();
+ cx.strokeStyle="rgba(90,45,40,.55)";cx.lineWidth=.8;cx.beginPath();cx.moveTo(11,6.4+ch*.5);cx.quadraticCurveTo(15,8.4+ch*.7,19,5.6+ch*.4);cx.stroke();
+ cx.fillStyle="#3a2418";cx.beginPath();cx.ellipse(3.6,-3.4,2.3,1.9,0,0,7);cx.fill();cx.fillStyle="#fff";cx.beginPath();cx.arc(4.3,-4.1,.75,0,7);cx.fill();
+ cx.strokeStyle="rgba(20,12,8,.75)";cx.lineWidth=1;cx.beginPath();cx.moveTo(1,-4.6);cx.quadraticCurveTo(3.6,-6.6,6.6,-4.2);cx.stroke();
+ cx.strokeStyle="rgba(90,60,40,.4)";cx.lineWidth=.8;cx.beginPath();cx.moveTo(3.4,-1.2);cx.quadraticCurveTo(3.8,1.4,2.4,3);cx.stroke();
+ cx.save();cx.translate(-8,-5.5);cx.rotate(-.5+Math.sin(t*3+c.tp)*.05-fl*.05);cx.fillStyle=P.s;cx.beginPath();cx.ellipse(-5,0,8,3.4,0,0,7);cx.fill();cx.fillStyle="#d89a94";cx.beginPath();cx.ellipse(-4.6,.2,5.4,1.7,0,0,7);cx.fill();cx.restore();
+ cx.strokeStyle="#e9dec4";cx.lineWidth=2.6;cx.lineCap="round";cx.beginPath();cx.moveTo(-3.5,-9.5);cx.quadraticCurveTo(-5.5,-14,-1.5,-15);cx.stroke();cx.strokeStyle="rgba(120,100,70,.5)";cx.lineWidth=.8;cx.beginPath();cx.moveTo(-3,-10.5);cx.lineTo(-4.4,-13);cx.stroke();
+ cx.fillStyle=P.s;cx.beginPath();cx.ellipse(-1,-10,4,2.2,.2,0,7);cx.fill();
+ cx.restore();cx.restore()}
