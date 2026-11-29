@@ -351,9 +351,18 @@ function jgVine(ox,oy,k){
 // forest floor: a repeating tile of dense shaded canopy.
 // Each canopy is drawn 9 times around the tile (wrapping at the edges), so nothing is cut at a seam.
 // forest floor: the same grass tile the farm uses (grassTile in trees-art.js), so the jungle ground matches the farm grass
+// forest floor: a repeating tile of dense shaded canopy.
+// Each canopy is drawn 9 times around the tile (wrapping at the edges), so nothing is cut at a seam.
 function jgFloorTex(){
  if(JGTEX)return JGTEX;
- var c=grassTile(1,false,1);
+ var c=document.createElement("canvas"),T=260,x,ks,rn=mk(911),i,dx,dy,cx,cy,R;
+ c.width=T*JSK;c.height=T*JSK;x=c.getContext("2d");x.setTransform(JSK,0,0,JSK,0,0);
+ ks=X;X=x;
+ try{
+  for(i=0;i<14;i++){
+   cx=20+rn()*220;cy=20+rn()*220;R=30+rn()*16;
+   for(dx=-T;dx<=T;dx+=T)for(dy=-T;dy<=T;dy+=T)jgCanopy(cx+dx,cy+dy,R,6,JGP[i%3],920+i)}
+ }finally{X=ks}
  JGTEX=X.createPattern(c,"repeat");
  return JGTEX}
 
@@ -488,7 +497,7 @@ function jungleOverlay(P){
  [[far,far],[L.c1+2,far],[L.c1+2,L.r0],[L.c0,L.r0],[L.c0,L.r1+2],[far,L.r1+2]].forEach(function(q,j){
   var z=Pp(q[0],q[1]);j?X.lineTo(z[0],z[1]):X.moveTo(z[0],z[1])});
  X.closePath();X.clip();
- X.fillStyle="#78bd42";X.fillRect(x0,y0,x1-x0,y1-y0);
+ X.fillStyle="#163f1c";X.fillRect(x0,y0,x1-x0,y1-y0);
  if(!lod){
   X.fillStyle=jgFloorTex();X.fillRect(x0,y0,x1-x0,y1-y0)}     // forest floor (not when far out)
  X.restore();
