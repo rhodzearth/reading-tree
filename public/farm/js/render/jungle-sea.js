@@ -492,10 +492,48 @@ function jungleOverlay(P){
   if(jgInPond(it.c,it.r,JG.ponds))continue;
   jgDraw(it)}}
 
-// plants near the shore: drawn AFTER the sand. Empty while JG_REACH=0, kept so shore-extend.js can call it.
+// ===== TREE WALL along the white beach edge =====
+// A straight row of trees that stands on the boundary between the white sand and the dark green jungle.
+// Drawn AFTER the sand (from jgFringe), so the trunks sit right on the edge like a wall.
+var JG_WALL_IN=1.2;                       // how far inside the jungle the trunks stand (tiles from the straight edge)
+var JG_WALL_STEP=2.0;                     // spacing between trees along the edge (tiles). Smaller = denser wall
+var JG_WALL_RUN=160;                      // how far along the edge the wall reaches (tiles)
+var JG_WALL_TYPES=["oak","broad","palm","tall"];   // tree types used in the wall
+
+// build the wall once per land layout: a straight line of trees along the left and right edges
+function jgWall(L){
+ var rn=mk(2024),list=[],i,n=Math.ceil(JG_WALL_RUN/JG_WALL_STEP),u,t;
+ // left edge: runs along r = L.r1 (jungle is above it), from the corner out to the left
+ for(i=0;i<n;i++){
+  u=L.c0-1-i*JG_WALL_STEP;
+  t=JG_WALL_TYPES[Math.floor(rn()*JG_WALL_TYPES.length)];
+  list.push({t:t,c:u+(rn()-.5)*.3,r:L.r1-JG_WALL_IN+(rn()-.5)*.2,s:.92+rn()*.16,k:Math.floor(rn()*3),f:rn()<.5})}
+ // right edge: runs along c = L.c1 (jungle is to its left), from the corner upward
+ for(i=0;i<n;i++){
+  u=L.r0-1-i*JG_WALL_STEP;
+  t=JG_WALL_TYPES[Math.floor(rn()*JG_WALL_TYPES.length)];
+  list.push({t:t,c:L.c1-JG_WALL_IN+(rn()-.5)*.2,r:u+(rn()-.5)*.3,s:.92+rn()*.16,k:Math.floor(rn()*3),f:rn()<.5})}
+ // far trees first, near trees last (same order rule as the plants)
+ list.sort(function(a,b){return(a.c+a.r)-(b.c+b.r)});
+ return list}
+
+// draw the wall trees that are on screen
+function jgWallDraw(list){
+ var i,it,p,x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260;
+ for(i=0;i<list.length;i++){
+  it=list[i];
+  p=Pp(it.c,it.r);
+  if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)continue;
+  jgDraw(it)}}
+
+// plants and the tree wall drawn AFTER the sand (called from shore-extend.js)
 function jgFringe(){
  if(!JG||LOD>1)return;
  var i,it,p,x0=VW.x0-260,x1=VW.x1+260,y0=VW.y0-260,y1=VW.y1+260;
+ // the tree wall: built once per land layout, then reused
+ if(!JG.wall||JG.wallKey!==JG.key){JG.wall=jgWall(jgLayout(G.P));JG.wallKey=JG.key}
+ jgWallDraw(JG.wall);
+ // near-shore plants (none while JG_REACH=0)
  for(i=0;i<JG.list.length;i++){
   it=JG.list[i];
   if(it.md>=JG_REACH)continue;
