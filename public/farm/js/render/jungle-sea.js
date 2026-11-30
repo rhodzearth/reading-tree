@@ -663,12 +663,7 @@ var WC_R=5;            // herd area radius in tiles (trees are cleared inside it
 var WC_RANGE=70;       // how far from your land (tiles) the meadows may be
 var WC_SCALE=0.52;     // cow size. The cow in the shed is 1.0. Smaller = smaller cow in the jungle
 var WC_SPEED=0.45;     // walking speed in tiles per second
-var WC_PAL=[
- {m:"#f6f2ea",d:"#d6d0c2",s:"#2a2a2e"},   // white with black spots
- {m:"#f1e8da",d:"#d2c6b0",s:"#7b4a2a"},   // white with brown spots
- {m:"#8a5a34",d:"#5e3a1e",s:"#3a2412"},   // brown
- {m:"#d9b98a",d:"#b08e5e",s:"#f0e6d2"}    // tan with light patches
-];
+var WC_PAL=COW_PAL; // shared list, see core/05-cow-colors.js
 var WC_T=0;            // last frame time (for smooth movement)
 
 // make the meadows and the herds once per land layout (called from jungleOverlay)
