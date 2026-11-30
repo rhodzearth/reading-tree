@@ -926,9 +926,9 @@ var WH_PAL=[
 var WH=(function(){
  var PSN=.55,PCS=Math.sqrt(1-PSN*PSN),LGX=-.5,LGY=.8,LGZ=.45,LSX,LSY,HX=0,HY=0,HS=1,CA=1,SA=0,PN=0,PR=[],PX=0,PY=0,PD=0,RX=0,RY=0,pi,cx=null,
   LGN=Math.sqrt(LGX*LGX+LGY*LGY+LGZ*LGZ),FUR=[],FU=["rgba(30,10,0,.2)","rgba(255,228,190,.14)"],FW=.016,CACHE={},built=0,stamp=0,
-  SW=240,SH=200,OX=120,OY=170;
+  SW=240,SH=200,OX=120,OY=170,LY=0;
  LGX/=LGN;LGY/=LGN;LGZ/=LGN;LSX=LGX;LSY=-LGY*PCS+LGZ*PSN;pi=Math.sqrt(LSX*LSX+LSY*LSY);LSX/=pi;LSY/=pi;
- for(pi=0;pi<420;pi++)PR.push({t:0,d:0,x:0,y:0,rx:1,ry:1,th:0,hx:0,hy:0,c:null,x1:0,y1:0,x2:0,y2:0,w:1});
+ for(pi=0;pi<420;pi++)PR.push({t:0,d:0,x:0,y:0,rx:1,ry:1,th:0,hx:0,hy:0,c:null,x1:0,y1:0,x2:0,y2:0,w:1,ly:0});
  for(pi=0;pi<40;pi++)FUR.push({x:Math.cos(pi*2.4)*Math.sqrt((pi+.5)/40)*.82,y:Math.sin(pi*2.4)*Math.sqrt((pi+.5)/40)*.82,l:.06+(pi*7%5)*.012});
  function rgb3(a){var m;if(a.charAt(0)==="#"){m=parseInt(a.slice(1),16);return[m>>16,(m>>8)&255,m&255]}m=a.match(/\d+/g);return[+m[0],+m[1],+m[2]]}
  function mixc(a,b,f){var A=rgb3(a),B=rgb3(b);return"rgb("+((A[0]*(1-f)+B[0]*f)|0)+","+((A[1]*(1-f)+B[1]*f)|0)+","+((A[2]*(1-f)+B[2]*f)|0)+")"}
@@ -956,12 +956,12 @@ var WH=(function(){
  function pj(x,y,z){var X=x*CA-z*SA,Z=x*SA+z*CA;PX=HX+X*HS;PY=HY+(-y*PCS+Z*PSN)*HS;PD=Z*PCS+y*PSN}
  function rot(x,y,a){var cs=Math.cos(a),sn=Math.sin(a);RX=x*cs-y*sn;RY=x*sn+y*cs}
  function el(x,y,z,rx,ry,rz,tau,col,bias){var o=PR[PN++],c1=Math.cos(tau),s1=Math.sin(tau),s11=0,s22=0,s12=0,i,ax,ay,az,X,Z,vx,vy,th,m,q,u,v;
-  pj(x,y,z);o.t=0;o.x=PX;o.y=PY;o.d=PD+(bias||0);
+  pj(x,y,z);o.t=0;o.ly=LY;o.x=PX;o.y=PY;o.d=PD+(bias||0);
   for(i=0;i<3;i++){ax=i===0?c1*rx:i===1?-s1*ry:0;ay=i===0?s1*rx:i===1?c1*ry:0;az=i===2?rz:0;X=ax*CA-az*SA;Z=ax*SA+az*CA;vx=X;vy=-ay*PCS+Z*PSN;s11+=vx*vx;s22+=vy*vy;s12+=vx*vy}
   th=.5*Math.atan2(2*s12,s11-s22);m=(s11+s22)/2;q=Math.sqrt((s11-s22)*(s11-s22)/4+s12*s12);
   o.rx=Math.sqrt(Math.max(.02,m+q))*HS;o.ry=Math.sqrt(Math.max(.02,m-q))*HS;o.th=th;
   u=LSX*Math.cos(th)+LSY*Math.sin(th);v=-LSX*Math.sin(th)+LSY*Math.cos(th);o.hx=u*.3;o.hy=v*.3;o.c=col}
- function hr(x0,y0,z0,x1,y1,z1,x2,y2,z2,w,col,bias){var o=PR[PN++];pj(x0,y0,z0);o.t=1;o.x=PX;o.y=PY;o.d=PD+(bias||0);pj(x1,y1,z1);o.x1=PX;o.y1=PY;pj(x2,y2,z2);o.x2=PX;o.y2=PY;o.w=w*HS;o.c=col}
+ function hr(x0,y0,z0,x1,y1,z1,x2,y2,z2,w,col,bias){var o=PR[PN++];pj(x0,y0,z0);o.t=1;o.ly=LY;o.x=PX;o.y=PY;o.d=PD+(bias||0);pj(x1,y1,z1);o.x1=PX;o.y1=PY;pj(x2,y2,z2);o.x2=PX;o.y2=PY;o.w=w*HS;o.c=col}
  function fur(){var i,f;cx.lineCap="round";cx.lineWidth=FW;cx.strokeStyle=FU[0];cx.beginPath();for(i=0;i<FUR.length;i++){f=FUR[i];cx.moveTo(f.x,f.y);cx.lineTo(f.x-f.l*.45,f.y+f.l)}cx.stroke();cx.strokeStyle=FU[1];cx.beginPath();for(i=0;i<FUR.length;i++){f=FUR[i];cx.moveTo(f.x+.07,f.y-.03);cx.lineTo(f.x+.07-f.l*.45,f.y-.03+f.l)}cx.stroke()}
  function drawPart(o,g,c){
   if(o.t===0){c=o.c;cx.save();cx.translate(o.x,o.y);cx.rotate(o.th);cx.scale(o.rx,o.ry);
@@ -989,7 +989,7 @@ var WH=(function(){
   /* one horse picture. pose: 0 stand, 1 graze, 2 head up. yaw: turn of the body. lo = small leg offsets */
  function drawHorse(P,yaw,hd,tp,t,lo){var ox,oy,px,py,P0=P,cc=P.cb,hcol=P.hc,cf=P.c2,hA,a1,a2,N0x,N0y,N1x,N1y,N2x,N2y,hx,hy,ux,uy,i,u,v,s,w,sg,l,ang,len,sw,d,
    ef=Math.sin(t*3.1+tp)*.1,by=6,br=1,li=0,sd=function(n){var v2=Math.sin(n*12.9898+tp)*43758.5453;return v2-Math.floor(v2)};
-  CA=Math.cos(yaw);SA=Math.sin(yaw);PN=0;
+  CA=Math.cos(yaw);SA=Math.sin(yaw);PN=0;LY=0;
   if(P.fu){FU=[P.fu[0],P.fu[1]];FW=P.fu[2]}else{FU=["rgba(30,10,0,.2)","rgba(255,228,190,.14)"];FW=.016}
   el(-4,67+by,0,31,23*br,15*br,0,cc);el(23,68+by,0,19,25*br,14*br,.05,cc,.05);el(-31,71+by,0,19,23,15.2,-.1,cc,.05);
   el(-6,84+by,0,27,9,10.5,0,cc,.04);el(25,88+by,0,11,8,6.6,.12,cc,.06);
@@ -998,6 +998,7 @@ var WH=(function(){
   dec(-3,48+by,0,30,6.5,12.5,0,P.sh,.6);dec(-20,53+by,0,12,8,12,0,P.sh,.6);dec(13,57+by,0,6,10,10,0,P.sh,.6);
   dec(-6,86+by,0,26,5,9,0,P.hl,.7);dec(22,78+by,0,9,10,9,0,P.hl,.7);dec(-33,83+by,0,11,8,9,0,P.hl,.7);
   pattern(P,by,sd);
+  LY=1;                                         /* from here: neck, head, mane (the head layer) */
   a1=(58-80*hd)*Math.PI/180;a2=(46-80*hd)*Math.PI/180;hA=(-56-30*hd)*Math.PI/180;
   N0x=30;N0y=80+by;N1x=N0x+30*Math.cos(a1);N1y=N0y+30*Math.sin(a1);N2x=N1x+27*Math.cos(a2);N2y=N1y+27*Math.sin(a2);
   el((N0x+N1x)/2,(N0y+N1y)/2,0,21,17,10.4,a1,cc);el(N1x,N1y,0,12.5,13.5,8.6,0,cc);el((N1x+N2x)/2,(N1y+N2y)/2,0,17.5,11,7.6,a2,cc);
@@ -1013,6 +1014,7 @@ var WH=(function(){
    el(N2x+hx*33.4+ux*-2.4,N2y+hy*33.4+uy*-2.4,s2*3,2,1.5,1.2,hA,P.hf,.9);
    el(N2x+ux*10-hx*2,N2y+uy*10-hy*2,s2*5.2,7.4,2.8,1.7,hA+Math.PI/2+s2*ef,hcol,.2);el(N2x+ux*10-hx*1.4,N2y+uy*10-hy*1.4,s2*5.6,4.8,1.6,1.1,hA+Math.PI/2+s2*ef,P.nn,.45)});
   el(N2x+hx*22.5+ux*-1.8,N2y+hy*22.5+uy*-1.8,0,1.8,7.4,6.3,hA,["#9a6a3a","#7a4a24","#5e3416","#2a1608"],.3);
+  LY=0;                                         /* legs belong to the body layer */
   [[0,22,9.5],[0,22,-9.5],[1,-30,10],[1,-30,-10]].forEach(function(L){var hind=L[0],x0=L[1],z0=L[2],sn=lo[li++]||0,lf=0,
    y0=72,kx,ky,fx2,fy2,tx2,ty2,hx2,hy2,sx,sy,sk=P.sock,bc,lc,bd;
    pj(0,64,0);bd=PD;pj(x0,y0,z0);bc=PD<bd-1?cf:P.cm;lc=sk?P.sk:(bc===cf?P.lg2:P.lg);
@@ -1028,41 +1030,67 @@ var WH=(function(){
     ang=Math.atan2(fy2-ky,fx2-kx);el((kx+fx2)/2,(ky+fy2)/2,z0,16,4.2,3.9,ang,lc);el(fx2,fy2,z0,4.7,4.7,4.2,0,lc);
     ang=Math.atan2(ty2-fy2,tx2-fx2);el((fx2+tx2)/2,(fy2+ty2)/2,z0,6.4,4.2,4,ang,lc);
     el(hx2,hy2+1,z0,7.2,4.4,6.2,Math.atan2(hy2-ty2,hx2-tx2)*.5,P.hf,.15)}});
+  LY=1;
   for(i=0;i<64;i++){u=i/63;sw=Math.sin(t*1.9+i*.6+tp)*(1.8+u*1.8)-hd*2;
    if(u<.5){ox=N0x+(N1x-N0x)*u*2;oy=N0y+(N1y-N0y)*u*2;ang=a1}else{ox=N1x+(N2x-N1x)*(u-.5)*2;oy=N1y+(N2y-N1y)*(u-.5)*2;ang=a2}
    w=14.5*(1-u)+10*u;px=ox-Math.sin(ang)*w*.92;py=oy+Math.cos(ang)*w*.92;sg=i%2?1:-1;len=17+(1-u)*13+((i*5)%7)*1.8;
    hr(px,py,sg*.6,px-4+sw*.5,py+3,sg*3.6,px-9+sw,py-len*.8,sg*(5.4+u*2),2.5-u*.6,P.mh,sg*.4)}
   for(i=0;i<6;i++){hr(N2x+hx*5+ux*8,N2y+hy*5+uy*8,(i-2.5)*1.5,N2x+hx*8+ux*10,N2y+hy*8+uy*10,(i-2.5)*2.6,N2x+hx*12+ux*3+Math.sin(t*2.3+i)*.8,N2y+hy*12+uy*3,(i-2.5)*2.4,2.2,P.mh,.5)}
+  LY=2;                                         /* the tail layer */
   w=Math.sin(t*2.1+tp)*5;
   for(i=0;i<30;i++){sg=(i-14.5)*.42;l=((i*37)%7-3)*1.6;hr(-48,92+by,sg*.4,-64+w*.3+l*.6-(i%4)*1.5,76,sg*1.4+w*.4,-63+w*.9+l*1.4-(i%5)*2.4,26+Math.abs(sg)*1.6+(i%3)*5+(i%7),sg*2.2+w*.8,3.2,P.mh,-2.5)}
   sortParts();
-  cx.save();cx.translate(HX+2,HY+1);cx.rotate(Math.atan2(SA*PSN,CA));d=HS*66*Math.hypot(CA,SA*PSN);sg=HS*24*Math.hypot(SA,CA*PSN)+HS*5;cx.scale(1,sg/Math.max(1,d));
-  s=cx.createRadialGradient(0,0,2,0,0,d);s.addColorStop(0,"rgba(0,0,0,.5)");s.addColorStop(1,"rgba(0,0,0,0)");cx.fillStyle=s;cx.beginPath();cx.arc(0,0,d,0,7);cx.fill();cx.restore();
-  for(i=0;i<PN;i++)drawPart(PR[i])}
- var PCACHE=[],YAWS=[0,.62,-.62],POSES=[[0,0],[1,0],[-.3,0]],LOS=[[.1,-.12,.08,-.1],[.18,-.05,-.06,.12],[-.1,.14,.1,-.08],[0,0,0,0]];
+  /* three pictures: body (with legs), head (neck, head, mane, forelock) and tail. whDraw() swings the head and the tail a little around their roots */
+  var out=[],o,ly,bb,pv=[[0,0],null,null],cv2,bx0,by0;
+  pj(N0x,N0y,0);pv[1]=[PX-HX,PY-HY];pj(-48,92+by,0);pv[2]=[PX-HX,PY-HY];
+  for(ly=0;ly<3;ly++){
+   bb=[1e9,1e9,-1e9,-1e9];
+   if(ly===0){d=HS*66*Math.hypot(CA,SA*PSN);sg=HS*24*Math.hypot(SA,CA*PSN)+HS*5;bb=[HX+2-d,HY+1-sg,HX+2+d,HY+1+sg]}
+   for(i=0;i<PN;i++){o=PR[i];if(o.ly!==ly)continue;
+    if(o.t===0){s=Math.max(o.rx,o.ry)+3;bb[0]=Math.min(bb[0],o.x-s);bb[1]=Math.min(bb[1],o.y-s);bb[2]=Math.max(bb[2],o.x+s);bb[3]=Math.max(bb[3],o.y+s)}
+    else{s=o.w*1.15+3;bb[0]=Math.min(bb[0],o.x-s,o.x1-s,o.x2-s);bb[1]=Math.min(bb[1],o.y-s,o.y1-s,o.y2-s);bb[2]=Math.max(bb[2],o.x+s,o.x1+s,o.x2+s);bb[3]=Math.max(bb[3],o.y+s,o.y1+s,o.y2+s)}}
+   bx0=Math.floor(bb[0]);by0=Math.floor(bb[1]);
+   cv2=document.createElement("canvas");cv2.width=Math.max(1,Math.ceil(bb[2])-bx0);cv2.height=Math.max(1,Math.ceil(bb[3])-by0);
+   cx=cv2.getContext("2d");cx.translate(-bx0,-by0);
+   if(ly===0){cx.save();cx.translate(HX+2,HY+1);cx.rotate(Math.atan2(SA*PSN,CA));d=HS*66*Math.hypot(CA,SA*PSN);sg=HS*24*Math.hypot(SA,CA*PSN)+HS*5;cx.scale(1,sg/Math.max(1,d));
+    s=cx.createRadialGradient(0,0,2,0,0,d);s.addColorStop(0,"rgba(0,0,0,.5)");s.addColorStop(1,"rgba(0,0,0,0)");cx.fillStyle=s;cx.beginPath();cx.arc(0,0,d,0,7);cx.fill();cx.restore()}
+   for(i=0;i<PN;i++)if(PR[i].ly===ly)drawPart(PR[i]);
+   out.push({c:cv2,k:ly,x:bx0-HX,y:by0-HY,w:cv2.width,h:cv2.height,px:pv[ly][0],py:pv[ly][1]})}
+  return out}
+ var ORDER=[[2,0,1],[2,0,1],[1,0,2]],PCACHE=[],YAWS=[0,.62,-.62],POSES=[[0,0],[1,0],[-.3,0]],LOS=[[.1,-.12,.08,-.1],[.18,-.05,-.06,.12],[-.1,.14,.1,-.08],[0,0,0,0]];
  /* the cached picture of one horse (colour, pose, angle). returns null while the per-frame budget is used up */
- function sprite(pi2,pose,yi,sc,lv){var key=pi2+":"+pose+":"+yi+":"+lv,e=CACHE[key],c,n=performance.now(),P;
+ function sprite(pi2,pose,yi,sc,lv){var key=pi2+":"+pose+":"+yi+":"+lv,e=CACHE[key],n=performance.now(),P,out;
   if(e)return e;
   if(n-stamp>8){stamp=n;built=0}
   if(built>=3)return null;
   built++;
   P=PCACHE[pi2]||(PCACHE[pi2]=mkP(WH_PAL[pi2]));
-  c=document.createElement("canvas");c.width=Math.ceil(SW*sc);c.height=Math.ceil(SH*sc);
-  cx=c.getContext("2d");HX=OX*sc;HY=OY*sc;HS=sc;
-  drawHorse(P,YAWS[yi],POSES[pose][0],pi2*1.7+yi,3+pi2*.9+yi,LOS[lv%LOS.length]);
-  e=CACHE[key]={c:c,w:c.width,h:c.height,ox:HX,oy:HY};
+  HX=0;HY=0;HS=sc;
+  out=drawHorse(P,YAWS[yi],POSES[pose][0],pi2*1.7+yi,3+pi2*.9+yi,LOS[lv%LOS.length]);
+  e=CACHE[key]={o:ORDER[yi].map(function(k){return out[k]})};   /* layers in drawing order: far ones first */
   return e}
- return{sprite:sprite,SW:SW,SH:SH,OX:OX,OY:OY,mkP:mkP,YAWS:YAWS}
+ return{sprite:sprite,mkP:mkP,YAWS:YAWS}
 })();
 
-// draw one wild horse: the cached picture (mirrored when it faces left) on a plain dark green ground patch, with a very slow breathing
+// how far the head (k=1) or the tail (k=2) is turned around its root right now (radians). The body (k=0) stays still.
+function whAng(c,k,t){
+ if(k===1)return c.hpose===1?.03+Math.max(0,Math.sin(t*.9+c.tp*3))*.1+Math.sin(t*8+c.tp)*.005      // grazing: the head dips, chews a little
+  :Math.sin(t*.6+c.tp*3)*.03-Math.max(0,Math.sin(t*.27+c.tp*5)-.6)*.14;                              // standing: slow nod, sometimes the head lifts
+ if(k===2)return Math.sin(t*1.6+c.tp)*.13+Math.sin(t*.55+c.tp*2)*.08+(Math.sin(t*.31+c.tp*5)>.96?Math.sin(t*16)*.22:0);   // tail swish, now and then a quick flick
+ return 0}
+
+// draw one wild horse: its 3 cached pictures (body, head, tail) on a plain dark green ground patch; the head and tail move
 function whDraw(c,p){
- var k=WH_SCALE*c.z,s=WH.sprite(c.hp,c.hpose,c.hyaw,WH_SCALE*JSK,c.hlv),g,br;
- if(!s)return;                                  // its picture is still being made (a few per frame), it appears a moment later
+ var k=WH_SCALE*c.z,s=WH.sprite(c.hp,c.hpose,c.hyaw,WH_SCALE*JSK,c.hlv),g,t,a,i,L;
+ if(!s)return;                                  // its pictures are still being made (a few per frame), it appears a moment later
  X.save();X.translate(p[0],p[1]-10*k);X.scale(1,.55);
  g=X.createRadialGradient(0,0,0,0,0,130*k);
  g.addColorStop(0,"rgba(22,63,28,1)");g.addColorStop(.65,"rgba(22,63,28,.95)");g.addColorStop(1,"rgba(22,63,28,0)");
  X.fillStyle=g;X.beginPath();X.arc(0,0,130*k,0,7);X.fill();X.restore();
- br=1+Math.sin(performance.now()/1000*1.6+c.tp)*.004;
- X.save();X.translate(p[0],p[1]);X.scale(c.dir*c.z,br*c.z);
- X.drawImage(s.c,-s.ox/JSK,-s.oy/JSK,s.w/JSK,s.h/JSK);X.restore()}
+ t=performance.now()/1000;
+ X.save();X.translate(p[0],p[1]);X.scale(c.dir*c.z/JSK,c.z/JSK);
+ for(i=0;i<s.o.length;i++){
+  L=s.o[i];a=whAng(c,L.k,t);
+  if(a){X.save();X.translate(L.px,L.py);X.rotate(a);X.translate(-L.px,-L.py);X.drawImage(L.c,L.x,L.y);X.restore()}
+  else X.drawImage(L.c,L.x,L.y)}
+ X.restore()}
