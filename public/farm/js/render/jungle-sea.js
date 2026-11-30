@@ -766,8 +766,8 @@ function wcShown(c){
 // a tap on a wild cow: returns true if a wild cow was tapped
 function wcTap(cv,e){
  var p=ptr(cv,e),best=null,bd=1e9;
- wcList().forEach(function(c){var q=Pp(c.c,c.r),k=WC_SCALE*c.z,d;
-  if(Math.abs(p[0]-q[0])<34*k&&p[1]>q[1]-75*k&&p[1]<q[1]+10*k){d=Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1]);if(d<bd){bd=d;best=c}}});
+ wcList().forEach(function(c){var q=Pp(c.c,c.r),k=WC_SCALE*c.z,hw=Math.max(22,44*k),up=Math.max(34,84*k),d;
+  if(Math.abs(p[0]-q[0])<hw&&p[1]>q[1]-up&&p[1]<q[1]+14){d=Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1]);if(d<bd){bd=d;best=c}}});
  if(!best)return false;
  wcAsk(best.n);return true}
 function wcAsk(n){
