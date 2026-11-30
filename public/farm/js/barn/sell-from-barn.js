@@ -23,10 +23,12 @@ function sellStoredDlg(k,l){var dlg=$("dlg"),inp,tot,have=l.length,kn=KN[k]||["?
   toast("\uD83D\uDCB0 Sold "+n+" "+kn[1]+" for +"+g+"\uD83E\uDE99");shut()}}
 function sellAllInfo(){var l=stored().filter(sellable),tot=0;l.forEach(function(s){tot+=sellVal(dcById(s.id))});return{l:l,n:l.length,tot:tot}}
 function sellAllTiles(){var rate=S.sellRate||.5,n=0,tot=0;Object.keys(S.ft||{}).forEach(function(id){var f=floorDef(id),c=S.ft[id]|0;if(!f||c<1)return;n+=c;tot+=Math.floor(c*f.cost*rate)});return{n:n,tot:tot}}
-function sellAllDlg(){var a=sellAllInfo(),t=sellAllTiles();
- if(!a.n&&!t.n){toast("Nothing to sell in the barn.");return}
- infoDlg("\uD83D\uDCB0","Sell everything in the barn?","Every item and floor tile in your barn is sold for half its price. Plots are not sold. This cannot be undone.",["Items: "+a.n,"Floor tiles: "+t.n,"You get: +"+(a.tot+t.tot)+"\uD83E\uDE99"],
-  function(){var a2=sellAllInfo(),rate=S.sellRate||.5,coins=sellStoredDo(a2.l);
+function sellAllDlg(){var a=sellAllInfo(),t=sellAllTiles(),hn=0;
+ Object.keys(S.inv||{}).forEach(function(k){hn+=S.inv[k]|0});
+ if(!a.n&&!t.n&&!hn){toast("Nothing to sell in the barn.");return}
+ infoDlg("\uD83D\uDCB0","Sell everything in the barn?","Your harvest, every item and every floor tile in your barn is sold. Plots are not sold. This cannot be undone.",["Harvest: "+hn,"Items: "+a.n,"Floor tiles: "+t.n,"You get: +"+(a.tot+t.tot+invTotal())+"\uD83E\uDE99"],
+  function(){var a2=sellAllInfo(),rate=S.sellRate||.5,coins=sellStoredDo(a2.l),h=invTotal();
+   if(h){coins+=h;S.coins+=h;S.inv={};send("farmInvSellAll",[TOKEN])}
    Object.keys(S.ft||{}).forEach(function(id){var f=floorDef(id),c=S.ft[id]|0,g;if(!f||c<1)return;g=Math.floor(c*f.cost*rate);coins+=g;S.coins+=g;delete S.ft[id];send("farmFloorSell",[TOKEN,id,c])});
    paint();renderBarn();editUI();drawAll();
    try{FarmAudio.play("sell")}catch(e){}
