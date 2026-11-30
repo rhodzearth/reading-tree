@@ -133,3 +133,10 @@ body.night #side .nb{background:rgba(255,255,255,.07)}
 #myId{background:var(--bg);padding:2px 8px;border-radius:8px}
 #chIn{border:0;background:rgba(0,0,0,.07);border-radius:999px;padding:11px 14px;margin:0;color:var(--tx)}
 #chSend{border-radius:999px;padding:0 18px}
+/* barn item cards with pictures */
+#barnP #barnList{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+#barnList .ivc{background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:8px 6px;text-align:center;font-size:12px}
+#barnList .ivc img{width:76px;height:76px;display:block;margin:0 auto 2px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+#barnList .ivc b{display:block;font-size:13px}
+#barnList .ivc .btn{padding:6px 8px;font-size:12px;margin:3px 2px 0}
+#barnList .ivc .pl{background:rgba(47,125,50,.85)}

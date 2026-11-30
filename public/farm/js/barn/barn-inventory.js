@@ -86,6 +86,16 @@ function invSell(key,n){var have=(S.inv&&S.inv[key])|0,u=invUP(key),g,nm=invInfo
 function invTab(k){var p=k.split(":"),it;if(p[0]==="c"||p[0]==="cb")return"c";if(p[0]==="y")return"p";it=fiDef(p[1]);return(it&&it.animal)?"p":"f"}
 function invIsAni(k){var d=fiDef(k);return!!d&&!!d.animal}
 function barnTotal(){var t=stored().length;Object.keys(S.ft||{}).forEach(function(id){t+=S.ft[id]|0});Object.keys(S.inv||{}).forEach(function(k){t+=S.inv[k]|0});return t}
+function barnImgURL(k){var key="b:"+k,it=k==="p"?null:fiDef(k),K=3,src,W,H,d,x,y,x0=1e9,y0=1e9,x1=-1,y1=-1,w,h,s,c,g;if(INVC[key])return INVC[key];
+ c=document.createElement("canvas");c.width=c.height=128;g=c.getContext("2d");
+ try{if(!it)throw 0;src=sprite(k,K,(/^f_/.test(k)||k==="stoplight")?0:2,1);W=src.width;H=src.height;d=src.getContext("2d").getImageData(0,0,W,H).data;
+  for(y=0;y<H;y++)for(x=0;x<W;x++)if(d[(y*W+x)*4+3]>110){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)throw 0;w=x1-x0+1;h=y1-y0+1;s=Math.min(120/w,120/h);g.imageSmoothingQuality="high";
+  g.drawImage(src,x0,y0,w,h,(128-w*s)/2,(128-h*s)/2,w*s,h*s)}
+ catch(e){g.clearRect(0,0,128,128);g.font="76px serif";g.textAlign="center";g.fillText(k==="p"?"\uD83D\uDFEB":(KN[k]||["\uD83D\uDCE6"])[0],64,88)}
+ return INVC[key]=c.toDataURL()}
+function barnTileURL(id){var key="t:"+id,c;if(INVC[key])return INVC[key];
+ try{c=fThumb(id,1.5);return INVC[key]=c.toDataURL()}catch(e){return""}}
 function barnCat(k){var it,i=k||"";if(k==="p")return"pt";it=fiDef(k)||{};
  if(it.out)return"ou";if(/^fl_/.test(i))return"fg";if(/^v_/.test(i))return"ve";
  if(i==="cowshed"||i==="chickenshed"||i==="sheepshed"||i==="pigshed"||i==="horseshed")return"sh";
