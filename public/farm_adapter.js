@@ -35,6 +35,7 @@ var FARM_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
     farmPerim:          function (a) { return { op: "perim", id: a[1] }; },
     farmScenery:        function (a) { return { op: "scenery", id: a[1] }; },
     farmCatchWild:      function (a) { return { op: "catchwild", i: a[1] }; },
+    farmCatchWildHorse: function (a) { return { op: "catchwildhorse", i: a[1] }; },
     farmLayoutSave:     function (a) { return { op: "layoutsave", slot: a[1], data: a[2] }; },
     farmLayoutClear:    function (a) { return { op: "layoutclear", slot: a[1] }; },
     farmLayoutApply:    function (a) { return { op: "layoutapply", slot: a[1] }; },

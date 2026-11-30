@@ -724,7 +724,7 @@ function wcBuild(L,ponds){
  for(k=WC_SHOW;k<WC_COUNT&&k<W.cows.length&&hn<WH_COUNT;k++){
   hs=W.cows[k];hq=rh();
   W.cows.push({c:hs.c,r:hs.r,hc:hs.c,hr:hs.r,tc:0,tr:0,dir:rh()<.5?-1:1,st:"idle",t:0,ph:0,hd:0,tp:rh()*6,z:rh()<WH_FOAL?.62:.94+rh()*.14,sp:[],pal:WC_PAL[0],
-   h:1,hp:hn<WH_PAL.length?hn:Math.floor(rh()*WH_PAL.length),hpose:hq<.55?0:hq<.85?1:2,hyaw:Math.floor(rh()*3),hlv:Math.floor(rh()*4)});   // every colour is used at least once
+   h:1,hid:hn,hp:(hn<WH_PAL.length||rh(),whPalIdx(hn)),hpose:hq<.55?0:hq<.85?1:2,hyaw:Math.floor(rh()*3),hlv:Math.floor(rh()*4)});   // every colour is used at least once
   hn++}
  // remove every low plant whose picture touches a cow, so each cow stands on plain ground
  var cps=W.cows.map(function(cw2){return Pp(cw2.c,cw2.r)});
@@ -767,7 +767,7 @@ function wcList(){
 // is this wild cow in the jungle now? caught cows are hidden; a spare comes back 24 h after its catch
 function wcShown(c){
  var w=(X&&X.canvas&&X.canvas.id==="vCanvas")?V:S,k;
- if(c.h)return true;                    // wild horses are always in the jungle (they are not part of the catch system)
+ if(c.h){var hr=w&&w.wh&&w.wh.r&&w.wh.r[c.hid];return !(hr&&hr>nowT())}   // a caught wild horse is hidden until its 24 hours pass
  if(!w||!w.wc)return c.n<WC_SHOW;
  if(w.wc.c.indexOf(c.n)>=0)return false;
  if(c.n<WC_COUNT)return c.n<WC_SHOW;
@@ -775,10 +775,10 @@ function wcShown(c){
 // a tap on a wild cow: returns true if a wild cow was tapped
 function wcTap(cv,e){
  var p=ptr(cv,e),best=null,bd=1e9;
- wcList().forEach(function(c){if(c.h)return;var q=Pp(c.c,c.r),k=WC_SCALE*c.z,hw=Math.max(22,44*k),up=Math.max(34,84*k),d;
+ wcList().forEach(function(c){var q=Pp(c.c,c.r),k=(c.h?WH_SCALE:WC_SCALE)*c.z,hw=Math.max(c.h?30:22,(c.h?70:44)*k),up=Math.max(c.h?46:34,(c.h?110:84)*k),d;
   if(Math.abs(p[0]-q[0])<hw&&p[1]>q[1]-up&&p[1]<q[1]+14){d=Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1]);if(d<bd){bd=d;best=c}}});
  if(!best)return false;
- wcAsk(best.n);return true}
+ if(best.h)whAsk(best.hid);else wcAsk(best.n);return true}
 function wcAsk(n){
  infoDlg("\uD83D\uDC04","Catch this wild cow?","It goes into your barn as a Wild Cow. A new wild cow comes back to the jungle 24 hours later.",["\u26AA 30 white fruits","You have: "+(S.wf||0)],function(){wcCatch(n)},"Catch")}
 function wcCatch(n){
@@ -786,6 +786,13 @@ function wcCatch(n){
  busyShow("Catching the wild cow...");
  flush(function(){call("farmCatchWild",[TOKEN,n],function(s){if(!Q.length&&!busy)S=s;paint();drawAll();busyHide();toast("\uD83D\uDC04 Wild Cow is in your barn!")},function(m){busyHide();toast(m)})})}
 
+ // ---- catch a wild horse (same steps as the wild cow) ----
+function whAsk(n){
+ infoDlg("\uD83D\uDC0E","Catch this wild horse?","It goes into your barn as a Wild Horse and keeps its color. The same horse comes back to the jungle "+WH_BACK_H+" hours later.",["\u26AA "+WH_COST+" white fruits","You have: "+(S.wf||0)],function(){whCatch(n)},"Catch")}
+function whCatch(n){
+ if((S.wf||0)<WH_COST){toast("A wild horse costs "+WH_COST+" white fruits. You have "+(S.wf||0)+".");return}
+ busyShow("Catching the wild horse...");
+ flush(function(){call("farmCatchWildHorse",[TOKEN,n],function(s){if(!Q.length&&!busy)S=s;paint();drawAll();busyHide();toast("\uD83D\uDC0E Wild Horse is in your barn!")},function(m){busyHide();toast(m)})})}
 // is a tile point inside a meadow? (trees are not drawn there)
 function wcInMeadow(c,r){
  var W=JG&&JG.wild,i,m,q=WC_R*1.3;
@@ -877,6 +884,10 @@ var WH_COUNT=150;      // how many wild horses in the jungle (at most WC_COUNT -
 var WH_SCALE=0.5;      // horse size (the wild cow is 0.52). Bigger number = bigger horse
 var WH_APART=3.6;      // minimum distance between two horses (tiles)
 var WH_FOAL=0.16;      // share of horses that are small foals
+var WH_COST=30;        // white fruits to catch one wild horse (same number as WILD_HORSE_COST_ in the back end)
+var WH_BACK_H=24;      // hours until a caught wild horse is back (shown in the question window only; the back end decides)
+// color number of wild horse number n: the first 23 use each color once, the rest use this formula (same as wildHorsePal_ in the back end)
+function whPalIdx(n){if(n<WH_PAL.length)return n;var v=Math.sin((n+1)*78.233)*43758.5453;return Math.floor((v-Math.floor(v))*WH_PAL.length)}
 // colour sets: m = coat, k = mane and tail, n = skin of the nose, mz = muzzle colour, b = white blaze (1), sock = white socks (1),
 // pat = pattern (pinto, piebald, app, blanket, dapple, roan, dun), pw = white of the patches / spots colour of the pattern
 var WH_PAL=[
