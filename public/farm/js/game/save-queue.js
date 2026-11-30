@@ -27,7 +27,7 @@ function tapPlot(i){var p=S.plots[i];
 $("hAll").onclick=function(){var n=0,co=0,xp=0;S.plots.forEach(function(p,i){if(isRipe(p)){invAdd((p.b?"cb:":"c:")+p.c,1);xp+=cr(p.c).xp;n++;S.plots[i]=null}});
  (S.dc||[]).forEach(function(it){var f=FTD[it.k];if(f&&!it.s&&nowT()-it.t>=f.ms){invAdd((it.w?"wi:":"i:")+it.k,1);xp+=f.xp;n++;it.t=nowT()}});
   (S.dc||[]).forEach(function(it){var f=FTD[it.k];if(f&&it.s&&inShed(it)&&nowT()-(it.t||0)>=f.ms){invAdd((it.w?"wi:":"i:")+it.k,1);xp+=f.xp;n++;it.t=nowT();send("farmTreeHarvest",[TOKEN,it.id])}});
- shedList().forEach(function(sd){var c=sd.cc,now=nowT();if(!c)return;(sd.cf||[]).forEach(function(q){if(now-q.b>=c.g&&(!q.m||now-q.m>=c.m)){invAdd("y:"+sd.k,1);xp+=c.x;n++;q.m=now;send("farmCalfMilk",[TOKEN,sd.id,q.i])}})});
+ shedList().forEach(function(sd){var c=sd.cc,now=nowT();if(!c)return;(sd.cf||[]).forEach(function(q){if(now-q.b>=(calfWild(q)?c.g*2/3:c.g)&&(!q.m||now-q.m>=c.m)){invAdd((calfWild(q)?"wy:":"y:")+sd.k,1);xp+=c.x;n++;q.m=now;send("farmCalfMilk",[TOKEN,sd.id,q.i])}})});
  if(!n){toast("Nothing is ripe yet. Wait for the timer, or read a chapter to speed things up by 6 hours!");return}
  S.xp+=xp;lvlUp();paint();toast("Collected "+n+" things! Stored in barn");send("farmHarvest",[TOKEN,-1])};
 // plant the selected seed in every empty plot

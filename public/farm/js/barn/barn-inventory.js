@@ -66,7 +66,7 @@ function invIconURL(key){if(INVC[key])return INVC[key];
  var p=key.split(":"),t=p[0],id=p[1],c=document.createElement("canvas"),g,a,it,P;c.width=c.height=96;g=c.getContext("2d");
  try{
   if(t==="c"||t==="cb"){invFit(g,function(){plant0(id,[55,95],1,true,0)});if(t==="cb")invStar(g)}
-  else{a=t==="y"?SHA[id]:id;it=fiDef(a);
+  else{a=(t==="y"||t==="wy")?SHA[id]:id;it=fiDef(a);
    if(it&&it.animal){P=PRODK[a];if(P)PD[P[0]](g,P,a);else throw 0}
    else invFit(g,function(){invFruitDraw(a)})}
  }catch(e){g.clearRect(0,0,96,96);g.font="44px serif";g.textAlign="center";g.fillText("\uD83D\uDCE6",48,62)}
@@ -76,6 +76,7 @@ function invInfo(key){var p=key.split(":"),t=p[0],id=p[1],c,it;
  if(t==="i"){it=fiDef(id);return it?{n:it.animal?it.prod:it.name.replace(/ (Tree|Palm)$/,""),g:it.animal?2:1}:null}
  if(t==="wi"){it=fiDef(id);return it?{n:"Wild "+it.prod,g:2}:null}
  if(t==="y"){it=fiDef(SHA[id]);return it?{n:it.prod+" (young)",g:2}:null}
+if(t==="wy"){it=fiDef(SHA[id]);return it?{n:"Wild "+it.prod+" (young)",g:2}:null}
  return null}
 function invUP(k){return(S.invp&&S.invp[k])||invUnit(k)}
 function invTotal(){var t=0;Object.keys(S.inv||{}).forEach(function(k){t+=(S.inv[k]|0)*invUP(k)});return t}
@@ -84,7 +85,7 @@ function invSell(key,n){var have=(S.inv&&S.inv[key])|0,u=invUP(key),g,nm=invInfo
  send("farmInvSell",[TOKEN,key,n]);paint();renderInv();try{FarmAudio.play("sell")}catch(e){}
  toast("\uD83D\uDCB0 Sold "+n+" "+nm.n+" for +"+g+"\uD83E\uDE99")}
  var INVTAB="c";
-function invTab(k){var p=k.split(":"),it;if(p[0]==="c"||p[0]==="cb")return"c";if(p[0]==="y"||p[0]==="wi")return"p";it=fiDef(p[1]);return(it&&it.animal)?"p":"f"}
+function invTab(k){var p=k.split(":"),it;if(p[0]==="c"||p[0]==="cb")return"c";if(p[0]==="y"||p[0]==="wi"||p[0]==="wy")return"p";it=fiDef(p[1]);return(it&&it.animal)?"p":"f"}
 function invIsAni(k){var d=fiDef(k);return!!d&&!!d.animal}
 function barnTotal(){var t=stored().length;Object.keys(S.ft||{}).forEach(function(id){t+=S.ft[id]|0});Object.keys(S.inv||{}).forEach(function(k){t+=S.inv[k]|0});return t}
 function barnImgURL(k){var key="b:"+k,it=k==="p"?null:fiDef(k),K=3,src,W,H,d,x,y,x0=1e9,y0=1e9,x1=-1,y1=-1,w,h,s,c,g;if(INVC[key])return INVC[key];

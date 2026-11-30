@@ -26,5 +26,6 @@ function cowCalfPal(cows,calfId){
  var h=0,i,n=cows.length;if(!n)return null;
  for(i=0;i<calfId.length;i++)h=(h*31+calfId.charCodeAt(i))|0;h=Math.abs(h);
  return cowMix(cowPalOrWhite(cows[h%n].pal),cowPalOrWhite(cows[Math.floor(h/7)%n].pal))}
-/* END of farm/js/core/05-cow-colors.js */
+// a baby is wild when its color is not the normal white with black spots (same rule as calfWild_ on the server)
+function calfWild(q){var p=q&&q.p,n=COW_PAL[0];return !!p&&!(p.m===n.m&&p.d===n.d&&p.s===n.s)}
 /* END of farm/js/core/05-cow-colors.js */

@@ -229,27 +229,27 @@ function close(){alive=false;cancelAnimationFrame(raf);dlg.style.display="none";
   k.hx=W*(n%5+.5)/5;k.hy=FY0+(FY1-FY0)*(.3+.4*(n%2));k.x=k.hx;k.y=k.hy}return k}
  function kidsUpd(dt){var s=cows;cows=(SH().cf||[]).map(function(q){return kid(q)});cows.forEach(function(k){k.tx=Math.max(k.hx-42,Math.min(k.hx+42,k.tx));k.ty=Math.max(k.hy-14,Math.min(k.hy+14,k.ty))});upd(dt);cows.forEach(function(k){k.tx=Math.max(k.hx-42,Math.min(k.hx+42,k.tx));k.ty=Math.max(k.hy-14,Math.min(k.hy+14,k.ty))});cows=s}
  function kidGrow(q){return Math.min(1,Math.max(0,(nowT()-q.b)/SH().cc.g))}
- function drawKid(q,t){var c=SH().cc,k=kid(q),now=nowT(),g=kidGrow(q),sc=.42+.58*g,oz=Z,rdy=g>=1&&(!q.m||now-q.m>=c.m),by=k.y-66*oz*sc*(1.25+(k.y-FY0)/(FY1-FY0)*.55)-8,nm=g<.34?"Baby":g<.67?"Calf":"Young";
+ function drawKid(q,t){var c=SH().cc,k=kid(q),now=nowT(),g=kidGrow(q),sc=.42+.58*g,oz=Z,rdy=g>=(calfWild(q)?2/3:1)&&(!q.m||now-q.m>=c.m),by=k.y-66*oz*sc*(1.25+(k.y-FY0)/(FY1-FY0)*.55)-8,nm=(calfWild(q)?"Wild ":"")+(g<.34?"Baby":g<.67?"Calf":"Young");
   Z=oz*sc;try{drawCow(k,t)}finally{Z=oz}
   cx.save();cx.textAlign="center";
   if(g<1){cx.fillStyle="rgba(0,0,0,.55)";cx.fillRect(k.x-20,by,40,6);cx.fillStyle="#8be37f";cx.fillRect(k.x-19,by+1,38*g,4);cx.font="bold 11px sans-serif";cx.lineWidth=3;cx.strokeStyle="rgba(0,0,0,.7)";cx.fillStyle="#fff";cx.strokeText(nm,k.x,by-3);cx.fillText(nm,k.x,by-3)}
   else if(rdy){cx.font="24px sans-serif";cx.fillText("\uD83E\uDD5B",k.x,by-2+Math.sin(t*4+k.tp)*3)}
   cx.restore()}
  function milkKid(q){var c=SH().cc,now=nowT(),k=kid(q);
-  if(now-q.b<c.g){toast("\uD83D\uDC04 Still growing: grown-up in "+fmtDur(c.g-(now-q.b)));return}
+  var need=calfWild(q)?c.g*2/3:c.g;if(now-q.b<need){toast("\uD83D\uDC04 Still growing: milk in "+fmtDur(need-(now-q.b)));return}
   if(q.m&&now-q.m<c.m){toast("Next milk in "+fmtDur(c.m-(now-q.m)));return}
-  invAdd("y:"+sd.k,1);S.xp+=c.x;q.m=now;lvlUp();paint();toast("\uD83E\uDD5B Milk collected! +"+c.x+" XP, stored in barn");fx.push({x:k.x+rm*W,y:k.y-100,txt:"+1 \uD83D\uDCE6",a:1.2});send("farmCalfMilk",[TOKEN,sd.id,q.i]);tm()}
+  invAdd((calfWild(q)?"wy:":"y:")+sd.k,1);S.xp+=c.x;q.m=now;lvlUp();paint();toast("\uD83E\uDD5B Milk collected! +"+c.x+" XP, stored in barn");fx.push({x:k.x+rm*W,y:k.y-100,txt:"+1 \uD83D\uDCE6",a:1.2});send("farmCalfMilk",[TOKEN,sd.id,q.i]);tm()}
  function kidTap(px,py){var best=null,bd=1e9;calfList(rm).forEach(function(q){var k=kid(q),sc=Math.max(.75,.42+.58*kidGrow(q)),kk=1.25+(k.y-FY0)/(FY1-FY0)*.55,d=Math.abs(px-k.x)+Math.abs(py-(k.y-30*kk));
    if(Math.abs(px-k.x)<58*kk*sc&&py>k.y-70*kk*sc&&py<k.y+10&&d<bd){bd=d;best=q}});
   if(best)milkKid(best)}
    function grownKids(){var c=SH().cc,now=nowT();return c?calfList(rm).filter(function(q){return now-q.b>=c.g}).length:0}
- function kidHarvest(){var c=SH().cc,now=nowT(),n=0;if(!c)return;calfList(rm).forEach(function(q){if(now-q.b>=c.g&&(!q.m||now-q.m>=c.m)){n++;milkKid(q)}});if(!n)toast("No milk ready yet.")}
+ function kidHarvest(){var c=SH().cc,now=nowT(),n=0;if(!c)return;calfList(rm).forEach(function(q){if(now-q.b>=(calfWild(q)?c.g*2/3:c.g)&&(!q.m||now-q.m>=c.m)){n++;milkKid(q)}});if(!n)toast("No milk ready yet.")}
  function kidMove(toShed){var h=SH(),c=h.cc,now=nowT(),L=calfList(rm),q=null,i,m=1e18,id2,o;if(!c)return;
   for(i=0;i<L.length;i++){if(now-L[i].b>=c.g){q=L[i];break}m=Math.min(m,c.g-(now-L[i].b))}
   if(!q){toast(L.length?"\uD83D\uDC04 No fully grown calf yet. Next grown-up in "+fmtDur(m):"No calves in this room.");return}
   if(toShed&&shedCows(sd).length>=5){toast("The cow shed is full (5 cows).");return}
   id2="d"+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36);
-  o={id:id2,k:"a_cow",c:0,r:0,s:1,t:now};S.dc.push(o);
+  o={id:id2,k:"a_cow",c:0,r:0,s:1,t:now,pal:q.p,w:calfWild(q)?1:0};S.dc.push(o);
   h.cf=(h.cf||[]).filter(function(z){return z!==q});kids={};
   if(toShed)sd.cw=(sd.cw||[]).concat([id2]);
   send("farmCalfOut",[TOKEN,sd.id,q.i,id2,toShed?1:0]);
