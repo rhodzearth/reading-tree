@@ -27,5 +27,7 @@ function cowCalfPal(cows,calfId){
  for(i=0;i<calfId.length;i++)h=(h*31+calfId.charCodeAt(i))|0;h=Math.abs(h);
  return cowMix(cowPalOrWhite(cows[h%n].pal),cowPalOrWhite(cows[Math.floor(h/7)%n].pal))}
 // a baby is wild when its color is not the normal white with black spots (same rule as calfWild_ on the server)
-function calfWild(q){var p=q&&q.p,n=COW_PAL[0];return !!p&&!(p.m===n.m&&p.d===n.d&&p.s===n.s)}
+function calfWild(q){if(q&&q.hp!=null)return q.hp!==0;var p=q&&q.p,n=COW_PAL[0];return !!p&&!(p.m===n.m&&p.d===n.d&&p.s===n.s)}
+// horse foal color number: the color of one shed horse picked by the foal's number (same rule as calfHorse_ on the server). A normal horse = 0.
+function horseCalfHp(horses,calfId){var h=0,i,n=horses.length,o;if(!n)return 0;for(i=0;i<calfId.length;i++)h=(h*31+calfId.charCodeAt(i))|0;h=Math.abs(h);o=horses[h%n];return o&&o.w&&o.hp!=null?o.hp:0}
 /* END of farm/js/core/05-cow-colors.js */
