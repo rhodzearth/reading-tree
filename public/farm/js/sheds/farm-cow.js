@@ -65,7 +65,7 @@ function head(){var g;cx.save();cx.translate(hx,hy);cx.rotate(.3);
  cx.strokeStyle="#e9dec4";cx.lineWidth=2.6;cx.lineCap="round";cx.beginPath();cx.moveTo(-3.5,-9.5);cx.quadraticCurveTo(-5.5,-14,-1.5,-15);cx.stroke();cx.strokeStyle="rgba(120,100,70,.5)";cx.lineWidth=.8;cx.beginPath();cx.moveTo(-3,-10.5);cx.lineTo(-4.4,-13);cx.stroke();
  cx.fillStyle=P.s;cx.beginPath();cx.ellipse(-1,-10,4,2.2,.2,0,7);cx.fill();
  cx.restore()}
-DEC.a_cow=function(p){var o=ANP;cx=X;
+DEC.a_cow=function(p){var o=ANP;cx=X;P=ANCOLP||COW_PAL[0];
  cx.save();cx.translate(p[0],p[1]);cx.scale(SC,SC);
  if(o===0||o===1)body();
  if(o===0||o===3)tail();
