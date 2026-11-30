@@ -266,9 +266,38 @@ function close(){alive=false;cancelAnimationFrame(raf);dlg.style.display="none";
   if(best)collect(best.id)};
  dlg.onclick=function(ev){var b=ev.target.closest&&ev.target.closest("button"),id;if(ev.target===dlg){close();return}if(!b)return;
    if(rm&&(b.id==="shHarv"||b.id==="shPlus"||b.id==="shMinus")){if(b.id==="shHarv")kidHarvest();else kidMove(b.id==="shPlus");return}
-  if(b.id==="shPlus"){var L=shedCows(sd),bc=barnCows(),o;if(L.length>=5){toast("The cow shed is full (5 cows).");return}if(!bc.length){toast("No cows in your barn. Buy a cow in the Market.");return}
-   o=dcById(bc[0].id);sd.cw=(sd.cw||[]).concat([o.id]);send("farmCowIn",[TOKEN,o.id,sd.id]);paint();sync();rows();toast("\uD83D\uDC04 Cow moved into the shed ("+shedCows(sd).length+"/5)");return}
+  if(b.id==="shPlus"){var L=shedCows(sd),bc=barnCows();if(L.length>=5){toast("The cow shed is full (5 cows).");return}if(!bc.length){toast("No cows in your barn. Buy a cow in the Market.");return}
+   cowPickDlg(sd,"in");return}
    if(b.id==="shX"){close();return}
    if(b.id==="shHarv"){var n=0;shedCows(sd).forEach(function(c){if(ripe(c)){n++;collect(c.id)}});if(!n)toast("No milk ready yet.");return}
-   if(b.id==="shMinus"){var L2=shedCows(sd);if(!L2.length){toast("No cows in the shed.");return}id=L2[L2.length-1].id;sd.cw=(sd.cw||[]).filter(function(q){return q!==id});send("farmCowOut",[TOKEN,id]);paint();sync();rows();toast("Cow moved to your barn")}};
+   if(b.id==="shMinus"){var L2=shedCows(sd);if(!L2.length){toast("No cows in the shed.");return}cowPickDlg(sd,"out")}};
  raf=requestAnimationFrame(frame)}
+ // the + and - choosers: pick which cow goes into the shed (mode "in") or back to the barn (mode "out")
+function cowPickDlg(sd,mode){
+ var dlg=$("dlg"),body=$("dlgBody"),items=[],an,ks,box,i;
+ if(mode==="in"){
+  an=invAnimals();ks=an.ks.filter(function(k){return k==="a_cow"||k.indexOf("w|a_cow|")===0});
+  ks.forEach(function(k){items.push({id:an.G[k][0].id,name:an.N[k],n:an.G[k].length,img:invAniURL("a_cow",an.P[k])})});
+ }else{
+  shedCows(sd).forEach(function(o){items.push({id:o.id,name:o.w?"Wild Cow":"Cow",n:1,img:invAniURL("a_cow",o.w&&o.pal?o.pal:null)})});
+ }
+ body.innerHTML="<div style='font-size:38px;line-height:1'>"+(mode==="in"?"\uD83D\uDC04":"\uD83C\uDFE1")+"</div><div class='dtitle'>"+(mode==="in"?"Move a cow into the shed":"Take a cow out of the shed")+"</div><div class='dsub'>"+(mode==="in"?"Shed: "+shedCows(sd).length+"/5 cows. Choose one from your barn.":"Choose the cow that goes back to your barn.")+"</div><div class='ivg' id='cpList' style='margin:8px 0'></div><div class='dbtns'><button class='btn alt' id='cpNo'>Close</button></div>";
+ box=$("cpList");
+ if(!items.length)box.innerHTML="<div class='small' style='color:#fff;grid-column:1/-1'>"+(mode==="in"?"No cows in your barn.":"No cows in the shed.")+"</div>";
+ items.forEach(function(it){var d=document.createElement("div");d.className="ivc";
+  d.innerHTML="<img style='width:76px;height:76px' src='"+it.img+"'><b>"+esc(it.name)+"</b>"+(it.n>1?"\u00D7"+it.n:"")+"<br><button class='btn pl'>"+(mode==="in"?"Move in":"Move out")+"</button>";
+  d.querySelector("button").onclick=function(){cowPick(sd,mode,it.id)};box.appendChild(d)});
+ $("cpNo").onclick=function(){shedDlg(sd.id)};
+ dlg.style.display="flex";dlg.onclick=function(ev){if(ev.target===dlg)dlg.style.display="none"};
+}
+// do the move, then show the shed again
+function cowPick(sd,mode,id){
+ if(mode==="in"){
+  if(shedCows(sd).length>=5){toast("The cow shed is full (5 cows).");return}
+  var o=dcById(id);if(!o)return;
+  sd.cw=(sd.cw||[]).concat([o.id]);send("farmCowIn",[TOKEN,o.id,sd.id]);paint();toast("\uD83D\uDC04 Cow moved into the shed ("+shedCows(sd).length+"/5)");
+ }else{
+  sd.cw=(sd.cw||[]).filter(function(q){return q!==id});send("farmCowOut",[TOKEN,id]);paint();toast("Cow moved to your barn");
+ }
+ shedDlg(sd.id);
+}
