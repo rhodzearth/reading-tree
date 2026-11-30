@@ -74,6 +74,7 @@ function invIconURL(key){if(INVC[key])return INVC[key];
 function invInfo(key){var p=key.split(":"),t=p[0],id=p[1],c,it;
  if(t==="c"||t==="cb"){c=cr(id);return c?{n:(t==="cb"?"BIG ":"")+c.name,g:0}:null}
  if(t==="i"){it=fiDef(id);return it?{n:it.animal?it.prod:it.name.replace(/ (Tree|Palm)$/,""),g:it.animal?2:1}:null}
+ if(t==="wi"){it=fiDef(id);return it?{n:"Wild "+it.prod,g:2}:null}
  if(t==="y"){it=fiDef(SHA[id]);return it?{n:it.prod+" (young)",g:2}:null}
  return null}
 function invUP(k){return(S.invp&&S.invp[k])||invUnit(k)}
@@ -83,7 +84,7 @@ function invSell(key,n){var have=(S.inv&&S.inv[key])|0,u=invUP(key),g,nm=invInfo
  send("farmInvSell",[TOKEN,key,n]);paint();renderInv();try{FarmAudio.play("sell")}catch(e){}
  toast("\uD83D\uDCB0 Sold "+n+" "+nm.n+" for +"+g+"\uD83E\uDE99")}
  var INVTAB="c";
-function invTab(k){var p=k.split(":"),it;if(p[0]==="c"||p[0]==="cb")return"c";if(p[0]==="y")return"p";it=fiDef(p[1]);return(it&&it.animal)?"p":"f"}
+function invTab(k){var p=k.split(":"),it;if(p[0]==="c"||p[0]==="cb")return"c";if(p[0]==="y"||p[0]==="wi")return"p";it=fiDef(p[1]);return(it&&it.animal)?"p":"f"}
 function invIsAni(k){var d=fiDef(k);return!!d&&!!d.animal}
 function barnTotal(){var t=stored().length;Object.keys(S.ft||{}).forEach(function(id){t+=S.ft[id]|0});Object.keys(S.inv||{}).forEach(function(k){t+=S.inv[k]|0});return t}
 function barnImgURL(k){var key="b:"+k,it=k==="p"?null:fiDef(k),K=3,src,W,H,d,x,y,x0=1e9,y0=1e9,x1=-1,y1=-1,w,h,s,c,g;if(INVC[key])return INVC[key];

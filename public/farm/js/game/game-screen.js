@@ -38,6 +38,7 @@ function nowT(){return Date.now()+((S&&S.off)||0)}
 function invUnit(key){var p=key.split(":"),t=p[0],id=p[1],c,it,sd;
  if(t==="c"||t==="cb"){c=cr(id);return c?c.sell*(t==="cb"?(S.bigMult||2):1):0}
  if(t==="i"){it=(S.items||[]).filter(function(x){return x.id===id})[0];return it?(it.sell||0):0}
+ if(t==="wi"){it=(S.items||[]).filter(function(x){return x.id===id})[0];return it?(it.sell||0)*3:0}
  if(t==="y"){sd=shedList(id)[0];return sd&&sd.cc?sd.cc.y:0}
  return 0}
 function invAdd(key,n){if(!S.inv)S.inv={};if(!S.invp)S.invp={};S.inv[key]=(S.inv[key]||0)+(n||1);if(!S.invp[key])S.invp[key]=invUnit(key)}

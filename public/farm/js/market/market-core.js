@@ -47,7 +47,7 @@ function perimDlg(){var dlg=$("dlg"),P=S.pfs||[],own=S.pfo||["wood"],cur=S.pf||"
   shut();landCall("farmPerim",id,"Changing fence...",function(){toast("\uD83D\uDEA7 Perimeter fence changed")})}}
 function prepItems(){FTD={};(S.items||[]).forEach(function(i){KN[i.id]=[i.icon,i.name];if(i.fruit)FTD[i.id]=i;if(/^fl_/.test(i.id)&&!FLG[i.id]){FLG[i.id]=i.icon;DEC[i.id]=function(p){flagDraw(p,i.icon,0,0,0)};HB[i.id]=[-8,-100,54,8]}if(!HB[i.id])HB[i.id]=i.fruit?[-38,-84,38,8]:[-26,-40,26,8]})}
 function tapTree(it){var f=FTD[it.k],el=nowT()-it.t;
- if(el>=f.ms){invAdd("i:"+it.k,1);S.xp+=f.xp;it.t=nowT();lvlUp();paint();toast(f.icon+" "+(f.animal?f.prod+" collected":f.name+" harvested")+"! Stored in barn +"+f.xp+" XP");send("farmTreeHarvest",[TOKEN,it.id])}
+ if(el>=f.ms){invAdd((it.w?"wi:":"i:")+it.k,1);S.xp+=f.xp;it.t=nowT();lvlUp();paint();toast(f.icon+" "+(f.animal?f.prod+" collected":f.name+" harvested")+"! Stored in barn +"+f.xp+" XP");send("farmTreeHarvest",[TOKEN,it.id])}
  else toast(f.name+(f.animal?": next "+f.prod.toLowerCase()+" in ":": fruit is ready in ")+fmtDur(f.ms-el)+". Read a chapter in the Reading Tree to speed it up by 6 hours!")}
 function buyItem(i){if(S.level<i.lvl){toast(i.name+" unlocks at level "+i.lvl);return}
  if(S.coins<i.cost){toast(i.name+" costs "+i.cost+" coins. You have "+S.coins+".");return}

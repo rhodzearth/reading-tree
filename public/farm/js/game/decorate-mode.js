@@ -67,7 +67,7 @@ function undoStore(){var b=UNDO.pop(),n=0;if(!b){toast("Nothing to undo");return
 function infoDlg(ic,title,sub,chips,yes,yesTxt){var dlg=$("dlg");function shut(){dlg.style.display="none"}
  $("dlgBody").innerHTML="<div style='font-size:38px;line-height:1'>"+ic+"</div><div class='dtitle'>"+title+"</div><div class='dsub'>"+sub+"</div><div class='drow'>"+chips.map(function(c){return"<span class='dchip'>"+c+"</span>"}).join("")+"</div><div class='dbtns'>"+(yes?"<button class='btn alt' id='dNo'>Cancel</button><button class='btn ok' id='dYes'>"+yesTxt+"</button>":"<button class='btn ok' id='dYes'>OK</button>")+"</div>";
  dlg.style.display="flex";$("dYes").onclick=function(){shut();if(yes)yes()};if(yes)$("dNo").onclick=shut;dlg.onclick=function(ev){if(ev.target===dlg)shut()}}
-function sellVal(it){var d=itemDef(it.k);return d?Math.floor((d.rf!=null?d.rf:d.cost)*(S.sellRate||.5)):0}
+function sellVal(it){var d=itemDef(it.k),v=d?Math.floor((d.rf!=null?d.rf:d.cost)*(S.sellRate||.5)):0;return it.w?v*3:v}
 function editUI(){if(PEND)return;if(SEL&&SEL.t==="d"&&!dcById(SEL.id))SEL=null;
  var barnSel=SEL&&SEL.t==="d"&&dcById(SEL.id).k==="barn",seeded=SEL&&SEL.t==="p"&&S.plots[SEL.i],isD=SEL&&SEL.t==="d",itx=isD&&dcById(SEL.id);
  $("edBarn").textContent="\uD83C\uDFE1 Barn ("+stored().length+")";
@@ -161,7 +161,7 @@ $("edHarvG").onclick=function(){
    v=priceOf(p);invAdd((p.b?"cb:":"c:")+p.c,1);xp+=cr(p.c).xp;n++;S.plots[s.i]=null;send("farmHarvest",[TOKEN,s.i]);
    if(F){sp=F.scr(q[0],q[1],F.top);if(sp)fx.push({p:sp,v:v,big:!!p.b})}}
   else{it=dcById(s.id);f=it&&FTD[it.k];if(!f||it.s||nowT()-it.t<f.ms)return;
-   invAdd("i:"+it.k,1);xp+=f.xp;n++;it.t=nowT();send("farmTreeHarvest",[TOKEN,it.id]);
+   invAdd((it.w?"wi:":"i:")+it.k,1);xp+=f.xp;n++;it.t=nowT();send("farmTreeHarvest",[TOKEN,it.id]);
    if(F){sp=F.scr(it.c,it.r,F.itemTop(it.k));if(sp)fx.push({p:sp,v:f.sell,big:false})}}});
  if(!n){toast("Nothing is ripe in this group yet.");return}
  S.xp+=xp;lvlUp();SEL=null;paint();editUI();drawAll();
