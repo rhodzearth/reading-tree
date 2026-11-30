@@ -228,7 +228,7 @@ function drawSoil(plots,pp,np){var i,c,r,q,o,sx,sy;
   if(LOD>1){poly([Pp(c+.07,r+.07),Pp(c+.93,r+.07),Pp(c+.93,r+.93),Pp(c+.07,r+.93)],plots[i]?"#654020":"#8a5c34");continue}
   o=Pp(c,r);X.drawImage(soilSpr(!!plots[i]),o[0]-60,o[1]-4,120,76)}}
 var SPR={},SPRN=0;
-function sprite(kind,dpr,stage,nc){var key=kind+"@"+dpr+"@"+(stage||0),s=SPR[key];if(s)return s;var c=document.createElement("canvas");c.width=Math.round(260*dpr);c.height=Math.round(220*dpr);
+function sprite(kind,dpr,stage,nc){var key=kind+"@"+dpr+"@"+(stage||0)+(ANCOLP?"@"+ANCOLP.m+ANCOLP.d+ANCOLP.s:""),s=SPR[key];if(s)return s;var c=document.createElement("canvas");c.width=Math.round(260*dpr);c.height=Math.round(220*dpr);
  var cx=c.getContext("2d");cx.setTransform(dpr,0,0,dpr,0,0);var oX=X,oG=G,p=[130,170];X=cx;G={ox:130,oy:170,TW:112,TH:56,cols:4,rows:2};
  if(kind==="barn")barn(-.4,-.375,.4,.375);else if(kind==="silo")silo(p);else if(kind==="tree")tree(p,32);else if(kind==="bush")bush(p,12);else if(kind==="pond")pond(p);else if(kind==="bale")bale(p);else if(kind==="tractor")tractor(p,.9);
  else if(kind==="pine")pine(p,30);else if(kind==="flowers")flowers(p);else if(kind==="bench")bench(p);else if(kind==="well")well(p);else if(kind==="scarecrow")scarecrow(p);else if(DEC[kind])DEC[kind](p,stage||0);else if(FTD[kind])ftree(p,32,kind,stage||0);
@@ -287,7 +287,7 @@ function ih(it){return it.fh||footH(it.k)}
  }
  function drawDeco(it){var fw=iw(it),fh=ih(it),bs=BSC[it.k]||1,p=Pp(it.c+fw/2,it.r+fh/2),ft=FTD[it.k],st=0,el;if(isF(it.k))st=(it.rot||0)&3;if(isF(it.k))st=(it.rot||0)&3;
   if(ft){el=nowT()-(it.t||0);st=el>=ft.ms?2:el/ft.ms>=.35?1:0;if(kz>=.4&&!QL)labels.push({C:p,txt:st===2?(ft.animal?"Ready! +":"Ripe! +")+ft.sell:fmtDur(ft.ms-el),ripe:st===2,big:false,t:t,up:Math.max(96,-(HB[it.k]||[0,-86])[1]+10)})}
-  var qd=!!QD[it.k]&&LOD===1&&!edit,lf=(edit&&selIs("d",it.id))?-9-3*Math.sin(t/180):(it.k==="barn"&&window.FarmFX2?FarmFX2.hop():0),im=(qd||DRAWV[it.k])?null:(BSC[it.k]?bigSprite(it.k,sdp):sprite(it.k,sdp,st)),an=(ft&&ft.animal&&LOD===1&&!edit)?aniXf(it,t):null,fl=it.rot&&!isF(it.k);
+  ANCOLP=it.pal||null;var qd=!!QD[it.k]&&LOD===1&&!edit,lf=(edit&&selIs("d",it.id))?-9-3*Math.sin(t/180):(it.k==="barn"&&window.FarmFX2?FarmFX2.hop():0),im=(qd||DRAWV[it.k])?null:(BSC[it.k]?bigSprite(it.k,sdp):sprite(it.k,sdp,st)),an=(ft&&ft.animal&&LOD===1&&!edit)?aniXf(it,t):null,fl=it.rot&&!isF(it.k);
   if(DRAWV[it.k]){drawCourt(it,fw,fh)}else if(qd){drawQuad(it,p,t,fl,sdp)}
     else if(OUTI[it.k]==="w"){var bb=(LOD===1&&!edit)?Math.sin(t/950+aph(it.id)*6.283):0,osz=OSC[it.k]||1;X.save();X.translate(p[0],p[1]+bb*osz*1.2);X.rotate(bb*.018);X.scale(fl?-osz:osz,osz);DEC[it.k]([0,0]);X.restore()}
   else if(an){X.save();X.translate(p[0],p[1]);X.rotate(fl?-an.r:an.r);X.scale(fl?-an.sx:an.sx,an.sy);X.drawImage(im,-130,-170+an.dy,260,220);X.restore()}
