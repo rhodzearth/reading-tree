@@ -668,6 +668,7 @@ var WC_T=0;            // last frame time (for smooth movement)
 
 // make the meadows and the herds once per land layout (called from jungleOverlay)
 // ---- wild cow placement: single cows scattered over the whole back jungle ----
+var WC_COUNT=300;      // how many wild cows in total
 var WC_SHOW=150;       // how many of those 300 spots show a cow. The other spots (WC_COUNT - WC_SHOW) get a horse instead
 var WC_SPARE=60;       // spare wild cows: each catch sends one back 24 h later (numbers 300 and up)
 // the color of wild cow number i (same formula as wildPalIdx_ in the back end)
