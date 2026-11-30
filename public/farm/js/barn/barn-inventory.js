@@ -123,7 +123,7 @@ function renderInv(){var p=$("barnP"),box=$("barnInv"),ks,tot,h="",g;
   ks.forEach(function(k){var i=invInfo(k);
    h+="<div class='ivc'><img src='"+invIconURL(k)+"'><b>"+esc(i.n)+"</b>\u00D7"+S.inv[k]+" &middot; \uD83E\uDE99 "+invUP(k)+" each<br><button class='btn' data-s='"+k+"|1'>Sell 1</button><button class='btn bsell' data-s='"+k+"|all'>Sell all</button></div>"});
   if(!ks.length)h+="<div class='small' style='color:#fff;grid-column:1/-1'>Nothing here yet. Harvested items are kept here.</div>"}
- box.innerHTML=h+"</div>";$("edBarn").textContent="\uD83C\uDFE1 Barn ("+barnTotal()+")";
+ var sl=box.querySelector(".ivt"),sx=sl?sl.scrollLeft:0;box.innerHTML=h+"</div>";sl=box.querySelector(".ivt");if(sl)sl.scrollLeft=sx;$("edBarn").textContent="\uD83C\uDFE1 Barn ("+barnTotal()+")";
 if(INVTAB.length>1){var hd=box.querySelector(".ivh"),gd=box.querySelector(".ivg");if(hd)hd.style.display="none";if(gd)gd.style.display="none"}}
 var _rb0=renderBarn;
 renderBarn=function(){
