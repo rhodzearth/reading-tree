@@ -100,8 +100,11 @@ function barnCat(k){var it,i=k||"";if(k==="p")return"pt";it=fiDef(k)||{};
  if(it.out)return"ou";if(/^fl_/.test(i))return"fg";if(/^v_/.test(i))return"ve";
  if(i==="cowshed"||i==="chickenshed"||i==="sheepshed"||i==="pigshed"||i==="horseshed")return"sh";
  if(it.animal)return"a";if(it.fruit)return"tr";if(/^f_/.test(i))return"fe";if(it.house)return"ho";return"de"}
-function invAnimals(){var G={},ks=[];stored().forEach(function(s){var o=s.t==="d"&&dcById(s.id);if(!o||!invIsAni(o.k))return;if(!G[o.k]){G[o.k]=[];ks.push(o.k)}G[o.k].push(s)});return{G:G,ks:ks}}
-function invAniURL(id){var key="a:"+id,K=3,src,W,H,d,x,y,x0=1e9,y0=1e9,x1=-1,y1=-1,w,h,s,c,g;if(INVC[key])return INVC[key];
+// wild cows get their own group for each color ("w|a_cow|#hex"); normal animals keep their old key
+function invAniKey(o){return o.w&&o.pal?"w|"+o.k+"|"+o.pal.m:o.k}
+function invAnimals(){var G={},ks=[],N={},P={};stored().forEach(function(s){var o=s.t==="d"&&dcById(s.id);if(!o||!invIsAni(o.k))return;var key=invAniKey(o),base=(fiDef(o.k)||{name:"Animal"}).name;if(!G[key]){G[key]=[];ks.push(key);P[key]=o.w?o.pal:null;N[key]=o.w?"Wild "+base:base}G[key].push(s)});return{G:G,ks:ks,N:N,P:P}}
+function invAniURL(id,pal){ANCOLP=pal||null;var r=invAniURL1(id,pal);ANCOLP=null;return r}
+function invAniURL1(id,pal){var key="a:"+id+(pal?pal.m+pal.d+pal.s:""),K=3,src,W,H,d,x,y,x0=1e9,y0=1e9,x1=-1,y1=-1,w,h,s,c,g;if(INVC[key])return INVC[key];
  try{src=sprite(id,K,2,1);W=src.width;H=src.height;d=src.getContext("2d").getImageData(0,0,W,H).data;
   for(y=0;y<H;y++)for(x=0;x<W;x++)if(d[(y*W+x)*4+3]>110){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   if(x1<0)throw 0;w=x1-x0+1;h=y1-y0+1;s=Math.min(120/w,120/h);
@@ -126,8 +129,8 @@ function renderInv(){var p=$("barnP"),box=$("barnInv"),ks,tot,h="",g;
  h="<div class='ivt'>"+[["c","Crops"],["f","Fruits"],["p","Products"],["a","Animals"],["tr","Trees"],["ho","Housing"],["de","Decor"],["fe","Fences"],["fl","Floor"],["fg","Flags"],["ve","Vehicle"],["sh","Sheds"],["ou","Outside"],["pt","Plots"]].map(function(t){return"<button class='btn "+(INVTAB===t[0]?"on":"alt")+"' data-t='"+t[0]+"'>"+t[1]+" ("+cn[t[0]]+")</button>"}).join("")+"</div>"+
   "<div class='ivh'><b>\uD83E\uDDFA Harvest storage</b><span>Total \uD83E\uDE99 "+invTotal()+"</span><button class='btn bsell' id='invSellAll'>\uD83D\uDCB0 Sell all harvest</button></div><div class='ivg'>";
  if(INVTAB==="a"){
-  an.ks.forEach(function(k){var d=fiDef(k),n=an.G[k].length,sl=an.G[k].filter(sellable);
-   h+="<div class='ivc'><img style='width:76px;height:76px' src='"+invAniURL(k)+"'><b>"+esc(d.name)+"</b>\u00D7"+n+"<br><button class='btn pl' data-pl='"+k+"'>Place</button>"+(sl.length?"<button class='btn bsell' data-sa='"+k+"'>Sell</button>":"")+"</div>"});
+  an.ks.forEach(function(k){var d={name:an.N[k]},n=an.G[k].length,sl=an.G[k].filter(sellable);
+   h+="<div class='ivc'><img style='width:76px;height:76px' src='"+invAniURL(k.indexOf('w|')===0?k.split('|')[1]:k,an.P[k])+"'><b>"+esc(d.name)+"</b>\u00D7"+n+"<br><button class='btn pl' data-pl='"+k+"'>Place</button>"+(sl.length?"<button class='btn bsell' data-sa='"+k+"'>Sell</button>":"")+"</div>"});
   if(!an.ks.length)h+="<div class='small' style='color:#fff;grid-column:1/-1'>No grown animals in the barn yet. Use Harvest &gt; Move animals to barn.</div>"}
  else{
   ks.forEach(function(k){var i=invInfo(k);
