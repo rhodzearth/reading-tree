@@ -222,7 +222,7 @@ function close(){alive=false;cancelAnimationFrame(raf);dlg.style.display="none";
  function calfTick(){var h=SH(),c=h.cc,L,l,now=nowT();if(!c)return;L=h.cf=h.cf||[];
   if(shedCows(sd).length<1||L.length>=10){h.nx=0;return}
   if(!h.nx)h.nx=now+c.b;
-  while(h.nx<=now&&L.length<10){l=L.filter(function(q){return q.r<0}).length;h.cn=(h.cn||0)+1;L.push({i:"c"+h.cn,b:h.nx,r:l<=L.length-l?-1:1,m:0});h.nx+=c.b}
+  while(h.nx<=now&&L.length<10){l=L.filter(function(q){return q.r<0}).length;h.cn=(h.cn||0)+1;L.push({i:"c"+h.cn,b:h.nx,r:l<=L.length-l?-1:1,m:0,p:cowCalfPal(shedCows(sd),"c"+h.cn)});h.nx+=c.b}
   if(L.length>=10)h.nx=0}
  function kid(q){var k=kids[q.i],n;if(!k){k=kids[q.i]=newCow({id:"k_"+q.i},parseInt(q.i.slice(1),10)||0);
   n=(SH().cf||[]).filter(function(z){return z.r===q.r&&(parseInt(z.i.slice(1),10)||0)<(parseInt(q.i.slice(1),10)||0)}).length;

@@ -3,7 +3,7 @@ FILE: farm/js/core/05-cow-colors.js
 WHAT: One shared list of cow colors. Each color is {m: body, d: shade, s: spots}.
       Used by wild cows in the jungle, shed cows, calves and the cow placed on the farm map.
       cowMix() makes the color of a calf from two parents.
-DEFINES: COW_PAL, cowPalOrWhite(), cowMix()
+DEFINES: COW_PAL, cowPalOrWhite(), cowMix(), cowCalfPal()
 USES: nothing
 USED BY: render/jungle-sea.js (WC_PAL), sheds/cow-shed-dialog.js (newCow)
 LOAD: farm.html: right after core/04-menu-buttons.js, before render/iso-engine.js
@@ -21,4 +21,10 @@ function cowMix(a,b){
  function hx(h){return[parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)]}
  function avg(x,y){var p=hx(x),q=hx(y),o="#",i;for(i=0;i<3;i++)o+=("0"+Math.round((p[i]+q[i])/2).toString(16)).slice(-2);return o}
  return{m:avg(a.m,b.m),d:avg(a.d,b.d),s:avg(a.s,b.s)}}
+ // calf color: same rule as the server (sheds-core.ts calfPal_)
+function cowCalfPal(cows,calfId){
+ var h=0,i,n=cows.length;if(!n)return null;
+ for(i=0;i<calfId.length;i++)h=(h*31+calfId.charCodeAt(i))|0;h=Math.abs(h);
+ return cowMix(cowPalOrWhite(cows[h%n].pal),cowPalOrWhite(cows[Math.floor(h/7)%n].pal))}
+/* END of farm/js/core/05-cow-colors.js */
 /* END of farm/js/core/05-cow-colors.js */
