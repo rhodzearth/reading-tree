@@ -668,7 +668,7 @@ var WC_T=0;            // last frame time (for smooth movement)
 
 // make the meadows and the herds once per land layout (called from jungleOverlay)
 // ---- wild cow placement: single cows scattered over the whole back jungle ----
-var WC_COUNT=300;      // how many wild cows in total
+var WC_SHOW=150;       // how many of those 300 spots show a cow. The other spots (WC_COUNT - WC_SHOW) get a horse instead
 var WC_SPARE=60;       // spare wild cows: each catch sends one back 24 h later (numbers 300 and up)
 // the color of wild cow number i (same formula as wildPalIdx_ in the back end)
 function wcPalIdx(i){var v=Math.sin((i+1)*12.9898)*43758.5453;return Math.floor((v-Math.floor(v))*WC_PAL.length)}
@@ -718,33 +718,13 @@ function wcBuild(L,ponds){
   cw={c:c,r:r,hc:c,hr:r,tc:0,tr:0,dir:rn()<.5?-1:1,st:q?"graze":"idle",t:rn()*3,
    ph:rn()*6,hd:q?1:0,tp:rn()*6,z:rn()<.15?.55:.92+rn()*.16,sp:sp,pal:(rn(),WC_PAL[wcPalIdx(W.cows.length)]),n:W.cows.length};
   W.cows.push(cw)}
- // ---- wild horses: placed with the same rules as the cows (own random numbers, so the cows stay where they were) ----
- var rh=mk(909),hn=0,pass,hwB,huB,hq;
- for(pass=0;pass<2&&hn<WH_COUNT;pass++){
-  hwB=(pass?32:62)*WH_SCALE+(pass?4:10);huB=(pass?120:150)*WH_SCALE+(pass?4:8);   // 2nd pass: smaller safety box, if the 1st pass found too few spots
-  for(tries=0;tries<120000&&hn<WH_COUNT;tries++){
-   c=L.c0-JG_DEPTH+rh()*(L.c1-L.c0+JG_DEPTH+8);
-   r=L.r0-JG_DEPTH+rh()*(L.r1-L.r0+JG_DEPTH+8);
-   if(!jgBack(c,r,L))continue;
-   md=jgEdgeD(c,r,L);
-   if(md<JG_CLEAR+3)continue;                                  // away from the beach and the tree wall
-   ok=true;
-   for(k=0;k<ponds.length&&ok;k++)if(Math.hypot(ponds[k].c-c,ponds[k].r-r)<ponds[k].rad*1.4+2)ok=false;
-   for(k=0;k<W.cows.length&&ok;k++)if(Math.hypot(W.cows[k].c-c,W.cows[k].r-r)<(W.cows[k].h?WH_APART:WC_APART+.8))ok=false;
-   for(k=0;k<deco.length&&ok;k++)if(Math.hypot(deco[k].c-c,deco[k].r-r)<1.5)ok=false;
-   if(!ok)continue;
-   cp=Pp(c,r);L1=cp[0]-hwB;R1=cp[0]+hwB;T1=cp[1]-huB;B1=cp[1]+hd+6;
-   gi=Math.floor(cp[0]/GS);gj=Math.floor(cp[1]/GS);
-   for(i=gi-1;i<=gi+1&&ok;i++)for(j=gj-1;j<=gj+1&&ok;j++){
-    cell=grid[i+","+j];if(!cell)continue;
-    for(k=0;k<cell.length;k++){
-     it=cell[k];
-     if(L1<it.bx1&&R1>it.bx0&&T1<it.by1&&B1>it.by0){ok=false;break}}}   // any plant picture touches the horse
-   if(!ok)continue;
-   hq=rh();
-   W.cows.push({c:c,r:r,hc:c,hr:r,tc:0,tr:0,dir:rh()<.5?-1:1,st:"idle",t:0,ph:0,hd:0,tp:rh()*6,z:rh()<WH_FOAL?.62:.94+rh()*.14,sp:[],pal:WC_PAL[0],
-    h:1,hp:hn<WH_PAL.length?hn:Math.floor(rh()*WH_PAL.length),hpose:hq<.55?0:hq<.85?1:2,hyaw:Math.floor(rh()*3),hlv:Math.floor(rh()*4)});   // every colour is used at least once
-   hn++}}
+ // ---- wild horses: they stand on the spots of cow number WC_SHOW up to WC_COUNT-1. Those cows stay hidden, so the cow numbers and the catch system do not change ----
+ var rh=mk(909),hn=0,hq,hs;
+ for(k=WC_SHOW;k<WC_COUNT&&k<W.cows.length&&hn<WH_COUNT;k++){
+  hs=W.cows[k];hq=rh();
+  W.cows.push({c:hs.c,r:hs.r,hc:hs.c,hr:hs.r,tc:0,tr:0,dir:rh()<.5?-1:1,st:"idle",t:0,ph:0,hd:0,tp:rh()*6,z:rh()<WH_FOAL?.62:.94+rh()*.14,sp:[],pal:WC_PAL[0],
+   h:1,hp:hn<WH_PAL.length?hn:Math.floor(rh()*WH_PAL.length),hpose:hq<.55?0:hq<.85?1:2,hyaw:Math.floor(rh()*3),hlv:Math.floor(rh()*4)});   // every colour is used at least once
+  hn++}
  // remove every low plant whose picture touches a cow, so each cow stands on plain ground
  var cps=W.cows.map(function(cw2){return Pp(cw2.c,cw2.r)});
  JG.list=list.filter(function(t){
@@ -787,9 +767,9 @@ function wcList(){
 function wcShown(c){
  var w=(X&&X.canvas&&X.canvas.id==="vCanvas")?V:S,k;
  if(c.h)return true;                    // wild horses are always in the jungle (they are not part of the catch system)
- if(!w||!w.wc)return c.n<WC_COUNT;
+ if(!w||!w.wc)return c.n<WC_SHOW;
  if(w.wc.c.indexOf(c.n)>=0)return false;
- if(c.n<WC_COUNT)return true;
+ if(c.n<WC_COUNT)return c.n<WC_SHOW;
  k=c.n-WC_COUNT;return !!w.wc.rs[k]&&w.wc.rs[k].at<=nowT()}
 // a tap on a wild cow: returns true if a wild cow was tapped
 function wcTap(cv,e){
@@ -892,7 +872,7 @@ function wcCow(c,t,k){
 
 // ===== WILD HORSES of the jungle: realistic 3D horse (same model as horse-shed.js) drawn ONCE per colour/pose/angle into a cached picture =====
 // The barn horses stay brown. Only the jungle horses use WH_PAL (all the natural horse colours and patterns).
-var WH_COUNT=48;       // how many wild horses in the jungle
+var WH_COUNT=150;      // how many wild horses in the jungle (at most WC_COUNT - WC_SHOW)
 var WH_SCALE=0.5;      // horse size (the wild cow is 0.52). Bigger number = bigger horse
 var WH_APART=3.6;      // minimum distance between two horses (tiles)
 var WH_FOAL=0.16;      // share of horses that are small foals
