@@ -52,8 +52,6 @@ DEC.sheepshed=function(p){var x=p[0],y=p[1],lu=40,lv=30,h=22,f=BFp(x,y,lu,lv),k,
  qr(.12,.62,3,16.6,"#4a3018","rgba(0,0,0,.4)",.8);
  qr(.15,.59,3,15.4,lg(Rp(.37,15.4)[0],Rp(.37,15.4)[1],Rp(.37,3)[0],Rp(.37,3)[1],[[0,"#0e0804"],[1,"#4a3320"]]));
  qr(.15,.4,3,15.4,"rgba(255,230,160,.12)");
- X.save();X.beginPath();[Rp(.15,3),Rp(.59,3),Rp(.59,15.4),Rp(.15,15.4)].forEach(function(c,i){i?X.lineTo(c[0],c[1]):X.moveTo(c[0],c[1])});X.closePath();X.clip();
- q=Rp(.28,11.2);face(q[0],q[1],.55);q=Rp(.47,10.4);face(q[0],q[1],.5);X.restore();
  qr(.15,.59,3,8.2,"#8a5a30","rgba(0,0,0,.45)",.8);
  qr(.15,.59,3,5,"rgba(0,0,0,.16)");
  X.strokeStyle="rgba(40,20,5,.5)";X.lineWidth=.9;X.beginPath();for(k=1;k<7;k++){a=Rp(.15+.44*k/7,3);b=Rp(.15+.44*k/7,8.2);X.moveTo(a[0],a[1]);X.lineTo(b[0],b[1])}X.stroke();
@@ -113,10 +111,6 @@ DEC.sheepshed=function(p){var x=p[0],y=p[1],lu=40,lv=30,h=22,f=BFp(x,y,lu,lv),k,
  ln(M,[M[0],M[1]-15],"#2a1a0c",1.3);ln([M[0]-6,M[1]-9],[M[0]+6,M[1]-9],"#2a1a0c",1);
  puff(M[0]-1.6,M[1]-18,2.6);puff(M[0]+1.2,M[1]-19,2.8);puff(M[0]+3.2,M[1]-17.6,2.4);dot(M[0]+6,M[1]-17.4,1.5,"#2e2428");
  ln([M[0]-1.5,M[1]-15.5],[M[0]-1.5,M[1]-13.6],"#2e2428",.9);ln([M[0]+2.5,M[1]-15.5],[M[0]+2.5,M[1]-13.6],"#2e2428",.9);
- /* trough and wool sacks outside the pen */
- ibx(x+24,y+11,15,5,4,"#5a3a1c","#7a5230","#4f9cc8");
- X.fillStyle="rgba(255,255,255,.35)";a=TPt(BFp(x+24,y+11,15,5),15,5,4,.12,.5);X.fillRect(a[0],a[1]-.6,6,1);
- sack(x+41,y+7,5,9);sack(x+46,y+4,4.4,8.2);sack(x+44,y+11,4.2,7.4);
 };
 
 function buySheepShed(i){var sd=shedWithRoom("sheepshed"),id2,tl,o2;if(!sd)return false;

@@ -23,9 +23,6 @@
  ln(Rp(.26,3),Rp(.26,17),"#3a1a0a",1.5);
  q=Rp(.24,10);dot(q[0],q[1],1.1,"#e0cb82");q=Rp(.28,10);dot(q[0],q[1],1.1,"#e0cb82");
  /* right wall: pop-hole + ramp */
- q2=Rp(.62,0);q3=Rp(.76,0);
- poly([Rp(.62,6),Rp(.76,6),[q3[0]+12,q3[1]+6],[q2[0]+12,q2[1]+6]],"#b88650","#5a3a1c",1);
- for(k=1;k<4;k++)ln(lerp(Rp(.62,6),[q2[0]+12,q2[1]+6],k/4),lerp(Rp(.76,6),[q3[0]+12,q3[1]+6],k/4),"#5a3a1c",1);
  poly([Rp(.62,6),Rp(.76,6),Rp(.76,12),Rp(.69,14.6),Rp(.62,12)],"#1a0c06","#fff4dc",1.3);
  /* roof geometry */
  q=BFp(x,y,lu+4,lv+4);F=[q[0],q[1]-(h+1)];L=[F[0]-(lv+4),F[1]-(lv+4)/2];R=[F[0]+lu+4,F[1]-(lu+4)/2];B=[R[0]-(lv+4),R[1]-(lv+4)/2];
@@ -47,10 +44,7 @@
  M=lerp(aF,aR,.55);ibx(M[0],M[1]+2,10,8,7,"#d9c9a0","#f2e6c4","#fff6dc");groof(M[0],M[1]+2,12,10,7,5,"#a8452f","#c9603f");
  ln([M[0],M[1]-10],[M[0],M[1]-19],"#2a1a0c",1.2);ln([M[0]-5,M[1]-15],[M[0]+5,M[1]-15],"#2a1a0c",1);
  poly([[M[0]+5,M[1]-15],[M[0]+7.5,M[1]-18],[M[0]+7.5,M[1]-14]],"#d9322a");
- /* in front: hens, chicks and an egg basket */
- X.fillStyle="#9a6a30";X.beginPath();X.ellipse(x-4,y+27,7,3.4,0,0,Math.PI);X.fill();X.strokeStyle="#5a3a1c";X.lineWidth=.8;X.beginPath();X.ellipse(x-4,y+27,7,2.2,0,0,7);X.stroke();
- dot(x-6.5,y+26,2,"#fff7e6");dot(x-2.5,y+25.5,2,"#f4e2c0");dot(x-4.2,y+24.4,1.9,"#fff");
- hen2(x+24,y+18,1.15);hen2(x-26,y+14,1);chick(x+7,y+26,1.2);chick(x+14,y+28,1);chick(x-13,y+24,1.1)};
+};
 function chickDlg(shId){var sd=dcById(shId),dlg=$("dlg"),body=$("dlgBody"),W=640,H=Math.min(1300,Math.round(640*Math.max(300,innerHeight-252)/Math.min(innerWidth-32,560))),FY0=H*.4,FY1=H*.95,cv,cx,bgM,bgL,bgR,hens=[],raf=0,last=0,alive=true,shPt=[],sig="",lastSig=0,seed=11,rm=0,pos=0,swp=0,kids={},tx0=0,ty0=0,tOn=false,Z=1.4,ZK=1.9,
  CK=["#ffe27a"],
  PAL=[{m:"#f7f3e8",d:"#d8d0bb",l:"#ffffff",w:"#e6dec8",t:"#cfc6ae",sp:null}],

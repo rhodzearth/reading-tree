@@ -65,9 +65,6 @@ DEC.horseshed=function(p){var x=p[0],y=p[1],lu=40,lv=30,h=22,f=BFp(x,y,lu,lv),k,
  qr(.40,.95,3.2,h-1,"#f7f2e6","rgba(0,0,0,.35)",.8);
  qr(.43,.92,6.6,h-3.2,lg(Rp(.5,h-3.2)[0],Rp(.5,h-3.2)[1],Rp(.5,6.6)[0],Rp(.5,6.6)[1],[[0,"#0e0907"],[1,"#4a3220"]]));
  qr(.43,.7,6.6,h-3.2,"rgba(255,215,140,.16)");
- X.save();X.beginPath();[Rp(.43,6.6),Rp(.92,6.6),Rp(.92,h-3.2),Rp(.43,h-3.2)].forEach(function(c,i){i?X.lineTo(c[0],c[1]):X.moveTo(c[0],c[1])});X.closePath();X.clip();
- q=Rp(.55,11.6);horseHead(q[0],q[1],.27,{m:"#8d4f2b",d:"#5b3017",k:"#1c120a",n:"#d9a08a",b:1});
- q=Rp(.79,11.4);horseHead(q[0],q[1],.26,{m:"#8d4f2b",d:"#5b3017",k:"#1c120a",n:"#d9a08a",b:0});X.restore();
  qr(.43,.92,h-6.6,h-3.2,lg(Rp(.5,h-3.2)[0],Rp(.5,h-3.2)[1],Rp(.5,h-6.6)[0],Rp(.5,h-6.6)[1],[[0,"rgba(0,0,0,.5)"],[1,"rgba(0,0,0,0)"]]));
  qr(.43,.92,3.2,6.8,lg(Rp(.5,6.8)[0],Rp(.5,6.8)[1],Rp(.5,3.2)[0],Rp(.5,3.2)[1],[[0,"#7a5430"],[1,"#4a3020"]]),"rgba(0,0,0,.4)",.8);
  X.strokeStyle="rgba(30,14,4,.55)";X.lineWidth=.8;X.beginPath();for(k=1;k<9;k++){a=Rp(.43+.49*k/9,3.2);b=Rp(.43+.49*k/9,6.8);X.moveTo(a[0],a[1]);X.lineTo(b[0],b[1])}X.stroke();
@@ -114,16 +111,6 @@ DEC.horseshed=function(p){var x=p[0],y=p[1],lu=40,lv=30,h=22,f=BFp(x,y,lu,lv),k,
   ln([M[0],M[1]-25],[M[0],M[1]-33],"#2a2a2e",1.2);
   X.fillStyle="#d8b24a";X.beginPath();X.moveTo(M[0]-5,M[1]-30.6);X.lineTo(M[0]+4,M[1]-30.6);X.lineTo(M[0]+6.2,M[1]-32);X.lineTo(M[0]+4,M[1]-33.4);X.lineTo(M[0]-5,M[1]-33.4);X.closePath();X.fill();
   X.fillStyle="#2a2a2e";X.beginPath();X.arc(M[0]-.4,M[1]-32,.8,0,7);X.fill();
-  /* yard: hay bale, water trough, a horseshoe on a post */
-  q=Rp(.62,0);a=[q[0]+10,q[1]+5];
-  X.fillStyle="rgba(0,0,0,.2)";X.beginPath();X.ellipse(a[0]+1,a[1]+1,15,5,0,0,7);X.fill();
-  ibx(a[0],a[1],12,9,6,"#b5862a","#d9ac45","#f0d06e");
-  X.strokeStyle="rgba(120,80,10,.45)";X.lineWidth=.8;X.beginPath();for(k=0;k<7;k++){X.moveTo(a[0]-9+k*2.5,a[1]-9+k*.4);X.lineTo(a[0]-5+k*2.5,a[1]-7.4+k*.4)}X.stroke();
-  ln([a[0]-6,a[1]-6.6],[a[0]+3,a[1]-11],"#7a5a20",1);
-  q=Rp(.18,0);a=[q[0]+12,q[1]+6];
-  ibx(a[0],a[1],13,5,3.2,"#6a4a2c","#8a6438","#6fb4d6");
-  X.fillStyle="rgba(255,255,255,.5)";X.fillRect(a[0]-4,a[1]-4.8,6,.8);
-  q=Lp(1,0);ln([q[0]-2,q[1]+1],[q[0]+3,q[1]-1],"rgba(0,0,0,.25)",1);
 };
 function buyHorseShed(i){var sd=shedWithRoom("horseshed"),id2,tl,o2;if(!sd)return false;
  tl=freeTile(i.id)||[0,0];id2="d"+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36);
