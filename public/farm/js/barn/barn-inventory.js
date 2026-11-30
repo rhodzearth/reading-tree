@@ -85,6 +85,7 @@ function invSell(key,n){var have=(S.inv&&S.inv[key])|0,u=invUP(key),g,nm=invInfo
  var INVTAB="c";
 function invTab(k){var p=k.split(":"),it;if(p[0]==="c"||p[0]==="cb")return"c";if(p[0]==="y")return"p";it=fiDef(p[1]);return(it&&it.animal)?"p":"f"}
 function invIsAni(k){var d=fiDef(k);return!!d&&!!d.animal}
+function barnTotal(){var t=stored().length;Object.keys(S.ft||{}).forEach(function(id){t+=S.ft[id]|0});Object.keys(S.inv||{}).forEach(function(k){t+=S.inv[k]|0});return t}
 function barnCat(k){var it,i=k||"";if(k==="p")return"pt";it=fiDef(k)||{};
  if(it.out)return"ou";if(/^fl_/.test(i))return"fg";if(/^v_/.test(i))return"ve";
  if(i==="cowshed"||i==="chickenshed"||i==="sheepshed"||i==="pigshed"||i==="horseshed")return"sh";
@@ -122,14 +123,14 @@ function renderInv(){var p=$("barnP"),box=$("barnInv"),ks,tot,h="",g;
   ks.forEach(function(k){var i=invInfo(k);
    h+="<div class='ivc'><img src='"+invIconURL(k)+"'><b>"+esc(i.n)+"</b>\u00D7"+S.inv[k]+" &middot; \uD83E\uDE99 "+invUP(k)+" each<br><button class='btn' data-s='"+k+"|1'>Sell 1</button><button class='btn bsell' data-s='"+k+"|all'>Sell all</button></div>"});
   if(!ks.length)h+="<div class='small' style='color:#fff;grid-column:1/-1'>Nothing here yet. Harvested items are kept here.</div>"}
- box.innerHTML=h+"</div>";
+ box.innerHTML=h+"</div>";$("edBarn").textContent="\uD83C\uDFE1 Barn ("+barnTotal()+")";
 if(INVTAB.length>1){var hd=box.querySelector(".ivh"),gd=box.querySelector(".ivg");if(hd)hd.style.display="none";if(gd)gd.style.display="none"}}
 var _rb0=renderBarn;
 renderBarn=function(){
  var p=$("barnP"),n,tl=0;
  if(!p||p.style.display==="none"){
   try{n=stored().length;Object.keys(S.ft||{}).forEach(function(id){tl+=(S.ft[id]|0)});
-   $("edBarn").textContent="🏡 Barn ("+(n+tl)+")";
+   $("edBarn").textContent="🏡 Barn ("+barnTotal()+")";
    $("barnUndo").style.display=UNDO.length?"":"none";$("edUndo").style.display=UNDO.length?"":"none"}catch(e){}
   return}
  _rb0.apply(this,arguments);try{renderInv()}catch(e){}try{var bl=$("barnList");if(INVTAB.length>1&&!bl.firstChild)bl.textContent="Nothing here yet."}catch(e){}};
