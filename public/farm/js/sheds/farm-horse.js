@@ -8,7 +8,7 @@ LOAD: farm.html: directly ABOVE core/99-boot.js (after animals-art.js)
 COPY OF: sheds/horse-shed.js drawHorse (not linked: change both if the shed horse changes). SC = size on the farm.
 ===== */
 (function(){
-var SC=.42,PSN=.55,PCS=Math.sqrt(1-PSN*PSN),LGX=-.5,LGY=.8,LGZ=.45,LSX,LSY,HX=0,HY=0,HS=1,CA=1,SA=0,PN=0,PR=[],PX=0,PY=0,PD=0,n,cx,P=null,FUR=[],
+var SC=.42,PSN=.55,PCS=Math.sqrt(1-PSN*PSN),LGX=-.5,LGY=.8,LGZ=.45,LSX,LSY,HX=0,HY=0,HS=1,CA=1,SA=0,PN=0,PR=[],PX=0,PY=0,PD=0,n,cx,P=null,FUR=[],FU=["rgba(30,10,0,.2)","rgba(255,228,190,.14)"],FW=.016,PDEF=null,PWL={},
  LGN=Math.sqrt(LGX*LGX+LGY*LGY+LGZ*LGZ);
 LGX/=LGN;LGY/=LGN;LGZ/=LGN;LSX=LGX;LSY=-LGY*PCS+LGZ*PSN;n=Math.sqrt(LSX*LSX+LSY*LSY);LSX/=n;LSY/=n;
 for(n=0;n<360;n++)PR.push({t:0,d:0,x:0,y:0,rx:1,ry:1,th:0,hx:0,hy:0,c:null,x1:0,y1:0,x2:0,y2:0,w:1});
@@ -31,7 +31,7 @@ function el(x,y,z,rx,ry,rz,tau,col,bias){var o=PR[PN++],c1=Math.cos(tau),s1=Math
  o.rx=Math.sqrt(Math.max(.02,m+q))*HS;o.ry=Math.sqrt(Math.max(.02,m-q))*HS;o.th=th;
  u=LSX*Math.cos(th)+LSY*Math.sin(th);v=-LSX*Math.sin(th)+LSY*Math.cos(th);o.hx=u*.3;o.hy=v*.3;o.c=col}
 function hr(x0,y0,z0,x1,y1,z1,x2,y2,z2,w,col,bias){var o=PR[PN++];pj(x0,y0,z0);o.t=1;o.x=PX;o.y=PY;o.d=PD+(bias||0);pj(x1,y1,z1);o.x1=PX;o.y1=PY;pj(x2,y2,z2);o.x2=PX;o.y2=PY;o.w=w*HS;o.c=col}
-function fur(){var i,f;cx.lineCap="round";cx.lineWidth=.016;cx.strokeStyle="rgba(30,10,0,.2)";cx.beginPath();for(i=0;i<FUR.length;i++){f=FUR[i];cx.moveTo(f.x,f.y);cx.lineTo(f.x-f.l*.45,f.y+f.l)}cx.stroke();cx.strokeStyle="rgba(255,228,190,.14)";cx.beginPath();for(i=0;i<FUR.length;i++){f=FUR[i];cx.moveTo(f.x+.07,f.y-.03);cx.lineTo(f.x+.07-f.l*.45,f.y-.03+f.l)}cx.stroke()}
+function fur(){var i,f;cx.lineCap="round";cx.lineWidth=FW;cx.strokeStyle=FU[0];cx.beginPath();for(i=0;i<FUR.length;i++){f=FUR[i];cx.moveTo(f.x,f.y);cx.lineTo(f.x-f.l*.45,f.y+f.l)}cx.stroke();cx.strokeStyle=FU[1];cx.beginPath();for(i=0;i<FUR.length;i++){f=FUR[i];cx.moveTo(f.x+.07,f.y-.03);cx.lineTo(f.x+.07-f.l*.45,f.y-.03+f.l)}cx.stroke()}
 function drawPart(o,g,c){
  if(o.t===0){c=o.c;cx.save();cx.translate(o.x,o.y);cx.rotate(o.th);cx.scale(o.rx,o.ry);
   g=cx.createRadialGradient(o.hx,o.hy,.03,o.hx*.25,o.hy*.25,1.1);g.addColorStop(0,c[0]);g.addColorStop(.17,c[1]);g.addColorStop(.55,c[2]);if(c[4]){g.addColorStop(.86,c[3]);g.addColorStop(1,"rgba(0,0,0,0)")}else g.addColorStop(1,c[3]);
@@ -39,18 +39,36 @@ function drawPart(o,g,c){
  else{c=o.c;cx.lineCap="round";cx.strokeStyle=c[3];cx.lineWidth=o.w*1.15;cx.beginPath();cx.moveTo(o.x,o.y);cx.quadraticCurveTo(o.x1,o.y1,o.x2,o.y2);cx.stroke();
   cx.strokeStyle=c[2];cx.lineWidth=o.w*.8;cx.stroke();cx.strokeStyle=c[1];cx.lineWidth=o.w*.3;cx.save();cx.translate(-o.w*.18,-o.w*.22);cx.stroke();cx.restore()}}
 function sortParts(){var i,j,o;for(i=1;i<PN;i++){o=PR[i];for(j=i-1;j>=0&&PR[j].d>o.d;j--)PR[j+1]=PR[j];PR[j+1]=o}}
+/* a flat decal painted on the coat, and the coat patterns (copy of dec/pattern in sheds/horse-shed.js and render/jungle-sea.js) */
+function dec(x,y,z,rx,ry,rz,tau,col,dz){el(x,y,z,rx,ry,rz,tau,col,52.2+dz+x*SA*.4-((x*SA+z*CA)*PCS+y*PSN))}
+function pattern(P,by,rs){var i,a,b,x,y,r;
+ if(P.pat==="pinto"){
+  dec(-10,74+by,0,19,12,12,.12,P.wh,0);dec(-1,83+by,0,15,7,10,-.1,P.wh,0);dec(-24,79+by,0,12,10,11,.2,P.wh,0);
+  dec(-33,70+by,0,9,12,11,0,P.wh,0);dec(12,72+by,0,8,9,10,.3,P.wh,0)}
+ else if(P.pat==="blanket"){
+  dec(-30,78+by,0,17,13,13,-.1,P.wh,0);dec(-16,86+by,0,14,6,10,0,P.wh,0);
+  for(i=0;i<16;i++){a=rs(i);b=rs(i+50);x=-44+a*34;y=68+b*20;dec(x,y+by,0,2.2+a*1.6,2.4+b*1.4,3,0,P.dk,.1)}}
+ else if(P.pat==="app"){
+  for(i=0;i<34;i++){a=rs(i+3);b=rs(i+90);x=-44+a*74;y=55+b*34;r=1.8+rs(i+200)*2.4;dec(x,y+by,0,r,r*1.05,3,0,P.dk,.1)}}
+ else if(P.pat==="dapple"){
+  for(i=0;i<22;i++){a=rs(i+7);b=rs(i+120);x=-42+a*72;y=56+b*30;r=3+rs(i+300)*2.6;dec(x,y+by,0,r*1.5,r,3,0,i%2?P.dl:P.dd,.1)}}
+ else if(P.pat==="dun"){
+  dec(-6,89+by,0,29,2.4,3,0,P.st,.1);dec(20,76+by,0,2.4,10,3,0,P.st,.1)}}
 /* part 1 = body, legs, tail. part 2 = neck, head, ears, halter, mane, forelock. Standing pose, head up, side view. */
 function build(part){var by=6,br=1,cc=P.cb,cf=P.c2,a1,a2,hA,N0x,N0y,N1x,N1y,N2x,N2y,hx,hy,ux,uy,i,u,w,ox,oy,ang,px,py,sg,l,len,sw,ef=0;
+   if(P.fu){FU=[P.fu[0],P.fu[1]];FW=P.fu[2]}else{FU=["rgba(30,10,0,.2)","rgba(255,228,190,.14)"];FW=.016}
  PN=0;
  if(part===1){
   el(-4,67+by,0,31,23*br,15*br,0,cc);el(23,68+by,0,19,25*br,14*br,.05,cc,.05);el(-31,71+by,0,19,23,15.2,-.1,cc,.05);
   el(-6,84+by,0,27,9,10.5,0,cc,.04);el(25,88+by,0,11,8,6.6,.12,cc,.06);
   el(-1,52+by,0,27,10,13,0,cf,-.3);
   [-1,1].forEach(function(sd){el(22,63+by,sd*7,10,16,5,.15,P.cm,.1);el(-33,61+by,sd*8,12,17,5.5,-.2,P.cm,.1)});
-  el(-3,48+by,0,30,6.5,12.5,0,P.sh,10.8);el(-20,53+by,0,12,8,12,0,P.sh,7.9);el(13,57+by,0,6,10,10,0,P.sh,5.5);
-  el(-6,86+by,0,26,5,9,0,P.hl,-10.1);el(22,78+by,0,9,10,9,0,P.hl,-6);el(-33,83+by,0,11,8,9,0,P.hl,-8.5);
+  if(!P.wp){el(-3,48+by,0,30,6.5,12.5,0,P.sh,10.8);el(-20,53+by,0,12,8,12,0,P.sh,7.9);el(13,57+by,0,6,10,10,0,P.sh,5.5);
+  el(-6,86+by,0,26,5,9,0,P.hl,-10.1);el(22,78+by,0,9,10,9,0,P.hl,-6);el(-33,83+by,0,11,8,9,0,P.hl,-8.5)}
+  if(P.wp){dec(-3,48+by,0,30,6.5,12.5,0,P.sh,.6);dec(-20,53+by,0,12,8,12,0,P.sh,.6);dec(13,57+by,0,6,10,10,0,P.sh,.6);dec(-6,86+by,0,26,5,9,0,P.hl,.7);dec(22,78+by,0,9,10,9,0,P.hl,.7);dec(-33,83+by,0,11,8,9,0,P.hl,.7);
+   pattern(P,by,function(n){var v=Math.sin(n*12.9898+P.sd)*43758.5453;return v-Math.floor(v)})}
   [[0,22,9.5],[0,22,-9.5],[1,-30,10],[1,-30,-10]].forEach(function(L){var hind=L[0],x0=L[1],z0=L[2],y0=72,kx,ky,fx2,fy2,tx2,ty2,hx2,hy2,sx,sy,bd,bc,lc;
-   pj(0,64,0);bd=PD;pj(x0,y0,z0);bc=PD<bd-1?cf:P.cm;lc=bc===cf?P.lg2:P.lg;
+   pj(0,64,0);bd=PD;pj(x0,y0,z0);bc=PD<bd-1?cf:P.cm;lc=(P.sock&&P.sk)?P.sk:(bc===cf?P.lg2:P.lg);
    if(!hind){kx=x0;ky=y0-33;fx2=kx;fy2=ky-30;tx2=fx2+2;ty2=fy2-8;hx2=tx2+2;hy2=ty2-3.5;
     ang=Math.atan2(ky-y0,kx-x0);el(x0+(kx-x0)*.3,y0+(ky-y0)*.3,z0,13,10,7.6,ang,bc);el(x0+(kx-x0)*.7,y0+(ky-y0)*.7,z0,11,6.4,6,ang,bc);el(kx,ky,z0,5.8,5.8,5,0,bc);
     ang=Math.atan2(fy2-ky,fx2-kx);el((kx+fx2)/2,(ky+fy2)/2,z0,16,4.1,3.8,ang,lc);el(fx2,fy2,z0,4.6,4.6,4.1,0,lc)}
@@ -66,11 +84,13 @@ function build(part){var by=6,br=1,cc=P.cb,cf=P.c2,a1,a2,hA,N0x,N0y,N1x,N1y,N2x,
   N0x=30;N0y=80+by;N1x=N0x+30*Math.cos(a1);N1y=N0y+30*Math.sin(a1);N2x=N1x+27*Math.cos(a2);N2y=N1y+27*Math.sin(a2);
   el((N0x+N1x)/2,(N0y+N1y)/2,0,21,17,10.4,a1,cc);el(N1x,N1y,0,12.5,13.5,8.6,0,cc);el((N1x+N2x)/2,(N1y+N2y)/2,0,17.5,11,7.6,a2,cc);
   hx=Math.cos(hA);hy=Math.sin(hA);ux=-hy;uy=hx;
+    if(P.hc)cc=P.hc;
   el(N2x+hx*1.5,N2y+hy*1.5,0,11,12,8.6,hA,cc);
   el(N2x+hx*8+ux*-8.5,N2y+hy*8+uy*-8.5,0,12.5,10.5,7.4,hA,cc,-.2);
   el(N2x+hx*18+ux*-1.5,N2y+hy*18+uy*-1.5,0,15,6.8,5.6,hA,cc);
-  el(N2x+hx*29+ux*-2.8,N2y+hy*29+uy*-2.8,0,6.6,5.8,5.2,hA,P.b?P.nn:cc,.1);
+  el(N2x+hx*29+ux*-2.8,N2y+hy*29+uy*-2.8,0,6.6,5.8,5.2,hA,P.b?P.nn:(P.mzc||cc),.1);
   el(N2x+hx*28.5+ux*-8.6,N2y+hy*28.5+uy*-8.6,0,4.8,3.6,4.1,hA,P.nn,.1);
+    if(P.b)el(N2x+hx*14.4+ux*5.6,N2y+hy*14.4+uy*5.6,0,13.6,1.8,2.8,hA,P.sk,.6);
   [-1,1].forEach(function(sd){
    el(N2x+hx*5.4+ux*3.6,N2y+hy*5.4+uy*3.6,sd*7.8,3,3.2,1.3,hA,P.ey,.8);el(N2x+hx*5.9+ux*4.3,N2y+hy*5.9+uy*4.3,sd*8.5,1,1,.6,hA,P.sk,1.2);
    el(N2x+hx*33.4+ux*-2.4,N2y+hy*33.4+uy*-2.4,sd*3,2,1.5,1.2,hA,P.hf,.9);
@@ -86,7 +106,8 @@ function build(part){var by=6,br=1,cc=P.cb,cf=P.c2,a1,a2,hA,N0x,N0y,N1x,N1y,N2x,
 function render(p,part){var i,g;cx=X;HX=p[0];HY=p[1];HS=SC;build(part);
  if(part===1){cx.save();cx.translate(p[0]+2,p[1]);cx.scale(1,.3);g=cx.createRadialGradient(0,0,2,0,0,SC*95);g.addColorStop(0,"rgba(10,20,5,.45)");g.addColorStop(1,"rgba(10,20,5,0)");cx.fillStyle=g;cx.beginPath();cx.arc(0,0,SC*95,0,7);cx.fill();cx.restore()}
  for(i=0;i<PN;i++)drawPart(PR[i])}
-DEC.a_horse=function(p){var o=ANP;if(!P)pal();
+DEC.a_horse=function(p){var o=ANP,hp=(ANCOLP&&ANCOLP.hp!=null&&WH_PAL[ANCOLP.hp])?ANCOLP.hp:-1;
+ if(hp>=0){P=PWL[hp]||(PWL[hp]=WH.mkP(WH_PAL[hp]));P.wp=1;P.sd=hp*1.7}else{if(!PDEF){pal();PDEF=P}P=PDEF}
  if(o===0||o===1)render(p,1);
  if(o===0||o===2)render(p,2);
  HX=p[0];HY=p[1];HS=SC;pj(30,86,0);ANPV={h:[PX-p[0],PY-p[1]],t:[-30,-40]}};

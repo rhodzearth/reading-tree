@@ -96,6 +96,9 @@ Object.keys(ANI).forEach(function(id){DEC[id]=function(p){ANI[id][0](p,ANI[id][1
 // body / head / tail pictures of four-legged animals, made once and reused (small pictures, so memory stays low)
 var ASP={},ASPN=0;
 var ANCOLP=null,ANCOLK="";
+var ANCM={};   // one small marker per wild horse color number, so the picture caches can tell the colors apart
+// the color of an item: a cow's own palette, a wild horse's marker, or null
+function ancol(it){if(it.pal)return it.pal;if(it.w&&it.hp!=null)return ANCM[it.hp]||(ANCM[it.hp]={m:"h"+it.hp,d:"",s:"",hp:it.hp});return null}
 function asprite(kind,dpr,part){var key=kind+"@"+dpr+"@"+part+"@"+ANCOLK,s=ASP[key],c,cx,oX,oG,oP;if(s)return s;
  if(ASPN>150){ASP={};ASPN=0}
  c=document.createElement("canvas");c.width=Math.round(120*dpr);c.height=Math.round(90*dpr);
@@ -103,7 +106,7 @@ function asprite(kind,dpr,part){var key=kind+"@"+dpr+"@"+part+"@"+ANCOLK,s=ASP[k
  try{DEC[kind]([60,76])}finally{X=oX;G=oG;ANP=oP}
  ANV[kind]=ANPV;ASP[key]=c;ASPN++;return c}
 // draws one animal with: gentle breathing, head swaying and now and then lowering to graze, tail swishing
-function drawQuad(it,p,t,fl,dpr){ANCOLP=it.pal||null;ANCOLK=it.pal?it.pal.m+it.pal.d+it.pal.s:"";var ph=aph(it.id),k=it.k,c=ANI[k][1],B=asprite(k,dpr,1),Hd=asprite(k,dpr,2),Tl=asprite(k,dpr,3),V=ANV[k],
+function drawQuad(it,p,t,fl,dpr){ANCOLP=ancol(it);ANCOLK=ANCOLP?ANCOLP.m+ANCOLP.d+ANCOLP.s:"";var ph=aph(it.id),k=it.k,c=ANI[k][1],B=asprite(k,dpr,1),Hd=asprite(k,dpr,2),Tl=asprite(k,dpr,3),V=ANV[k],
  br=Math.sin(t/(1300+ph*600)+ph*6.28),sw=Math.sin(t/(2300+ph*900)+ph*9),
  u=((t/(9000+ph*5000))+ph)%1,gz=u<.34?Math.sin(u/.34*Math.PI):0,
  ha=.05*sw+(gz*gz*(3-2*gz))*(k==="a_chicken"?.75:(c.nh>8?.3:.45)),
