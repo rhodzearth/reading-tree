@@ -105,7 +105,7 @@ function asprite(kind,dpr,part){var key=kind+"@"+dpr+"@"+part,s=ASP[key],c,cx,oX
 function drawQuad(it,p,t,fl,dpr){var ph=aph(it.id),k=it.k,c=ANI[k][1],B=asprite(k,dpr,1),Hd=asprite(k,dpr,2),Tl=asprite(k,dpr,3),V=ANV[k],
  br=Math.sin(t/(1300+ph*600)+ph*6.28),sw=Math.sin(t/(2300+ph*900)+ph*9),
  u=((t/(9000+ph*5000))+ph)%1,gz=u<.34?Math.sin(u/.34*Math.PI):0,
- ha=.05*sw+(gz*gz*(3-2*gz))*(c.nh>8?.3:.45),
+ ha=.05*sw+(gz*gz*(3-2*gz))*(k==="a_chicken"?.75:(c.nh>8?.3:.45)),
  ta=.3*Math.sin(t/(420+ph*200)+ph*7)*(.55+.45*Math.sin(t/3100+ph*3));
  X.save();X.translate(p[0],p[1]);if(fl)X.scale(-1,1);if(k!=="a_horse"){X.rotate(.006*sw);X.scale(1-.005*br,1+.012*br)}
  X.drawImage(B,-60,-76,120,90);
