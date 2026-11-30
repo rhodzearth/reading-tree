@@ -1051,11 +1051,11 @@ var WH=(function(){
   return out}
  var ORDER=[[2,0,1],[2,0,1],[1,0,2]],PCACHE=[],YAWS=[0,.62,-.62],POSES=[[0,0],[1,0],[-.3,0]],LOS=[[.1,-.12,.08,-.1],[.18,-.05,-.06,.12],[-.1,.14,.1,-.08],[0,0,0,0]];
  /* the cached picture of one horse (colour, pose, angle). returns null while the per-frame budget is used up */
- function sprite(pi2,pose,yi,sc,lv){var key=pi2+":"+pose+":"+yi+":"+lv,e=CACHE[key],n=performance.now(),P,out;
+ function sprite(pi2,pose,yi,sc,lv,force){var key=pi2+":"+pose+":"+yi+":"+lv,e=CACHE[key],n=performance.now(),P,out;
   if(e)return e;
-  if(n-stamp>8){stamp=n;built=0}
+  if(!force){if(n-stamp>8){stamp=n;built=0}
   if(built>=3)return null;
-  built++;
+  built++}
   P=PCACHE[pi2]||(PCACHE[pi2]=mkP(WH_PAL[pi2]));
   HX=0;HY=0;HS=sc;
   out=drawHorse(P,YAWS[yi],POSES[pose][0],pi2*1.7+yi,3+pi2*.9+yi,LOS[lv%LOS.length]);

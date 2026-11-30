@@ -103,9 +103,17 @@ function barnCat(k){var it,i=k||"";if(k==="p")return"pt";it=fiDef(k)||{};
  if(i==="cowshed"||i==="chickenshed"||i==="sheepshed"||i==="pigshed"||i==="horseshed")return"sh";
  if(it.animal)return"a";if(it.fruit)return"tr";if(/^f_/.test(i))return"fe";if(it.house)return"ho";return"de"}
 // wild cows get their own group for each color ("w|a_cow|#hex"); normal animals keep their old key
-function invAniKey(o){return o.w&&o.pal?"w|"+o.k+"|"+o.pal.m:o.k}
-function invAnimals(){var G={},ks=[],N={},P={};stored().forEach(function(s){var o=s.t==="d"&&dcById(s.id);if(!o||!invIsAni(o.k))return;var key=invAniKey(o),base=(fiDef(o.k)||{name:"Animal"}).name;if(!G[key]){G[key]=[];ks.push(key);P[key]=o.w?o.pal:null;N[key]=o.w?"Wild "+base:base}G[key].push(s)});return{G:G,ks:ks,N:N,P:P}}
-function invAniURL(id,pal){ANCOLP=pal||null;var r=invAniURL1(id,pal);ANCOLP=null;return r}
+function invAniKey(o){return o.w&&o.hp!=null?"w|"+o.k+"|h"+o.hp:o.w&&o.pal?"w|"+o.k+"|"+o.pal.m:o.k}
+function invAnimals(){var G={},ks=[],N={},P={};stored().forEach(function(s){var o=s.t==="d"&&dcById(s.id);if(!o||!invIsAni(o.k))return;var key=invAniKey(o),base=(fiDef(o.k)||{name:"Animal"}).name;if(!G[key]){G[key]=[];ks.push(key);P[key]=o.w?(o.hp!=null?{hp:o.hp}:o.pal):null;N[key]=o.w?"Wild "+base:base}G[key].push(s)});return{G:G,ks:ks,N:N,P:P}}
+// picture of a wild horse for the barn card: the jungle's cached 3D horse (color number hp), its 3 layers put on one picture
+function invWildHorseURL(hp){var key="wh:"+hp,s,i,L,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,w,h,k,c,g;if(INVC[key])return INVC[key];
+ try{s=WH.sprite(hp,0,1,WH_SCALE*JSK,3,true);if(!s)throw 0;
+  for(i=0;i<s.o.length;i++){L=s.o[i];x0=Math.min(x0,L.x);y0=Math.min(y0,L.y);x1=Math.max(x1,L.x+L.w);y1=Math.max(y1,L.y+L.h)}
+  w=x1-x0;h=y1-y0;k=Math.min(120/w,120/h);
+  c=document.createElement("canvas");c.width=c.height=128;g=c.getContext("2d");g.imageSmoothingQuality="high";
+  for(i=0;i<s.o.length;i++){L=s.o[i];g.drawImage(L.c,0,0,L.w,L.h,(128-w*k)/2+(L.x-x0)*k,(128-h*k)/2+(L.y-y0)*k,L.w*k,L.h*k)}
+  return INVC[key]=c.toDataURL()}catch(e){return invIconURL("i:a_horse")}}
+function invAniURL(id,pal){if(pal&&pal.hp!=null)return invWildHorseURL(pal.hp);ANCOLP=pal||null;var r=invAniURL1(id,pal);ANCOLP=null;return r}
 function invAniURL1(id,pal){var key="a:"+id+(pal?pal.m+pal.d+pal.s:""),K=3,src,W,H,d,x,y,x0=1e9,y0=1e9,x1=-1,y1=-1,w,h,s,c,g;if(INVC[key])return INVC[key];
  try{src=sprite(id,K,2,1);W=src.width;H=src.height;d=src.getContext("2d").getImageData(0,0,W,H).data;
   for(y=0;y<H;y++)for(x=0;x<W;x++)if(d[(y*W+x)*4+3]>110){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
