@@ -224,7 +224,7 @@ function close(){alive=false;cancelAnimationFrame(raf);dlg.style.display="none";
   if(!h.nx)h.nx=now+c.b;
   while(h.nx<=now&&L.length<10){l=L.filter(function(q){return q.r<0}).length;h.cn=(h.cn||0)+1;L.push({i:"c"+h.cn,b:h.nx,r:l<=L.length-l?-1:1,m:0,p:cowCalfPal(shedCows(sd),"c"+h.cn)});h.nx+=c.b}
   if(L.length>=10)h.nx=0}
- function kid(q){var k=kids[q.i],n;if(!k){k=kids[q.i]=newCow({id:"k_"+q.i},parseInt(q.i.slice(1),10)||0);
+ function kid(q){var k=kids[q.i],n;if(!k){k=kids[q.i]=newCow({id:"k_"+q.i,pal:q.p},parseInt(q.i.slice(1),10)||0);
   n=(SH().cf||[]).filter(function(z){return z.r===q.r&&(parseInt(z.i.slice(1),10)||0)<(parseInt(q.i.slice(1),10)||0)}).length;
   k.hx=W*(n%5+.5)/5;k.hy=FY0+(FY1-FY0)*(.3+.4*(n%2));k.x=k.hx;k.y=k.hy}return k}
  function kidsUpd(dt){var s=cows;cows=(SH().cf||[]).map(function(q){return kid(q)});cows.forEach(function(k){k.tx=Math.max(k.hx-42,Math.min(k.hx+42,k.tx));k.ty=Math.max(k.hy-14,Math.min(k.hy+14,k.ty))});upd(dt);cows.forEach(function(k){k.tx=Math.max(k.hx-42,Math.min(k.hx+42,k.tx));k.ty=Math.max(k.hy-14,Math.min(k.hy+14,k.ty))});cows=s}
