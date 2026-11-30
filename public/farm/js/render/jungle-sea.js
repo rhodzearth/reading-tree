@@ -669,6 +669,9 @@ var WC_T=0;            // last frame time (for smooth movement)
 // make the meadows and the herds once per land layout (called from jungleOverlay)
 // ---- wild cow placement: single cows scattered over the whole back jungle ----
 var WC_COUNT=300;      // how many wild cows in total
+var WC_SPARE=60;       // spare wild cows: each catch sends one back 24 h later (numbers 300 and up)
+// the color of wild cow number i (same formula as wildPalIdx_ in the back end)
+function wcPalIdx(i){var v=Math.sin((i+1)*12.9898)*43758.5453;return Math.floor((v-Math.floor(v))*WC_PAL.length)}
 var WC_GAP=2.0;        // no tree, bush or plant closer than this many tiles around a cow
 var WC_FRONT_X=3;      // a tree standing in front of a cow must not cover it: sideways reach (tiles)
 var WC_FRONT_Y=5;      // ...and how far in front the tree can be (tiles)
@@ -690,7 +693,7 @@ function wcBuild(L,ponds){
   for(i=Math.floor(it.bx0/GS);i<=Math.floor(it.bx1/GS);i++)
    for(j=Math.floor(it.by0/GS);j<=Math.floor(it.by1/GS);j++){gk=i+","+j;(grid[gk]||(grid[gk]=[])).push(it)}}
  // 2. try random spots; keep only spots where nothing overlaps the cow picture
- for(tries=0;tries<200000&&W.cows.length<WC_COUNT;tries++){
+ for(tries=0;tries<200000&&W.cows.length<WC_COUNT+WC_SPARE;tries++){
   c=L.c0-JG_DEPTH+rn()*(L.c1-L.c0+JG_DEPTH+8);
   r=L.r0-JG_DEPTH+rn()*(L.r1-L.r0+JG_DEPTH+8);
   if(!jgBack(c,r,L))continue;
@@ -713,7 +716,7 @@ function wcBuild(L,ponds){
   sp=[];for(k=0;k<4;k++)sp.push([-24+rn()*50,-54+rn()*26,5+rn()*7,4+rn()*5,rn()*3]);
   q=rn()<.4;
   cw={c:c,r:r,hc:c,hr:r,tc:0,tr:0,dir:rn()<.5?-1:1,st:q?"graze":"idle",t:rn()*3,
-   ph:rn()*6,hd:q?1:0,tp:rn()*6,z:rn()<.15?.55:.92+rn()*.16,sp:sp,pal:WC_PAL[Math.floor(rn()*WC_PAL.length)]};
+   ph:rn()*6,hd:q?1:0,tp:rn()*6,z:rn()<.15?.55:.92+rn()*.16,sp:sp,pal:(rn(),WC_PAL[wcPalIdx(W.cows.length)]),n:W.cows.length};
   W.cows.push(cw)}
  // remove every low plant whose picture touches a cow, so each cow stands on plain ground
  var cps=W.cows.map(function(cw2){return Pp(cw2.c,cw2.r)});
@@ -752,7 +755,27 @@ function wcStep(){return;
 // cows sorted far to near (so they can be mixed in with the trees)
 function wcList(){
  var W=JG&&JG.wild;
- return W?W.cows.slice().sort(function(a,b){return(a.c+a.r)-(b.c+b.r)}):[]}
+ return W?W.cows.filter(wcShown).sort(function(a,b){return(a.c+a.r)-(b.c+b.r)}):[]}
+// is this wild cow in the jungle now? caught cows are hidden; a spare comes back 24 h after its catch
+function wcShown(c){
+ var w=(X&&X.canvas&&X.canvas.id==="vCanvas")?V:S,k;
+ if(!w||!w.wc)return c.n<WC_COUNT;
+ if(w.wc.c.indexOf(c.n)>=0)return false;
+ if(c.n<WC_COUNT)return true;
+ k=c.n-WC_COUNT;return !!w.wc.rs[k]&&w.wc.rs[k].at<=nowT()}
+// a tap on a wild cow: returns true if a wild cow was tapped
+function wcTap(cv,e){
+ var p=ptr(cv,e),best=null,bd=1e9;
+ wcList().forEach(function(c){var q=Pp(c.c,c.r),k=WC_SCALE*c.z,d;
+  if(Math.abs(p[0]-q[0])<34*k&&p[1]>q[1]-75*k&&p[1]<q[1]+10*k){d=Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1]);if(d<bd){bd=d;best=c}}});
+ if(!best)return false;
+ wcAsk(best.n);return true}
+function wcAsk(n){
+ infoDlg("\uD83D\uDC04","Catch this wild cow?","It goes into your barn as a Wild Cow. A new wild cow comes back to the jungle 24 hours later.",["\u26AA 30 white fruits","You have: "+(S.wf||0)],function(){wcCatch(n)},"Catch")}
+function wcCatch(n){
+ if((S.wf||0)<30){toast("A wild cow costs 30 white fruits. You have "+(S.wf||0)+".");return}
+ busyShow("Catching the wild cow...");
+ flush(function(){call("farmCatchWild",[TOKEN,n],function(s){if(!Q.length&&!busy)S=s;paint();drawAll();busyHide();toast("\uD83D\uDC04 Wild Cow is in your barn!")},function(m){busyHide();toast(m)})})}
 
 // is a tile point inside a meadow? (trees are not drawn there)
 function wcInMeadow(c,r){
