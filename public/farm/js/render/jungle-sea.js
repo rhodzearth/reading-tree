@@ -718,6 +718,33 @@ function wcBuild(L,ponds){
   cw={c:c,r:r,hc:c,hr:r,tc:0,tr:0,dir:rn()<.5?-1:1,st:q?"graze":"idle",t:rn()*3,
    ph:rn()*6,hd:q?1:0,tp:rn()*6,z:rn()<.15?.55:.92+rn()*.16,sp:sp,pal:(rn(),WC_PAL[wcPalIdx(W.cows.length)]),n:W.cows.length};
   W.cows.push(cw)}
+ // ---- wild horses: placed with the same rules as the cows (own random numbers, so the cows stay where they were) ----
+ var rh=mk(909),hn=0,pass,hwB,huB,hq;
+ for(pass=0;pass<2&&hn<WH_COUNT;pass++){
+  hwB=(pass?32:62)*WH_SCALE+(pass?4:10);huB=(pass?120:150)*WH_SCALE+(pass?4:8);   // 2nd pass: smaller safety box, if the 1st pass found too few spots
+  for(tries=0;tries<120000&&hn<WH_COUNT;tries++){
+   c=L.c0-JG_DEPTH+rh()*(L.c1-L.c0+JG_DEPTH+8);
+   r=L.r0-JG_DEPTH+rh()*(L.r1-L.r0+JG_DEPTH+8);
+   if(!jgBack(c,r,L))continue;
+   md=jgEdgeD(c,r,L);
+   if(md<JG_CLEAR+3)continue;                                  // away from the beach and the tree wall
+   ok=true;
+   for(k=0;k<ponds.length&&ok;k++)if(Math.hypot(ponds[k].c-c,ponds[k].r-r)<ponds[k].rad*1.4+2)ok=false;
+   for(k=0;k<W.cows.length&&ok;k++)if(Math.hypot(W.cows[k].c-c,W.cows[k].r-r)<(W.cows[k].h?WH_APART:WC_APART+.8))ok=false;
+   for(k=0;k<deco.length&&ok;k++)if(Math.hypot(deco[k].c-c,deco[k].r-r)<1.5)ok=false;
+   if(!ok)continue;
+   cp=Pp(c,r);L1=cp[0]-hwB;R1=cp[0]+hwB;T1=cp[1]-huB;B1=cp[1]+hd+6;
+   gi=Math.floor(cp[0]/GS);gj=Math.floor(cp[1]/GS);
+   for(i=gi-1;i<=gi+1&&ok;i++)for(j=gj-1;j<=gj+1&&ok;j++){
+    cell=grid[i+","+j];if(!cell)continue;
+    for(k=0;k<cell.length;k++){
+     it=cell[k];
+     if(L1<it.bx1&&R1>it.bx0&&T1<it.by1&&B1>it.by0){ok=false;break}}}   // any plant picture touches the horse
+   if(!ok)continue;
+   hq=rh();
+   W.cows.push({c:c,r:r,hc:c,hr:r,tc:0,tr:0,dir:rh()<.5?-1:1,st:"idle",t:0,ph:0,hd:0,tp:rh()*6,z:rh()<WH_FOAL?.62:.94+rh()*.14,sp:[],pal:WC_PAL[0],
+    h:1,hp:hn<WH_PAL.length?hn:Math.floor(rh()*WH_PAL.length),hpose:hq<.55?0:hq<.85?1:2,hyaw:Math.floor(rh()*3),hlv:Math.floor(rh()*4)});   // every colour is used at least once
+   hn++}}
  // remove every low plant whose picture touches a cow, so each cow stands on plain ground
  var cps=W.cows.map(function(cw2){return Pp(cw2.c,cw2.r)});
  JG.list=list.filter(function(t){
@@ -759,6 +786,7 @@ function wcList(){
 // is this wild cow in the jungle now? caught cows are hidden; a spare comes back 24 h after its catch
 function wcShown(c){
  var w=(X&&X.canvas&&X.canvas.id==="vCanvas")?V:S,k;
+ if(c.h)return true;                    // wild horses are always in the jungle (they are not part of the catch system)
  if(!w||!w.wc)return c.n<WC_COUNT;
  if(w.wc.c.indexOf(c.n)>=0)return false;
  if(c.n<WC_COUNT)return true;
@@ -766,7 +794,7 @@ function wcShown(c){
 // a tap on a wild cow: returns true if a wild cow was tapped
 function wcTap(cv,e){
  var p=ptr(cv,e),best=null,bd=1e9;
- wcList().forEach(function(c){var q=Pp(c.c,c.r),k=WC_SCALE*c.z,hw=Math.max(22,44*k),up=Math.max(34,84*k),d;
+ wcList().forEach(function(c){if(c.h)return;var q=Pp(c.c,c.r),k=WC_SCALE*c.z,hw=Math.max(22,44*k),up=Math.max(34,84*k),d;
   if(Math.abs(p[0]-q[0])<hw&&p[1]>q[1]-up&&p[1]<q[1]+14){d=Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1]);if(d<bd){bd=d;best=c}}});
  if(!best)return false;
  wcAsk(best.n);return true}
@@ -800,6 +828,7 @@ function wcMeadows(){
 function wcDraw(c,x0,x1,y0,y1){
  var p=Pp(c.c,c.r),k=WC_SCALE*c.z,g;
  if(p[0]<x0||p[0]>x1||p[1]<y0||p[1]>y1)return;
+ if(c.h){whDraw(c,p);return}      // a wild horse: drawn by whDraw()
  // plain dark green ground under the cow (same colour as the jungle base), soft edge
  X.save();X.translate(p[0],p[1]-10*k);X.scale(1,.55);
  g=X.createRadialGradient(0,0,0,0,0,110*k);
@@ -860,3 +889,180 @@ function wcCow(c,t,k){
  cx.strokeStyle="#e9dec4";cx.lineWidth=2.6;cx.lineCap="round";cx.beginPath();cx.moveTo(-3.5,-9.5);cx.quadraticCurveTo(-5.5,-14,-1.5,-15);cx.stroke();cx.strokeStyle="rgba(120,100,70,.5)";cx.lineWidth=.8;cx.beginPath();cx.moveTo(-3,-10.5);cx.lineTo(-4.4,-13);cx.stroke();
  cx.fillStyle=P.s;cx.beginPath();cx.ellipse(-1,-10,4,2.2,.2,0,7);cx.fill();
  cx.restore();cx.restore()}
+
+// ===== WILD HORSES of the jungle: realistic 3D horse (same model as horse-shed.js) drawn ONCE per colour/pose/angle into a cached picture =====
+// The barn horses stay brown. Only the jungle horses use WH_PAL (all the natural horse colours and patterns).
+var WH_COUNT=48;       // how many wild horses in the jungle
+var WH_SCALE=0.5;      // horse size (the wild cow is 0.52). Bigger number = bigger horse
+var WH_APART=3.6;      // minimum distance between two horses (tiles)
+var WH_FOAL=0.16;      // share of horses that are small foals
+// colour sets: m = coat, k = mane and tail, n = skin of the nose, mz = muzzle colour, b = white blaze (1), sock = white socks (1),
+// pat = pattern (pinto, piebald, app, blanket, dapple, roan, dun), pw = white of the patches / spots colour of the pattern
+var WH_PAL=[
+ {nm:"bay",          m:"#8d4f2b",k:"#1c120a",n:"#d9a08a"},
+ {nm:"dark bay",     m:"#5e3220",k:"#120b07",n:"#b88070"},
+ {nm:"black",        m:"#26221f",k:"#0c0a0a",n:"#6a5048",mz:"#3a322c"},
+ {nm:"chestnut",     m:"#a5562b",k:"#9a4a22",n:"#d9a08a",b:1},
+ {nm:"liver chestnut",m:"#4f2a1c",k:"#3e2016",n:"#b88070"},
+ {nm:"flaxen chestnut",m:"#9b4f26",k:"#e6cf9c",n:"#d9a08a",b:1,sock:1},
+ {nm:"palomino",     m:"#d9a850",k:"#f6ecd2",n:"#e8b8a0",b:1},
+ {nm:"buckskin",     m:"#c99650",k:"#1c120a",n:"#c89a80"},
+ {nm:"dun",          m:"#c4a373",k:"#2a1d12",n:"#c89a80",pat:"dun"},
+ {nm:"grullo",       m:"#8f8a84",k:"#2c2a2a",n:"#9a8078",pat:"dun"},
+ {nm:"seal brown",   m:"#3d261c",k:"#1a0f0b",n:"#c0906c",mz:"#9a6a48"},
+ {nm:"champagne",    m:"#c8a77e",k:"#8a6a4a",n:"#e4b79c"},
+ {nm:"silver dapple",m:"#6c4b3d",k:"#d4d1ca",n:"#a07868",pat:"dapple"},
+ {nm:"dapple grey",  m:"#aeb3ba",k:"#6f7279",n:"#8a8480",mz:"#6a6a70",pat:"dapple"},
+ {nm:"white grey",   m:"#f1efea",k:"#e4e1da",n:"#e6b8ac",mz:"#cfc9c2"},
+ {nm:"cremello",     m:"#f1dcbc",k:"#faf0de",n:"#ebb4a4",b:1},
+ {nm:"blue roan",    m:"#707683",k:"#17151a",n:"#6a5a58",pat:"roan",hc:"#2a2830"},
+ {nm:"strawberry roan",m:"#b4694a",k:"#7a3a28",n:"#d9a08a",pat:"roan",hc:"#7a3a28"},
+ {nm:"tobiano pinto",m:"#8d4f2b",k:"#1c120a",n:"#d9a08a",pat:"pinto",b:1,sock:1},
+ {nm:"black and white",m:"#26221f",k:"#0c0a0a",n:"#c89a88",pat:"pinto",b:1,sock:1},
+ {nm:"palomino pinto",m:"#d9a850",k:"#f6ecd2",n:"#e8b8a0",pat:"pinto",b:1,sock:1},
+ {nm:"leopard appaloosa",m:"#f0e8d8",k:"#3a2c24",n:"#d9a08a",pat:"app",pw:"#3a2a22"},
+ {nm:"blanket appaloosa",m:"#7a3e22",k:"#2a1a12",n:"#d9a08a",pat:"blanket",pw:"#3a2418"}
+];
+var WH=(function(){
+ var PSN=.55,PCS=Math.sqrt(1-PSN*PSN),LGX=-.5,LGY=.8,LGZ=.45,LSX,LSY,HX=0,HY=0,HS=1,CA=1,SA=0,PN=0,PR=[],PX=0,PY=0,PD=0,RX=0,RY=0,pi,cx=null,
+  LGN=Math.sqrt(LGX*LGX+LGY*LGY+LGZ*LGZ),FUR=[],FU=["rgba(30,10,0,.2)","rgba(255,228,190,.14)"],FW=.016,CACHE={},built=0,stamp=0,
+  SW=240,SH=200,OX=120,OY=170;
+ LGX/=LGN;LGY/=LGN;LGZ/=LGN;LSX=LGX;LSY=-LGY*PCS+LGZ*PSN;pi=Math.sqrt(LSX*LSX+LSY*LSY);LSX/=pi;LSY/=pi;
+ for(pi=0;pi<420;pi++)PR.push({t:0,d:0,x:0,y:0,rx:1,ry:1,th:0,hx:0,hy:0,c:null,x1:0,y1:0,x2:0,y2:0,w:1});
+ for(pi=0;pi<40;pi++)FUR.push({x:Math.cos(pi*2.4)*Math.sqrt((pi+.5)/40)*.82,y:Math.sin(pi*2.4)*Math.sqrt((pi+.5)/40)*.82,l:.06+(pi*7%5)*.012});
+ function rgb3(a){var m;if(a.charAt(0)==="#"){m=parseInt(a.slice(1),16);return[m>>16,(m>>8)&255,m&255]}m=a.match(/\d+/g);return[+m[0],+m[1],+m[2]]}
+ function mixc(a,b,f){var A=rgb3(a),B=rgb3(b);return"rgb("+((A[0]*(1-f)+B[0]*f)|0)+","+((A[1]*(1-f)+B[1]*f)|0)+","+((A[2]*(1-f)+B[2]*f)|0)+")"}
+ function lum(a){var A=rgb3(a);return(A[0]+A[1]+A[2])/3}
+ function cset(m,d,rim){return[mixc(m,"#ffffff",.3),mixc(m,"#fff2dc",.14),m,mixc(d,m,rim),1]}
+ /* the horse colours for one palette entry */
+ function mkP(D){var P={m:D.m,k:D.k,n:D.n,b:D.b||0,sock:D.sock||0,pat:D.pat||"",pw:D.pw||"#fbf8f2"},L=lum(D.m),d=L>170?mixc(D.m,"#6a5a4a",.42):mixc(D.m,"#1a0a02",.45),rim=L>170?.8:.97,q1,q2;
+  P.d=d;P.c=cset(P.m,d,rim);P.c2=[mixc(P.m,d,.5),mixc(P.m,d,.6),mixc(d,P.m,.35),mixc(d,"#000000",.3),1];
+  P.cb=P.c.slice();P.cb[5]=1;P.cm=[P.c[1],P.c[2],P.c[2],P.c[3],1,1];
+  P.hc=D.hc?cset(D.hc,mixc(D.hc,"#000000",.4),.97):P.cb;
+  q1=mixc(P.m,P.k,.74);q2=mixc(P.m,P.k,.88);
+  P.lg=[mixc(q1,"#ffffff",.12),q1,q1,mixc(q1,"#000000",.4),1];P.lg2=[mixc(q2,"#ffffff",.1),q2,q2,mixc(q2,"#000000",.4),1];
+  P.mh=[mixc(P.k,"#c8ccd8",.28),mixc(P.k,"#aab0c0",.14),P.k,mixc(P.k,"#000000",.38)];
+  P.sh=["rgba(20,6,0,.6)","rgba(20,6,0,.42)","rgba(20,6,0,.2)","rgba(20,6,0,0)",1];P.hl=["rgba(255,238,205,.55)","rgba(255,228,185,.34)","rgba(255,216,165,.14)","rgba(255,216,165,0)",1];
+  P.sk=["#ffffff","#fbf8f2","#ece6da","#a8a091"];P.hf=["#6a5a50","#3a2c26","#241a16","#0e0908"];P.ey=["#8a6a44","#2a1a10","#130b07","#050302"];
+  P.nn=[P.n,P.n,mixc(P.n,"#000000",.2),mixc(P.n,"#000000",.4)];
+  P.mzc=D.mz?cset(D.mz,mixc(D.mz,"#000000",.4),.97):null;
+  P.wh=["#fdfbf6","#f8f4ec","#f1ece2",mixc("#efe9de","#8a7a6a",.2),1];                       /* white patch (hard edge) */
+  P.dk=[mixc(P.pw,"#ffffff",.12),P.pw,P.pw,mixc(P.pw,"#000000",.3),1];                          /* dark spot (hard edge) */
+  P.dd=["rgba(35,30,34,.5)","rgba(35,30,34,.36)","rgba(35,30,34,.16)","rgba(35,30,34,0)",1];     /* dark dapple ring */
+  P.dl=["rgba(255,255,255,.55)","rgba(255,255,255,.4)","rgba(255,255,255,.18)","rgba(255,255,255,0)",1]; /* light dapple */
+  P.st=["rgba(30,18,10,.75)","rgba(30,18,10,.6)","rgba(30,18,10,.4)","rgba(30,18,10,0)",1];     /* dun back stripe */
+  if(P.pat==="roan"){P.fu=["rgba(40,40,50,.22)","rgba(255,255,255,.7)",.032]}
+  return P}
+ function pj(x,y,z){var X=x*CA-z*SA,Z=x*SA+z*CA;PX=HX+X*HS;PY=HY+(-y*PCS+Z*PSN)*HS;PD=Z*PCS+y*PSN}
+ function rot(x,y,a){var cs=Math.cos(a),sn=Math.sin(a);RX=x*cs-y*sn;RY=x*sn+y*cs}
+ function el(x,y,z,rx,ry,rz,tau,col,bias){var o=PR[PN++],c1=Math.cos(tau),s1=Math.sin(tau),s11=0,s22=0,s12=0,i,ax,ay,az,X,Z,vx,vy,th,m,q,u,v;
+  pj(x,y,z);o.t=0;o.x=PX;o.y=PY;o.d=PD+(bias||0);
+  for(i=0;i<3;i++){ax=i===0?c1*rx:i===1?-s1*ry:0;ay=i===0?s1*rx:i===1?c1*ry:0;az=i===2?rz:0;X=ax*CA-az*SA;Z=ax*SA+az*CA;vx=X;vy=-ay*PCS+Z*PSN;s11+=vx*vx;s22+=vy*vy;s12+=vx*vy}
+  th=.5*Math.atan2(2*s12,s11-s22);m=(s11+s22)/2;q=Math.sqrt((s11-s22)*(s11-s22)/4+s12*s12);
+  o.rx=Math.sqrt(Math.max(.02,m+q))*HS;o.ry=Math.sqrt(Math.max(.02,m-q))*HS;o.th=th;
+  u=LSX*Math.cos(th)+LSY*Math.sin(th);v=-LSX*Math.sin(th)+LSY*Math.cos(th);o.hx=u*.3;o.hy=v*.3;o.c=col}
+ function hr(x0,y0,z0,x1,y1,z1,x2,y2,z2,w,col,bias){var o=PR[PN++];pj(x0,y0,z0);o.t=1;o.x=PX;o.y=PY;o.d=PD+(bias||0);pj(x1,y1,z1);o.x1=PX;o.y1=PY;pj(x2,y2,z2);o.x2=PX;o.y2=PY;o.w=w*HS;o.c=col}
+ function fur(){var i,f;cx.lineCap="round";cx.lineWidth=FW;cx.strokeStyle=FU[0];cx.beginPath();for(i=0;i<FUR.length;i++){f=FUR[i];cx.moveTo(f.x,f.y);cx.lineTo(f.x-f.l*.45,f.y+f.l)}cx.stroke();cx.strokeStyle=FU[1];cx.beginPath();for(i=0;i<FUR.length;i++){f=FUR[i];cx.moveTo(f.x+.07,f.y-.03);cx.lineTo(f.x+.07-f.l*.45,f.y-.03+f.l)}cx.stroke()}
+ function drawPart(o,g,c){
+  if(o.t===0){c=o.c;cx.save();cx.translate(o.x,o.y);cx.rotate(o.th);cx.scale(o.rx,o.ry);
+   g=cx.createRadialGradient(o.hx,o.hy,.03,o.hx*.25,o.hy*.25,1.1);g.addColorStop(0,c[0]);g.addColorStop(.17,c[1]);g.addColorStop(.55,c[2]);if(c[4]){g.addColorStop(.86,c[3]);g.addColorStop(1,"rgba(0,0,0,0)")}else g.addColorStop(1,c[3]);
+   cx.fillStyle=g;cx.beginPath();cx.arc(0,0,1,0,7);cx.fill();if(c[5])fur();cx.restore()}
+  else{c=o.c;cx.lineCap="round";cx.strokeStyle=c[3];cx.lineWidth=o.w*1.15;cx.beginPath();cx.moveTo(o.x,o.y);cx.quadraticCurveTo(o.x1,o.y1,o.x2,o.y2);cx.stroke();
+   cx.strokeStyle=c[2];cx.lineWidth=o.w*.8;cx.stroke();cx.strokeStyle=c[1];cx.lineWidth=o.w*.3;cx.save();cx.translate(-o.w*.18,-o.w*.22);cx.stroke();cx.restore()}}
+ function sortParts(){var i,j,o;for(i=1;i<PN;i++){o=PR[i];for(j=i-1;j>=0&&PR[j].d>o.d;j--)PR[j+1]=PR[j];PR[j+1]=o}}
+ /* a flat decal painted on the coat: it is drawn above the body parts it lies on, whatever the turn of the horse */
+ function dec(x,y,z,rx,ry,rz,tau,col,dz){el(x,y,z,rx,ry,rz,tau,col,52.2+dz+x*SA*.4-((x*SA+z*CA)*PCS+y*PSN))}
+ /* coat patterns painted on the body (flat patches, so they look the same from both sides) */
+ function pattern(P,by,sd){var i,a,b,x,y,r;
+  if(P.pat==="pinto"){
+   dec(-10,74+by,0,19,12,12,.12,P.wh,0);dec(-1,83+by,0,15,7,10,-.1,P.wh,0);dec(-24,79+by,0,12,10,11,.2,P.wh,0);
+   dec(-33,70+by,0,9,12,11,0,P.wh,0);dec(12,72+by,0,8,9,10,.3,P.wh,0)}
+  else if(P.pat==="blanket"){
+   dec(-30,78+by,0,17,13,13,-.1,P.wh,0);dec(-16,86+by,0,14,6,10,0,P.wh,0);
+   for(i=0;i<16;i++){a=sd(i);b=sd(i+50);x=-44+a*34;y=68+b*20;dec(x,y+by,0,2.2+a*1.6,2.4+b*1.4,3,0,P.dk,.1)}}
+  else if(P.pat==="app"){
+   for(i=0;i<34;i++){a=sd(i+3);b=sd(i+90);x=-44+a*74;y=55+b*34;r=1.8+sd(i+200)*2.4;dec(x,y+by,0,r,r*1.05,3,0,P.dk,.1)}}
+  else if(P.pat==="dapple"){
+   for(i=0;i<22;i++){a=sd(i+7);b=sd(i+120);x=-42+a*72;y=56+b*30;r=3+sd(i+300)*2.6;dec(x,y+by,0,r*1.5,r,3,0,i%2?P.dl:P.dd,.1)}}
+  else if(P.pat==="dun"){
+   dec(-6,89+by,0,29,2.4,3,0,P.st,.1);dec(20,76+by,0,2.4,10,3,0,P.st,.1)}}
+  /* one horse picture. pose: 0 stand, 1 graze, 2 head up. yaw: turn of the body. lo = small leg offsets */
+ function drawHorse(P,yaw,hd,tp,t,lo){var ox,oy,px,py,P0=P,cc=P.cb,hcol=P.hc,cf=P.c2,hA,a1,a2,N0x,N0y,N1x,N1y,N2x,N2y,hx,hy,ux,uy,i,u,v,s,w,sg,l,ang,len,sw,d,
+   ef=Math.sin(t*3.1+tp)*.1,by=6,br=1,li=0,sd=function(n){var v2=Math.sin(n*12.9898+tp)*43758.5453;return v2-Math.floor(v2)};
+  CA=Math.cos(yaw);SA=Math.sin(yaw);PN=0;
+  if(P.fu){FU=[P.fu[0],P.fu[1]];FW=P.fu[2]}else{FU=["rgba(30,10,0,.2)","rgba(255,228,190,.14)"];FW=.016}
+  el(-4,67+by,0,31,23*br,15*br,0,cc);el(23,68+by,0,19,25*br,14*br,.05,cc,.05);el(-31,71+by,0,19,23,15.2,-.1,cc,.05);
+  el(-6,84+by,0,27,9,10.5,0,cc,.04);el(25,88+by,0,11,8,6.6,.12,cc,.06);
+  el(-1,52+by,0,27,10,13,0,cf,-.3);
+  [-1,1].forEach(function(sd2){el(22,63+by,sd2*7,10,16,5,.15,P.cm,.1);el(-33,61+by,sd2*8,12,17,5.5,-.2,P.cm,.1)});
+  dec(-3,48+by,0,30,6.5,12.5,0,P.sh,.6);dec(-20,53+by,0,12,8,12,0,P.sh,.6);dec(13,57+by,0,6,10,10,0,P.sh,.6);
+  dec(-6,86+by,0,26,5,9,0,P.hl,.7);dec(22,78+by,0,9,10,9,0,P.hl,.7);dec(-33,83+by,0,11,8,9,0,P.hl,.7);
+  pattern(P,by,sd);
+  a1=(58-80*hd)*Math.PI/180;a2=(46-80*hd)*Math.PI/180;hA=(-56-30*hd)*Math.PI/180;
+  N0x=30;N0y=80+by;N1x=N0x+30*Math.cos(a1);N1y=N0y+30*Math.sin(a1);N2x=N1x+27*Math.cos(a2);N2y=N1y+27*Math.sin(a2);
+  el((N0x+N1x)/2,(N0y+N1y)/2,0,21,17,10.4,a1,cc);el(N1x,N1y,0,12.5,13.5,8.6,0,cc);el((N1x+N2x)/2,(N1y+N2y)/2,0,17.5,11,7.6,a2,cc);
+  hx=Math.cos(hA);hy=Math.sin(hA);ux=-hy;uy=hx;
+  el(N2x+hx*1.5,N2y+hy*1.5,0,11,12,8.6,hA,hcol);
+  el(N2x+hx*8+ux*-8.5,N2y+hy*8+uy*-8.5,0,12.5,10.5,7.4,hA,hcol,-.2);
+  el(N2x+hx*18+ux*-1.5,N2y+hy*18+uy*-1.5,0,15,6.8,5.6,hA,hcol);
+  el(N2x+hx*29+ux*-2.8,N2y+hy*29+uy*-2.8,0,6.6,5.8,5.2,hA,P.b?P.nn:(P.mzc||hcol),.1);
+  el(N2x+hx*28.5+ux*-8.6,N2y+hy*28.5+uy*-8.6,0,4.8,3.6,4.1,hA,P.nn,.1);
+  if(P.b)el(N2x+hx*14.4+ux*5.6,N2y+hy*14.4+uy*5.6,0,13.6,1.8,2.8,hA,P.sk,.6);
+  [-1,1].forEach(function(s2){
+   el(N2x+hx*5.4+ux*3.6,N2y+hy*5.4+uy*3.6,s2*7.8,3,3.2,1.3,hA,P.ey,.8);el(N2x+hx*5.9+ux*4.3,N2y+hy*5.9+uy*4.3,s2*8.5,1,1,.6,hA,P.sk,1.2);
+   el(N2x+hx*33.4+ux*-2.4,N2y+hy*33.4+uy*-2.4,s2*3,2,1.5,1.2,hA,P.hf,.9);
+   el(N2x+ux*10-hx*2,N2y+uy*10-hy*2,s2*5.2,7.4,2.8,1.7,hA+Math.PI/2+s2*ef,hcol,.2);el(N2x+ux*10-hx*1.4,N2y+uy*10-hy*1.4,s2*5.6,4.8,1.6,1.1,hA+Math.PI/2+s2*ef,P.nn,.45)});
+  el(N2x+hx*22.5+ux*-1.8,N2y+hy*22.5+uy*-1.8,0,1.8,7.4,6.3,hA,["#9a6a3a","#7a4a24","#5e3416","#2a1608"],.3);
+  [[0,22,9.5],[0,22,-9.5],[1,-30,10],[1,-30,-10]].forEach(function(L){var hind=L[0],x0=L[1],z0=L[2],sn=lo[li++]||0,lf=0,
+   y0=72,kx,ky,fx2,fy2,tx2,ty2,hx2,hy2,sx,sy,sk=P.sock,bc,lc,bd;
+   pj(0,64,0);bd=PD;pj(x0,y0,z0);bc=PD<bd-1?cf:P.cm;lc=sk?P.sk:(bc===cf?P.lg2:P.lg);
+   if(!hind){
+    rot(0,-33,sn*.45);kx=x0+RX;ky=y0+RY;rot(0,-30,sn*.45-lf*.95);fx2=kx+RX;fy2=ky+RY;rot(2,-8,sn*.45-lf*.7);tx2=fx2+RX;ty2=fy2+RY;rot(2,-3.5,sn*.45-lf*.7);hx2=tx2+RX;hy2=ty2+RY;
+    ang=Math.atan2(ky-y0,kx-x0);el(x0+(kx-x0)*.3,y0+(ky-y0)*.3,z0,13,10,7.6,ang,bc);el(x0+(kx-x0)*.7,y0+(ky-y0)*.7,z0,11,6.4,6,ang,bc);el(kx,ky,z0,5.8,5.8,5,0,bc);
+    ang=Math.atan2(fy2-ky,fx2-kx);el((kx+fx2)/2,(ky+fy2)/2,z0,16,4.1,3.8,ang,lc);el(fx2,fy2,z0,4.6,4.6,4.1,0,lc);
+    ang=Math.atan2(ty2-fy2,tx2-fx2);el((fx2+tx2)/2,(fy2+ty2)/2,z0,6.4,4.2,4,ang,lc);
+    el(hx2,hy2+1,z0,7.2,4.4,6.2,Math.atan2(hy2-ty2,hx2-tx2)*.5,P.hf,.15)}
+   else{
+    rot(5,-9,sn*.38);sx=x0+RX;sy=y0+RY;rot(-12,-26,sn*.38);kx=sx+RX;ky=sy+RY;rot(5,-27,sn*.38+lf*.95);fx2=kx+RX;fy2=ky+RY;rot(2,-8,sn*.38+lf*.55);tx2=fx2+RX;ty2=fy2+RY;rot(2,-3.5,sn*.38+lf*.55);hx2=tx2+RX;hy2=ty2+RY;
+    ang=Math.atan2(ky-sy,kx-sx);el(sx+(kx-sx)*.3,sy+(ky-sy)*.3,z0,13,11,8,ang,bc);el(sx+(kx-sx)*.7,sy+(ky-sy)*.7,z0,11,6.8,6.2,ang,bc);el(kx,ky,z0,6,6.4,5.1,0,bc);
+    ang=Math.atan2(fy2-ky,fx2-kx);el((kx+fx2)/2,(ky+fy2)/2,z0,16,4.2,3.9,ang,lc);el(fx2,fy2,z0,4.7,4.7,4.2,0,lc);
+    ang=Math.atan2(ty2-fy2,tx2-fx2);el((fx2+tx2)/2,(fy2+ty2)/2,z0,6.4,4.2,4,ang,lc);
+    el(hx2,hy2+1,z0,7.2,4.4,6.2,Math.atan2(hy2-ty2,hx2-tx2)*.5,P.hf,.15)}});
+  for(i=0;i<64;i++){u=i/63;sw=Math.sin(t*1.9+i*.6+tp)*(1.8+u*1.8)-hd*2;
+   if(u<.5){ox=N0x+(N1x-N0x)*u*2;oy=N0y+(N1y-N0y)*u*2;ang=a1}else{ox=N1x+(N2x-N1x)*(u-.5)*2;oy=N1y+(N2y-N1y)*(u-.5)*2;ang=a2}
+   w=14.5*(1-u)+10*u;px=ox-Math.sin(ang)*w*.92;py=oy+Math.cos(ang)*w*.92;sg=i%2?1:-1;len=17+(1-u)*13+((i*5)%7)*1.8;
+   hr(px,py,sg*.6,px-4+sw*.5,py+3,sg*3.6,px-9+sw,py-len*.8,sg*(5.4+u*2),2.5-u*.6,P.mh,sg*.4)}
+  for(i=0;i<6;i++){hr(N2x+hx*5+ux*8,N2y+hy*5+uy*8,(i-2.5)*1.5,N2x+hx*8+ux*10,N2y+hy*8+uy*10,(i-2.5)*2.6,N2x+hx*12+ux*3+Math.sin(t*2.3+i)*.8,N2y+hy*12+uy*3,(i-2.5)*2.4,2.2,P.mh,.5)}
+  w=Math.sin(t*2.1+tp)*5;
+  for(i=0;i<30;i++){sg=(i-14.5)*.42;l=((i*37)%7-3)*1.6;hr(-48,92+by,sg*.4,-64+w*.3+l*.6-(i%4)*1.5,76,sg*1.4+w*.4,-63+w*.9+l*1.4-(i%5)*2.4,26+Math.abs(sg)*1.6+(i%3)*5+(i%7),sg*2.2+w*.8,3.2,P.mh,-2.5)}
+  sortParts();
+  cx.save();cx.translate(HX+2,HY+1);cx.rotate(Math.atan2(SA*PSN,CA));d=HS*66*Math.hypot(CA,SA*PSN);sg=HS*24*Math.hypot(SA,CA*PSN)+HS*5;cx.scale(1,sg/Math.max(1,d));
+  s=cx.createRadialGradient(0,0,2,0,0,d);s.addColorStop(0,"rgba(0,0,0,.5)");s.addColorStop(1,"rgba(0,0,0,0)");cx.fillStyle=s;cx.beginPath();cx.arc(0,0,d,0,7);cx.fill();cx.restore();
+  for(i=0;i<PN;i++)drawPart(PR[i])}
+ var PCACHE=[],YAWS=[0,.62,-.62],POSES=[[0,0],[1,0],[-.3,0]],LOS=[[.1,-.12,.08,-.1],[.18,-.05,-.06,.12],[-.1,.14,.1,-.08],[0,0,0,0]];
+ /* the cached picture of one horse (colour, pose, angle). returns null while the per-frame budget is used up */
+ function sprite(pi2,pose,yi,sc,lv){var key=pi2+":"+pose+":"+yi+":"+lv,e=CACHE[key],c,n=performance.now(),P;
+  if(e)return e;
+  if(n-stamp>8){stamp=n;built=0}
+  if(built>=3)return null;
+  built++;
+  P=PCACHE[pi2]||(PCACHE[pi2]=mkP(WH_PAL[pi2]));
+  c=document.createElement("canvas");c.width=Math.ceil(SW*sc);c.height=Math.ceil(SH*sc);
+  cx=c.getContext("2d");HX=OX*sc;HY=OY*sc;HS=sc;
+  drawHorse(P,YAWS[yi],POSES[pose][0],pi2*1.7+yi,3+pi2*.9+yi,LOS[lv%LOS.length]);
+  e=CACHE[key]={c:c,w:c.width,h:c.height,ox:HX,oy:HY};
+  return e}
+ return{sprite:sprite,SW:SW,SH:SH,OX:OX,OY:OY,mkP:mkP,YAWS:YAWS}
+})();
+
+// draw one wild horse: the cached picture (mirrored when it faces left) on a plain dark green ground patch, with a very slow breathing
+function whDraw(c,p){
+ var k=WH_SCALE*c.z,s=WH.sprite(c.hp,c.hpose,c.hyaw,WH_SCALE*JSK,c.hlv),g,br;
+ if(!s)return;                                  // its picture is still being made (a few per frame), it appears a moment later
+ X.save();X.translate(p[0],p[1]-10*k);X.scale(1,.55);
+ g=X.createRadialGradient(0,0,0,0,0,130*k);
+ g.addColorStop(0,"rgba(22,63,28,1)");g.addColorStop(.65,"rgba(22,63,28,.95)");g.addColorStop(1,"rgba(22,63,28,0)");
+ X.fillStyle=g;X.beginPath();X.arc(0,0,130*k,0,7);X.fill();X.restore();
+ br=1+Math.sin(performance.now()/1000*1.6+c.tp)*.004;
+ X.save();X.translate(p[0],p[1]);X.scale(c.dir*c.z,br*c.z);
+ X.drawImage(s.c,-s.ox/JSK,-s.oy/JSK,s.w/JSK,s.h/JSK);X.restore()}
