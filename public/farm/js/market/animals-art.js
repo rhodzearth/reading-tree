@@ -107,7 +107,7 @@ function drawQuad(it,p,t,fl,dpr){var ph=aph(it.id),k=it.k,c=ANI[k][1],B=asprite(
  u=((t/(9000+ph*5000))+ph)%1,gz=u<.34?Math.sin(u/.34*Math.PI):0,
  ha=.05*sw+(gz*gz*(3-2*gz))*(c.nh>8?.3:.45),
  ta=.3*Math.sin(t/(420+ph*200)+ph*7)*(.55+.45*Math.sin(t/3100+ph*3));
- X.save();X.translate(p[0],p[1]);if(fl)X.scale(-1,1);X.rotate(.006*sw);X.scale(1-.005*br,1+.012*br);
+ X.save();X.translate(p[0],p[1]);if(fl)X.scale(-1,1);if(k!=="a_horse"){X.rotate(.006*sw);X.scale(1-.005*br,1+.012*br)}
  X.drawImage(B,-60,-76,120,90);
  X.save();X.translate(V.t[0],V.t[1]);X.rotate(ta);X.drawImage(Tl,-60-V.t[0],-76-V.t[1],120,90);X.restore();
  X.save();X.translate(V.h[0],V.h[1]);X.rotate(ha);X.drawImage(Hd,-60-V.h[0],-76-V.h[1],120,90);X.restore();
