@@ -454,9 +454,38 @@ function close(){alive=false;cancelAnimationFrame(raf);dlg.style.display="none";
  dlg.onclick=function(ev){var b=ev.target.closest&&ev.target.closest("button"),id;if(ev.target===dlg){close();return}if(!b)return;
    if(rm&&(b.id==="shHarv"||b.id==="shPlus"||b.id==="shMinus")){if(b.id==="shHarv")kidHarvest();else kidMove(b.id==="shPlus");return}
   if(b.id==="shPlus"){var L=shedCows(sd),bc=barnCows(),o;if(L.length>=5){toast("The horse shed is full (5 horses).");return}if(!bc.length){toast("No horses in your barn. Buy a horse in the Market.");return}
-   o=dcById(bc[0].id);sd.cw=(sd.cw||[]).concat([o.id]);send("farmCowIn",[TOKEN,o.id,sd.id]);paint();sync();rows();toast("\uD83D\uDC0E Horse moved into the shed ("+shedCows(sd).length+"/5)");return}
+   horsePickDlg(sd,"in");return}
    if(b.id==="shX"){close();return}
    if(b.id==="shHarv"){var n=0;shedCows(sd).forEach(function(c){if(ripe(c)){n++;collect(c.id)}});if(!n)toast("No horse hair ready yet.");return}
-   if(b.id==="shMinus"){var L2=shedCows(sd);if(!L2.length){toast("No horses in the shed.");return}id=L2[L2.length-1].id;sd.cw=(sd.cw||[]).filter(function(q){return q!==id});send("farmCowOut",[TOKEN,id]);paint();sync();rows();toast("Horse moved to your barn")}};
+   if(b.id==="shMinus"){var L2=shedCows(sd);if(!L2.length){toast("No horses in the shed.");return}horsePickDlg(sd,"out")}};
  raf=requestAnimationFrame(frame)}
+ // the + and - choosers of the horse shed: pick which horse goes into the shed (mode "in") or back to the barn (mode "out")
+function horsePickDlg(sd,mode){
+ var dlg=$("dlg"),body=$("dlgBody"),items=[],an,ks,box;
+ if(mode==="in"){
+  an=invAnimals();ks=an.ks.filter(function(k){return k==="a_horse"||k.indexOf("w|a_horse|")===0});
+  ks.forEach(function(k){items.push({id:an.G[k][0].id,name:an.N[k],n:an.G[k].length,img:invAniURL("a_horse",an.P[k])})});
+ }else{
+  shedCows(sd).forEach(function(o){items.push({id:o.id,name:o.w?"Wild Horse":"Horse",n:1,img:invAniURL("a_horse",o.w&&o.hp!=null?{hp:o.hp}:null)})});
+ }
+ body.innerHTML="<div style='font-size:38px;line-height:1'>"+(mode==="in"?"\uD83D\uDC0E":"\uD83C\uDFE1")+"</div><div class='dtitle'>"+(mode==="in"?"Move a horse into the shed":"Take a horse out of the shed")+"</div><div class='dsub'>"+(mode==="in"?"Shed: "+shedCows(sd).length+"/5 horses. Choose one from your barn.":"Choose the horse that goes back to your barn.")+"</div><div class='ivg' id='cpList' style='margin:8px 0'></div><div class='dbtns'><button class='btn alt' id='cpNo'>Close</button></div>";
+ box=$("cpList");
+ if(!items.length)box.innerHTML="<div class='small' style='color:#fff;grid-column:1/-1'>"+(mode==="in"?"No horses in your barn.":"No horses in the shed.")+"</div>";
+ items.forEach(function(it){var d=document.createElement("div");d.className="ivc";
+  d.innerHTML="<img style='width:76px;height:76px' src='"+it.img+"'><b>"+esc(it.name)+"</b>"+(it.n>1?"\u00D7"+it.n:"")+"<br><button class='btn pl'>"+(mode==="in"?"Move in":"Move out")+"</button>";
+  d.querySelector("button").onclick=function(){horsePick(sd,mode,it.id)};box.appendChild(d)});
+ $("cpNo").onclick=function(){horseDlg(sd.id)};
+ dlg.style.display="flex";dlg.onclick=function(ev){if(ev.target===dlg)dlg.style.display="none"};
+}
+// do the move, then show the horse shed again
+function horsePick(sd,mode,id){
+ if(mode==="in"){
+  if(shedCows(sd).length>=5){toast("The horse shed is full (5 horses).");return}
+  var o=dcById(id);if(!o)return;
+  sd.cw=(sd.cw||[]).concat([o.id]);send("farmCowIn",[TOKEN,o.id,sd.id]);paint();toast("\uD83D\uDC0E Horse moved into the shed ("+shedCows(sd).length+"/5)");
+ }else{
+  sd.cw=(sd.cw||[]).filter(function(q){return q!==id});send("farmCowOut",[TOKEN,id]);paint();toast("Horse moved to your barn");
+ }
+ horseDlg(sd.id);
+}
 /* END of farm/js/sheds/horse-shed.js */
