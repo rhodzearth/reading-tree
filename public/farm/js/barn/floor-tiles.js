@@ -103,10 +103,10 @@ function renderBarn(){var box=$("barnList"),l=stored(),G2={},ks=[],tl=Object.key
  $("barnUndo").style.display=UNDO.length?"":"none";$("edUndo").style.display=UNDO.length?"":"none";
  $("barnSellAll").style.display=(l.some(sellable)||tl.length)?"":"none";if(!l.length&&!tl.length){box.textContent="Barn is empty.";return}
  l.forEach(function(s){var k=gkey(s);if(!G2[k]){G2[k]=[];ks.push(k)}G2[k].push(s)});
- ks.forEach(function(k){if(invIsAni(k))return;var g=G2[k],ic=k==="p"?"\uD83D\uDFEB":(KN[k]||["?",k])[0],nm=k==="p"?"Plot":(KN[k]||["?",k])[1],b=document.createElement("button");
+ ks.forEach(function(k){if(invIsAni(k)||barnCat(k)!==INVTAB)return;var g=G2[k],ic=k==="p"?"\uD83D\uDFEB":(KN[k]||["?",k])[0],nm=k==="p"?"Plot":(KN[k]||["?",k])[1],b=document.createElement("button");
   b.className="btn alt";b.textContent=ic+" "+nm+" \u00D7"+g.length;
   b.onclick=function(){PLACING=g[0];SEL=null;$("barnP").style.display="none";editUI();drawAll()};box.appendChild(b);addSellBtn(k,g,box)});
- tl.forEach(function(id){var f=floorDef(id)||{id:id,name:id},b=document.createElement("button");b.className="btn alt";b.textContent="\uD83E\uDDF1 "+f.name+" tile \u00D7"+S.ft[id];
+ (INVTAB==="fl"?tl:[]).forEach(function(id){var f=floorDef(id)||{id:id,name:id},b=document.createElement("button");b.className="btn alt";b.textContent="\uD83E\uDDF1 "+f.name+" tile \u00D7"+S.ft[id];
   b.onclick=function(){$("barnP").style.display="none";startPaint(f)};box.appendChild(b);
   var sb=document.createElement("button");sb.className="btn alt bsell";sb.textContent="\uD83D\uDCB0 Sell";sb.onclick=function(){sellFloorDlg(f)};box.appendChild(sb)})}
 function sellFloorDlg(f){var dlg=$("dlg"),inp,tot,have=haveTiles(f.id),rate=S.sellRate||.5;
