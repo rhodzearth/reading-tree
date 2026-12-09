@@ -76,7 +76,7 @@ function warmMkt(){if(warmMkt.on||!S||!S.items)return;warmMkt.on=1;var dpr=Math.
  (function st(){if(document.hidden){setTimeout(st,500);return}var t0=Date.now();while(k<L.length&&Date.now()-t0<8)mThumb(L[k++],dpr);if(k<L.length)setTimeout(st,50);else warmMkt.on=0})()}
 function renderMkt(){var box=$("mList"),dpr=Math.min(1.5,window.devicePixelRatio||1),rid=++MKR,q=[],frag=document.createDocumentFragment();
  box.innerHTML="";MKL=S.level;$("mCoins").textContent="\uD83E\uDE99 "+S.coins;
- $("mtG").className="btn"+(MK==="flag"?"":" alt");$("mtG").className="btn"+(MK==="flag"?"":" alt");$("mtT").className="btn"+(MK==="tree"?"":" alt");$("mtA").className="btn"+(MK==="animal"?"":" alt");$("mtH").className="btn"+(MK==="house"?"":" alt");$("mtD").className="btn"+(MK==="decor"?"":" alt");$("mtN").className="btn"+(MK==="fence"?"":" alt");$("mtF").className="btn"+(MK==="floor"?"":" alt");
+ $("mtG").className="btn"+(MK==="flag"?"":" alt");$("mtT").className="btn"+(MK==="tree"?"":" alt");$("mtA").className="btn"+(MK==="animal"?"":" alt");$("mtH").className="btn"+(MK==="house"?"":" alt");$("mtD").className="btn"+(MK==="decor"?"":" alt");$("mtN").className="btn"+(MK==="fence"?"":" alt");$("mtF").className="btn"+(MK==="floor"?"":" alt");$("mtSc").className="btn"+(MK==="scenery"?"":" alt");
  if(MK==="floor"){renderFloors();return}
  if(MK==="scenery"){renderScenery();return}
 (S.items||[]).filter(function(i){
