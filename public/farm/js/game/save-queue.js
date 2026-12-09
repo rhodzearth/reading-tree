@@ -5,7 +5,7 @@ function qSave(){try{if(Q.length)localStorage.setItem(QK,JSON.stringify(Q));else
 function sv(){$("saveBtn").innerHTML=(Q.length||busy)?"&#9203;":"&#128190;"}
 function sendMany(L){CH++;L.forEach(function(x){Q.push(x)});qSave();sv();clearTimeout(QT);QT=setTimeout(pump,IDLE)}
 function kick(){clearTimeout(QT);pump()}
-function send(fn,args){CH++;Q.push(fn,args]);qSave();sv();clearTimeout(QT);QT=setTimeout(pump,IDLE)}
+function send(fn,args){CH++;Q.push([fn,args]);qSave();sv();clearTimeout(QT);QT=setTimeout(pump,IDLE)}
 function pump(){if(busy||!Q.length)return;var n=0,ops=[],j;
  while(n<Q.length&&n<BATCH&&BAT[Q[n][0]]){ops.push([BAT[Q[n][0]]].concat(Q[n][1].slice(1)));n++}
  busy=true;if(n)j=["farmSync",[TOKEN,ops]];else{n=1;j=Q[0]}
