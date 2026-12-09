@@ -1,15 +1,15 @@
 // ===== SAVING: everything you do is kept in a queue, saved to your phone at once, then sent to the server in ONE batch =====
-var Q=[],busy=false,QT=0,IDLE=1500,RT=0,QK="farmQ_"+TOKEN.slice(-12),BATCH=1000;
+var Q=[],busy=false,QT=0,IDLE=350,CH=0,RT=0,QK="farmQ_"+TOKEN.slice(-12),BATCH=1000;
 var BAT={farmPlant:"pl",farmHarvest:"hv",farmBuyPlot:"bp",farmDecor:"d",farmPlotMove:"p",farmTreeHarvest:"th",farmRotate:"rt",farmSell:"sl",farmBuyAt:"bu",farmFloor:"fl",farmFenceSwap:"fs",farmCowIn:"ci",farmCowOut:"co",farmCalfMilk:"cm",farmCalfOut:"cg"};
 function qSave(){try{if(Q.length)localStorage.setItem(QK,JSON.stringify(Q));else localStorage.removeItem(QK)}catch(e){}}
 function sv(){$("saveBtn").innerHTML=(Q.length||busy)?"&#9203;":"&#128190;"}
-function sendMany(L){L.forEach(function(x){Q.push(x)});qSave();sv();clearTimeout(QT);QT=setTimeout(pump,IDLE)}
+function sendMany(L){CH++;L.forEach(function(x){Q.push(x)});qSave();sv();clearTimeout(QT);QT=setTimeout(pump,IDLE)}
 function kick(){clearTimeout(QT);pump()}
-function send(fn,args){Q.push([fn,args]);qSave();sv();clearTimeout(QT);QT=setTimeout(pump,IDLE)}
+function send(fn,args){CH++;Q.push(fn,args]);qSave();sv();clearTimeout(QT);QT=setTimeout(pump,IDLE)}
 function pump(){if(busy||!Q.length)return;var n=0,ops=[],j;
  while(n<Q.length&&n<BATCH&&BAT[Q[n][0]]){ops.push([BAT[Q[n][0]]].concat(Q[n][1].slice(1)));n++}
  busy=true;if(n)j=["farmSync",[TOKEN,ops]];else{n=1;j=Q[0]}
- call(j[0],j[1],function(s){busy=false;RT=0;Q.splice(0,n);qSave();sv();
+ call(j[0],j[1],function(s){busy=false;RT=0;CH++;Q.splice(0,n);qSave();sv();
   if(s.out&&s.out.skipped){toast("\u26A0 "+(s.out.err||"Some changes were skipped"));flush(load)}
   if(!Q.length&&!DRAG){if(V&&s.out&&s.out.id===V.id&&s.out.plots)V=s.out;S=s;paint();cacheS()}pump()},
  function(m){busy=false;sv();
