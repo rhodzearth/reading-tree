@@ -43,7 +43,8 @@ function vminiGo(e){var cv=$("vmini"),r=cv.getBoundingClientRect(),M=vmmap(),hh=
  cv.addEventListener("pointerdown",function(e){on=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}vminiGo(e);e.preventDefault()});
  cv.addEventListener("pointermove",function(e){if(on)vminiGo(e)});
  function off(){on=false}cv.addEventListener("pointerup",off);cv.addEventListener("pointercancel",off)})();
-$("vCanvas").onclick=function(e){if(this._drag){this._drag=false;return}var i=hit(this,e);if(i>=0)visitTap(i)};
+function shedRO_(){var b=$("shMinus")||$("ckMinus"),cv=$("shCv");if(b)b.parentNode.style.display="none";if(cv)cv.style.pointerEvents="none"}
+$("vCanvas").onclick=function(e){if(this._drag){this._drag=false;return}var t=pickDeco(this,ptr(this,e));if(t&&t.k==="cowshed"){shedDlg(t.id);shedRO_();return}if(t&&t.k==="chickenshed"){chickDlg(t.id);shedRO_();return}if(t&&t.k==="sheepshed"){sheepDlg(t.id);shedRO_();return}if(t&&t.k==="pigshed"){pigDlg(t.id);shedRO_();return}if(t&&t.k==="horseshed"){horseDlg(t.id);shedRO_();return}var i=hit(this,e);if(i>=0)visitTap(i)};
 $("vCanvas").onmousemove=function(e){var i=hit(this,e);if(i!==HV.v){HV.v=i;drawAll()}};
 $("vCanvas").onmouseleave=function(){HV.v=-1;drawAll()};
 function zoomNote(cv){var v=cv._view,mn=cv._kmin,mx=3.2,e=$("zoomNote"),k,p;
