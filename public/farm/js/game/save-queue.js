@@ -1,5 +1,5 @@
 // ===== SAVING: everything you do is kept in a queue, saved to your phone at once, then sent to the server in ONE batch =====
-var Q=[],busy=false,QT=0,IDLE=1500,RT=0,QK="farmQ_"+TOKEN.slice(-12);
+var Q=[],busy=false,QT=0,IDLE=1500,RT=0,QK="farmQ_"+TOKEN.slice(-12),BATCH=1000;
 var BAT={farmPlant:"pl",farmHarvest:"hv",farmBuyPlot:"bp",farmDecor:"d",farmPlotMove:"p",farmTreeHarvest:"th",farmRotate:"rt",farmSell:"sl",farmBuyAt:"bu",farmFloor:"fl",farmFenceSwap:"fs",farmCowIn:"ci",farmCowOut:"co",farmCalfMilk:"cm",farmCalfOut:"cg"};
 function qSave(){try{if(Q.length)localStorage.setItem(QK,JSON.stringify(Q));else localStorage.removeItem(QK)}catch(e){}}
 function sv(){$("saveBtn").innerHTML=(Q.length||busy)?"&#9203;":"&#128190;"}
@@ -7,7 +7,7 @@ function sendMany(L){L.forEach(function(x){Q.push(x)});qSave();sv();clearTimeout
 function kick(){clearTimeout(QT);pump()}
 function send(fn,args){Q.push([fn,args]);qSave();sv();clearTimeout(QT);QT=setTimeout(pump,IDLE)}
 function pump(){if(busy||!Q.length)return;var n=0,ops=[],j;
- while(n<Q.length&&n<300&&BAT[Q[n][0]]){ops.push([BAT[Q[n][0]]].concat(Q[n][1].slice(1)));n++}
+ while(n<Q.length&&n<BATCH&&BAT[Q[n][0]]){ops.push([BAT[Q[n][0]]].concat(Q[n][1].slice(1)));n++}
  busy=true;if(n)j=["farmSync",[TOKEN,ops]];else{n=1;j=Q[0]}
  call(j[0],j[1],function(s){busy=false;RT=0;Q.splice(0,n);qSave();sv();
   if(s.out&&s.out.skipped){toast("\u26A0 "+(s.out.err||"Some changes were skipped"));flush(load)}
@@ -45,7 +45,7 @@ function pbEl(){if(PB.el)return PB.el;var d=document.createElement("div");d.id="
 function pbHide(){clearInterval(PB.tm);PB.tm=0;if(PB.el)PB.el.style.display="none"}
 function pbDraw(){var f=$("pbF"),p=$("pbP"),t=$("pbT"),s=$("pbS"),ic=$("pbIc"),done,share,tg,fin=!Q.length&&!busy;
  done=PB.total?Math.max(0,PB.total-Q.length)/PB.total:1;
- share=(busy&&PB.total)?Math.min(300,Q.length)/PB.total*.85:0;
+ share=(busy&&PB.total)?Math.min(BATCH,Q.length)/PB.total*.85:0;
  tg=fin?1:Math.min(.99,done+share);
  PB.v+=(tg-PB.v)*(fin?.5:.08);if(fin&&PB.v>.995)PB.v=1;
  f.style.width=Math.round(PB.v*100)+"%";p.textContent=Math.round(PB.v*100)+"%";
