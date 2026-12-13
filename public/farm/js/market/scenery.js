@@ -10,9 +10,8 @@ var SCPREV=null; // the scenery being previewed (not bought yet); null = no prev
 
 function sceneryOwned(id){return (S.sco||["ocean"]).indexOf(id)>=0}
 
-// unlocked when the main land is max expanded (S.exp is null at max)
-// TODO extension lands: also require every extension land to be max
-function sceneryUnlocked(){return S.exp===null}
+// unlocked when the main land AND all 3 extension lands are bought and max (the server decides: S.landBuy.all)
+function sceneryUnlocked(){return S.exp===null&&landsAllMax()}
 
 // the bar with Cancel / Buy shown during a preview
 function sceneryBar(){var b=$("scPrev");

@@ -27,10 +27,11 @@ function renderFloors(){var box=$("mList"),dpr=Math.min(1.5,window.devicePixelRa
   b.className="btn";b.textContent=lock?"\uD83D\uDD12 Level "+f.lvl:"Paint";b.onclick=function(){if(lock){toast(f.name+" unlocks at level "+f.lvl);return}startPaint(f)};
   d.appendChild(v);d.appendChild(t);d.appendChild(sm);d.appendChild(b);frag.appendChild(d)});
  box.appendChild(frag)}
-function perimBanner(){var d=document.createElement("div"),b=document.createElement("button"),ok=(S.sz||8)>=60;d.className="mc";d.style.gridColumn="1/-1";
- d.innerHTML="<b>\uD83C\uDFDE\uFE0F Perimeter fence</b><div class='small'>The fence around all your land. Change its design (concrete, brick, iron and more) once your main land is 60 x 60."+(ok?"":" Yours is "+(S.sz||8)+" x "+(S.sz||8)+".")+"</div>";
- b.className="btn"+(ok?"":" alt");b.textContent=ok?"Choose perimeter design":"\uD83D\uDD12 Needs 60 x 60 land";
-b.onclick=function(){if(!ok){toast("Expand your main land to 60 x 60 first.");return}perimDlg()};d.appendChild(b);
+function landsAllMax(){return !!(S.landBuy&&S.landBuy.all)}
+function perimBanner(){var d=document.createElement("div"),b=document.createElement("button"),ok=landsAllMax();d.className="mc";d.style.gridColumn="1/-1";
+ d.innerHTML="<b>\uD83C\uDFDE\uFE0F Perimeter fence</b><div class='small'>The fence around all your land. Change its design (concrete, brick, iron and more) once you own all 4 lands and each one is 60 x 60.</div>";
+ b.className="btn"+(ok?"":" alt");b.textContent=ok?"Choose perimeter design":"\uD83D\uDD12 Needs all lands at 60 x 60";
+b.onclick=function(){if(!ok){toast("Buy all 3 extra lands and expand every land to 60 x 60 first.");return}perimDlg()};d.appendChild(b);
 var t=document.createElement("button");t.style.marginTop="6px";paintPerimBtn(t);
 t.onclick=function(){togglePerim(t)};d.appendChild(t);return d}
 function paintPerimBtn(t){t.className="btn"+(S.ph?"":" alt");t.textContent=S.ph?"\uD83D\uDC41\uFE0F Perimeter fence: HIDDEN (tap to show)":"\uD83D\uDEA7 Perimeter fence: SHOWN (tap to hide)"}
@@ -136,10 +137,10 @@ function landDlg(){var dlg=$("dlg"),B=S.landBuy||{price:0,cells:[]},L=S.ls||[],E
   else if(x.st===1){txt="\uD83E\uDE99 "+B.price;cls="btn";att=" data-b='"+x.i+","+x.j+"'"}
   else{txt="\uD83D\uDD12";att=" data-l='1'"}
   grid+="<button class='"+cls+"'"+att+" style='padding:12px 2px;font-size:12px;border-radius:12px'>"+txt+"</button>"});
- grid="<div style='display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0'>"+grid+"</div>";
+ grid="<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:10px 0'>"+grid+"</div>";
  L.forEach(function(x,i){var e=E[i],ok=e&&S.level>=e.lvl&&S.coins>=e.cost;
   rows+="<div class='dst'><span style='flex:1'><b>"+nm(x,i)+"</b><br><span class='small'>"+x.z+" x "+x.z+"</span></span>"+(e?"<button class='btn"+(ok?"":" alt")+"' data-e='"+i+"'>"+x.z+"\u2192"+e.sz+" \uD83E\uDE99 "+e.cost+" (Lv "+e.lvl+")</button>":"<span class='small'>full size</span>")+"<button class='btn alt' data-g='"+i+"'>\uD83D\uDCCD</button></div>"});
- $("dlgBody").innerHTML="<div style='font-size:38px;line-height:1'>\uD83C\uDFDE\uFE0F</div><div class='dtitle'>Your lands</div><div class='dsub'>"+((S.sz||8)<60?"Expand your main farm to 60 x 60 first.":"Buy any square next to a full-size land (diagonal counts). Fill all 9 squares to make one big square. Each new land starts small with a barn and 4 plots.")+"</div>"+grid+"<div style='margin:6px 0 4px;max-height:34vh;overflow-y:auto'>"+rows+"</div><div class='dbtns'><button class='btn alt' id='dNo'>Close</button></div>";
+ $("dlgBody").innerHTML="<div style='font-size:38px;line-height:1'>\uD83C\uDFDE\uFE0F</div><div class='dtitle'>Your lands</div><div class='dsub'>"+((S.sz||8)<60?"Expand your main farm to 60 x 60 first.":"Buy any square next to a full-size land (diagonal counts). Fill all 4 squares to make one big square. Each new land starts small with a barn and 4 plots.")+"</div>"+grid+"<div style='margin:6px 0 4px;max-height:34vh;overflow-y:auto'>"+rows+"</div><div class='dbtns'><button class='btn alt' id='dNo'>Close</button></div>";
  dlg.style.display="flex";$("dNo").onclick=shut;
  dlg.onclick=function(ev){var b=ev.target.closest&&ev.target.closest("button"),i;if(ev.target===dlg){shut();return}if(!b)return;
   if(b.dataset.l){toast((S.sz||8)<60?"Expand your main farm to 60 x 60 first.":"Expand a land next to this square to 60 x 60 first (diagonal counts).");return}
