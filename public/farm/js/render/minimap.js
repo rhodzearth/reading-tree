@@ -58,7 +58,7 @@ function addPan(cv){var P={},st=null,pz=null,PR=0;
  function cnt(){return Object.keys(P).length}
  function bx(){return cv.parentNode.getBoundingClientRect()}
  function zoomAt(f,sx,sy,fx,fy){var v=cv._view||{L:0,T:0,k:1},kk=v.k,l=v.L,tp=v.T;
-  cv._anc={sx:sx,sy:sy,cx:(fx-l)/kk,cy:(fy-tp)/kk};cv._z=(cv._z||1)*f;cv._kabs=Math.max(.05,Math.min(3.2,kk*f));fitMove(cv);zoomNote(cv)}
+  cv._anc={sx:sx,sy:sy,cx:(fx-l)/kk,cy:(fy-tp)/kk};cv._z=(cv._z||1)*f;cv._kabs=Math.max(cv._kmin||.05,Math.min(3.2,kk*f));fitMove(cv);zoomNote(cv)}
  cv.addEventListener("pointerdown",function(e){if(e.pointerType==="mouse")P={};P[e.pointerId]=[e.clientX,e.clientY];
   if(cnt()===1){var p=cv._pan||(cv._pan=[0,0]);st={x:e.clientX,y:e.clientY,px:p[0],py:p[1],m:false,id:e.pointerId};pz=null;cv._drag=false}
   else if(cnt()===2){var ids=Object.keys(P),a=P[ids[0]],b=P[ids[1]];pz={ids:ids,d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};st=null;cv._drag=true;

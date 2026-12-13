@@ -351,11 +351,11 @@ function fit(cv,np,top,bot,box,rel){setRot(cv);var n=szOf(cv),ls=LSof(cv),B=wbox
   if(kz>cap){kz=cap;mx=n<=(box.l1?8:10)?ox:(x0+x1)/2}else mx=(x0+x1)/2;
   if(kz>k){k=kz;my=(y0+y1)/2}else mx=d.mx;
   if(box.l1&&box.vb){k=Math.min(3.2,aw/L1SPAN);mx=ox;my=oy+(box.vb[0]+box.vb[1])*28-(ah/2-L1MARG)/k}} // first view: a bit closer, land sitting low so its bottom fence corner is near the bottom
- var kmn=(cv.id==="lCanvas"||!PERF)?k0*.6:3.2*Math.pow(k0*.6/3.2,ZOUT);if(!cv._kabs&&!cv._dz&&cv.id==="field"){cv._dz=1;cv._kabs=3.2*Math.pow(k0*.6/3.2,(DEFP-1)/99)}kd=k;if(cv._kabs)k=Math.max(kmn,Math.min(3.2,cv._kabs));else k=Math.max(kmn,Math.min(3.2,kd*z));cv._z=k/kd;cv._kmin=k0*.6;if(ah>150)cv._kabs=k;
+ var kmn=k0*.6;if(!cv._kabs&&!cv._dz&&cv.id==="field"){cv._dz=1;cv._kabs=3.2*Math.pow(k0*.6/3.2,(DEFP-1)/99)}kd=k;if(cv._kabs)k=Math.max(kmn,Math.min(3.2,cv._kabs));else k=Math.max(kmn,Math.min(3.2,kd*z));cv._z=k/kd;cv._kmin=k0*.6;if(ah>150)cv._kabs=k;
  var vt=rel?0:top,L0=aw/2-mx*k,T0=vt+ah/2-my*k,pn=cv._pan||[0,0],pad=24,
   nx=aw-pad-L0-(ox+(B.c1-B.r0)*56+2200)*k,xx=pad-L0-(ox+(B.c0-B.r1)*56-2200)*k,ny=vt+ah-pad-T0-(oy+(B.c1+B.r1)*28+1600)*k,xy=vt+pad-T0-(oy+(B.c0+B.r0)*28-1600)*k,px,py;
  if(cv._anc){var a=cv._anc;cv._anc=null;pn=[a.sx-a.cx*k-L0,a.sy-a.cy*k-T0]}
- px=nx>xx?0:Math.max(nx,Math.min(xx,pn[0]));py=ny>xy?0:Math.max(ny,Math.min(xy,pn[1]));cv._pan=[px,py];
+ px=nx>xx?(nx+xx)/2:Math.max(nx,Math.min(xx,pn[0]));py=ny>xy?(ny+xy)/2:Math.max(ny,Math.min(xy,pn[1]));cv._pan=[px,py];
  cv._view={L:L0+px,T:T0+py,k:k};
  cv.style.width=aw+"px";cv.style.height=(rel?ah:window.innerHeight)+"px";cv.style.left="0px";cv.style.top="0px";cv.style.marginTop="0"}
 function saveView(){var f=$("field"),v=f._view,hud,dh,sy;
