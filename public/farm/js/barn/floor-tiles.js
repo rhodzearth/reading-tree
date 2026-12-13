@@ -106,12 +106,16 @@ function renderBarn(){var box=$("barnList"),l=stored(),G2={},ks=[],tl=Object.key
  ks.forEach(function(k){if(invIsAni(k)||barnCat(k)!==INVTAB)return;var g=G2[k],nm=k==="p"?"Plot":(KN[k]||["?",k])[1],c=document.createElement("div"),im=document.createElement("img"),t=document.createElement("b"),b=document.createElement("button");
   c.className="ivc";im.src=barnImgURL(k);t.textContent=nm;c.appendChild(im);c.appendChild(t);c.appendChild(document.createTextNode("\u00D7"+g.length));c.appendChild(document.createElement("br"));
   b.className="btn pl";b.textContent="Place";b.onclick=function(){PLACING=g[0];SEL=null;$("barnP").style.display="none";editUI();drawAll()};c.appendChild(b);
-  addSellBtn(k,g,c);if(c.lastChild!==b)c.lastChild.classList.add("bsell");box.appendChild(c)});
+  addSellBtn(k,g,c);if(c.lastChild!==b)c.lastChild.classList.add("bsell");if(k==="p"&&g.length>1){var pa=document.createElement("button");pa.className="btn alt";pa.textContent="\uD83D\uDCCD Place all ("+g.length+")";pa.onclick=placeAllPlots;c.appendChild(pa)}box.appendChild(c)});
  (INVTAB==="fl"?tl:[]).forEach(function(id){var f=floorDef(id)||{id:id,name:id},c=document.createElement("div"),im=document.createElement("img"),t=document.createElement("b"),b=document.createElement("button"),sb=document.createElement("button");
   c.className="ivc";im.src=barnTileURL(id);t.textContent=f.name+" tile";c.appendChild(im);c.appendChild(t);c.appendChild(document.createTextNode("\u00D7"+S.ft[id]));c.appendChild(document.createElement("br"));
   b.className="btn pl";b.textContent="Place";b.onclick=function(){$("barnP").style.display="none";startPaint(f)};c.appendChild(b);
   sb.className="btn alt bsell";sb.textContent="\uD83D\uDCB0 Sell";sb.onclick=function(){sellFloorDlg(f)};c.appendChild(sb);box.appendChild(c)})}
-function sellFloorDlg(f){var dlg=$("dlg"),inp,tot,have=haveTiles(f.id),rate=S.sellRate||.5;
+function placeAllPlots(){var l=stored().filter(function(s){return s.t==="p"}),n=0,f,i,s;
+ for(i=0;i<l.length;i++){s=l[i];f=freeTile();if(!f)break;S.pp[s.i]=[f[0],f[1]];send("farmPlotMove",[TOKEN,s.i,f[0],f[1],0]);n++}
+ SEL=null;PLACING=null;paint();renderBarn();editUI();drawAll();
+ toast(n?"\uD83D\uDFEB Placed "+n+" plot"+(n>1?"s":"")+" on your farm"+(n<l.length?" ("+(l.length-n)+" left in the barn: no free tile)":""):"No free tile on your farm for the plots")}
+  function sellFloorDlg(f){var dlg=$("dlg"),inp,tot,have=haveTiles(f.id),rate=S.sellRate||.5;
  function shut(){dlg.style.display="none"}
  $("dlgBody").innerHTML="<div id='fsThumb' style='width:84px;height:84px;margin:0 auto'></div><div class='dtitle'>Sell "+esc(f.name)+" tiles</div><div class='dsub'>In your barn: <b>"+have+"</b><br>You get half the price back.</div><div style='margin:8px 0'><input id='fsN' type='number' min='1' max='"+have+"' value='"+have+"' style='width:120px;font-size:16px;padding:6px;border-radius:8px;text-align:center'></div><div class='small' id='fsTot'></div><div class='dbtns'><button class='btn alt' id='dNo'>Close</button><button class='btn ok' id='fsSell'>Sell</button></div>";
  $("fsThumb").appendChild(fThumb(f.id,Math.min(1.5,window.devicePixelRatio||1)));
