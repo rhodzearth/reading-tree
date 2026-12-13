@@ -32,7 +32,10 @@ function plotsDlg(){
  dlg.onclick=function(ev){if(ev.target===dlg)shut()}}
 // Expand: the question opens at once; saving + expanding happen only after you confirm
 $("expBtn").onclick=function(){var e=S.exp;if(!e){toast("\uD83C\uDFDE\uFE0F Your farm is already the biggest size: "+(S.sz||8)+" x "+(S.sz||8));return}
- if(S.level<e.lvl||S.coins<e.cost){infoDlg("\uD83C\uDFDE\uFE0F","Expand to "+e.sz+" x "+e.sz,"Requirements to expand:",["Level "+e.lvl+(S.level>=e.lvl?" \u2713":" (you: "+S.level+")"),"\uD83E\uDE99 "+e.cost+(S.coins>=e.cost?" \u2713":" (you: "+S.coins+")")]);return}
+ if(S.level<e.lvl||S.coins<e.cost){var lvOk=S.level>=e.lvl,coOk=S.coins>=e.cost,tips=[];
+  if(!lvOk){var xn=Math.max(0,10*(e.lvl-1)*(e.lvl-1)-S.xp),chn=Math.ceil(xn/200);tips.push("\uD83D\uDCD6 Read about "+chn+" more chapter"+(chn===1?"":"s")+" to reach level "+e.lvl+" ("+xn+" XP to go).")}
+  if(!coOk)tips.push("\uD83E\uDE99 You need "+(e.cost-S.coins)+" more coins.");
+  infoDlg("\uD83C\uDFDE\uFE0F","Expand to "+e.sz+" x "+e.sz,"Each expansion adds 1 row. You need BOTH the level and the coins:<br><br>"+tips.join("<br>"),["Level "+e.lvl+(lvOk?" \u2713":" (you: "+S.level+")"),"\uD83E\uDE99 "+e.cost+(coOk?" \u2713":" (you: "+S.coins+")")]);return}
  askExpand(e,function(){busyShow("Expanding your land...");flush(function(){call("farmExpand",[TOKEN],function(s){setState(s);busyHide();
   $("field")._pan=[0,0];$("field")._z=1;$("field")._kabs=0;fitAll();toast("\uD83C\uDF3E Land expanded to "+e.sz+" x "+e.sz+"! New land grows toward the back.")},function(m){busyHide();toast(m)})})})};
 var ALLU=null;
