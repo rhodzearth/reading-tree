@@ -3,4 +3,4 @@ var FOOT={h_mint:2,h_lav:2,h_farm:2,h_yellow:2,h_brick:2,h_tudor:2,h_chalet:2,h_
 function footW(k){return FOOTR[k]?FOOTR[k][0]:(FOOT[k]||1)}
 function footH(k){return FOOTR[k]?FOOTR[k][1]:(FOOT[k]||1)}
 function footN(k){return Math.max(footW(k),footH(k))}
-FOOT.barn=2;BSC.barn=2.1;HB.barn=[-105,-179,105,59];DEC.barn=function(p){barn(-.4,-.375,.4,.375)}; // BARN: 2 x 2 tiles, drawn bigger and taller than the sheds. Keep FOOT.barn equal to FARM_FOOT.barn on the server
+FOOT.barn=2;BSC.barn=2.1;HB.barn=[-105,-224,105,59];DEC.barn=function(p){var P0=Pp;Pp=function(c,r,z){return P0(c,r,(z||0)*1.35)};try{barn(-.4,-.375,.4,.375)}finally{Pp=P0}}; // BARN: 2 x 2 tiles, drawn bigger and taller than the sheds. Keep FOOT.barn equal to FARM_FOOT.barn on the server
