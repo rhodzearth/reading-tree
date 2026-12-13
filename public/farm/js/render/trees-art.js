@@ -228,11 +228,13 @@ function drawSoil(plots,pp,np){var i,c,r,q,o,sx,sy;
   if(LOD>1){poly([Pp(c+.07,r+.07),Pp(c+.93,r+.07),Pp(c+.93,r+.93),Pp(c+.07,r+.93)],plots[i]?"#654020":"#8a5c34");continue}
   o=Pp(c,r);X.drawImage(soilSpr(!!plots[i]),o[0]-60,o[1]-4,120,76)}}
 var SPR={},SPRN=0;
-function sprite(kind,dpr,stage,nc){var key=kind+"@"+dpr+"@"+(stage||0)+(ANCOLP?"@"+ANCOLP.m+ANCOLP.d+ANCOLP.s:""),s=SPR[key];if(s)return s;var c=document.createElement("canvas");c.width=Math.round(260*dpr);c.height=Math.round(220*dpr);
- var cx=c.getContext("2d");cx.setTransform(dpr,0,0,dpr,0,0);var oX=X,oG=G,p=[130,170];X=cx;G={ox:130,oy:170,TW:112,TH:56,cols:4,rows:2};
+function sprite(kind,dpr,stage,nc){var key=kind+"@"+dpr+"@"+(stage||0)+(ANCOLP?"@"+ANCOLP.m+ANCOLP.d+ANCOLP.s:""),s=SPR[key];if(s&&!(nc&&s._sh))return s;var c=document.createElement("canvas");c.width=Math.round(260*dpr);c.height=Math.round(220*dpr);
+ var cx=c.getContext("2d");cx.setTransform(dpr,0,0,dpr,0,0);var oX=X,oG=G,p=[130,170];X=cx;G={ox:130,oy:170,TW:112,TH:56,cols:4,rows:2};if(!nc)SHC=[];
  if(kind==="barn")barn(-.4,-.375,.4,.375);else if(kind==="silo")silo(p);else if(kind==="tree")tree(p,32);else if(kind==="bush")bush(p,12);else if(kind==="pond")pond(p);else if(kind==="bale")bale(p);else if(kind==="tractor")tractor(p,.9);
  else if(kind==="pine")pine(p,30);else if(kind==="flowers")flowers(p);else if(kind==="bench")bench(p);else if(kind==="well")well(p);else if(kind==="scarecrow")scarecrow(p);else if(DEC[kind])DEC[kind](p,stage||0);else if(FTD[kind])ftree(p,32,kind,stage||0);
- X=oX;G=oG;if(!nc){SPR[key]=c;SPRN++}return c}
+ X=oX;G=oG;if(!nc){c._sh=SHC;SHC=null;SPR[key]=c;SPRN++}return c}
+// the shadow of every item is always thrown to the SAME side (to the right), even when the item is turned around or the view is rotated
+function shDraw(a,p,bs){var i,s;for(i=0;i<a.length;i++){s=a[i];X.fillStyle="rgba(10,20,5,"+s[4]+")";X.beginPath();X.ellipse(p[0]+(s[0]-130+s[2]*.35)*bs,p[1]+(s[1]-170)*bs,s[2]*bs,s[3]*bs,0,0,7);X.fill()}}
  var PHC={},BIRDS={a_chicken:1,a_duck:1,a_goose:1,a_turkey:1,a_ostrich:1,a_quail:1,a_rooster:1,a_swan:1,a_peacock:1};
 function aph(id){var v=PHC[id],h=0,i;if(v===undefined){for(i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))|0;v=PHC[id]=(h>>>0)%1000/1000}return v}
 function aniXf(it,t){var ph=aph(it.id),k=it.k,u,x,o={r:0,sx:1,sy:1,dy:0};
@@ -288,10 +290,11 @@ function ih(it){return it.fh||footH(it.k)}
  function drawDeco(it){var fw=iw(it),fh=ih(it),bs=BSC[it.k]||1,p=Pp(it.c+fw/2,it.r+fh/2),ft=FTD[it.k],st=0,el;if(isF(it.k))st=(it.rot||0)&3;if(isF(it.k))st=(it.rot||0)&3;
   if(ft){el=nowT()-(it.t||0);st=el>=ft.ms?2:el/ft.ms>=.35?1:0;if(kz>=.4&&!QL)labels.push({C:p,txt:st===2?(ft.animal?"Ready! +":"Ripe! +")+ft.sell:fmtDur(ft.ms-el),ripe:st===2,big:false,t:t,up:Math.max(96,-(HB[it.k]||[0,-86])[1]+10)})}
   ANCOLP=ancol(it);var qd=!!QD[it.k]&&LOD===1&&!edit,lf=(edit&&selIs("d",it.id))?-9-3*Math.sin(t/180):(it.k==="barn"&&window.FarmFX2?FarmFX2.hop():0),im=(qd||DRAWV[it.k])?null:(BSC[it.k]?bigSprite(it.k,sdp):sprite(it.k,sdp,st)),an=(ft&&ft.animal&&LOD===1&&!edit)?aniXf(it,t):null,fl=it.rot&&!isF(it.k);
+   if(im&&im._sh)shDraw(im._sh,p,bs);
   if(DRAWV[it.k]){drawCourt(it,fw,fh)}else if(qd){drawQuad(it,p,t,fl,sdp)}
-    else if(OUTI[it.k]==="w"){var bb=(LOD===1&&!edit)?Math.sin(t/950+aph(it.id)*6.283):0,osz=OSC[it.k]||1;X.save();X.translate(p[0],p[1]+bb*osz*1.2);X.rotate(bb*.018);X.scale(fl?-osz:osz,osz);DEC[it.k]([0,0]);X.restore()}
+    else if(OUTI[it.k]==="w"){var bb=(LOD===1&&!edit)?Math.sin(t/950+aph(it.id)*6.283):0,osz=OSC[it.k]||1;X.save();X.translate(p[0],p[1]+bb*osz*1.2);X.rotate(bb*.018);X.scale(fl?-osz:osz,osz);SHM=fl?1:0;DEC[it.k]([0,0]);SHM=0;X.restore()}
   else if(an){X.save();X.translate(p[0],p[1]);X.rotate(fl?-an.r:an.r);X.scale(fl?-an.sx:an.sx,an.sy);X.drawImage(im,-130,-170+an.dy,260,220);X.restore()}
-  else if(SWY&&!MOVING&&LOD===1&&!edit&&FLG[it.k]){X.save();X.translate(p[0],0);if(fl)X.scale(-1,1);flagDraw([0,p[1]],FLG[it.k],t,2.2+1.8*Math.max(0,wnd(t)),aph(it.id)*6.283);X.restore()}
+  else if(SWY&&!MOVING&&LOD===1&&!edit&&FLG[it.k]){X.save();X.translate(p[0],0);if(fl)X.scale(-1,1);SHM=fl?1:0;flagDraw([0,p[1]],FLG[it.k],t,2.2+1.8*Math.max(0,wnd(t)),aph(it.id)*6.283);SHM=0;X.restore()}
   else if(SWY&&!MOVING&&LOD===1&&!edit&&swayOk(it.k)){var sk=swayK(it,t),s1=sk*.3;X.save();X.translate(p[0],p[1]);if(fl)X.scale(-1,1);
    X.save();X.transform(1,0,s1,1,0,0);X.drawImage(im,0,120*sdp,260*sdp,100*sdp,-130,-50,260,100);X.restore();
    X.transform(1,0,sk,1,(sk-s1)*50,0);X.drawImage(im,0,0,260*sdp,121*sdp,-130,-170,260,121);X.restore()}

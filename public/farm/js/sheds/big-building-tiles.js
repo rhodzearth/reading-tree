@@ -3,7 +3,7 @@
  BSC.windmill=2.9;BSC.greenhouse=2.2;["windmill","greenhouse"].forEach(function(k){var b=HB[k],s=BSC[k];HB[k]=[b[0]*s,b[1]*s,b[2]*s,b[3]*s]});
 function bigSprite(kind,dpr){var key=kind+"@B@"+dpr,s=SPR[key],bs=BSC[kind],q,c,cx,oX,oG,p=[130,170];if(s)return s;
  q=Math.min(dpr,1200/(260*bs));c=document.createElement("canvas");c.width=Math.max(8,Math.round(260*bs*q));c.height=Math.max(8,Math.round(220*bs*q));cx=c.getContext("2d");cx.setTransform(q*bs,0,0,q*bs,0,0);
- oX=X;oG=G;X=cx;G={ox:130,oy:170,TW:112,TH:56,cols:4,rows:2};if(DEC[kind])DEC[kind](p,0);X=oX;G=oG;SPR[key]=c;SPRN++;return c}
+ oX=X;oG=G;X=cx;G={ox:130,oy:170,TW:112,TH:56,cols:4,rows:2};SHC=[];if(DEC[kind])DEC[kind](p,0);c._sh=SHC;SHC=null;X=oX;G=oG;SPR[key]=c;SPRN++;return c}
 function coveredByBig(c,r,ig){var L=S.dc||[],i,x,w,h;for(i=0;i<L.length;i++){x=L[i];w=footW(x.k);h=footH(x.k);if(w*h>1&&!x.s&&!(ig&&ig.t==="d"&&ig.id===x.id)&&c>=x.c&&c<x.c+w&&r>=x.r&&r<x.r+h)return true}return false}
 var _tileFree4=tileFree;
 tileFree=function(c,r,ig,k){var w,h,i,j;if(k===undefined)k=curK(ig);w=footW(k);h=footH(k);

@@ -6,7 +6,8 @@ function gridPath(a){var i,x,y,hw=G.TW/2,hh=G.TH/2;X.beginPath();for(i=0;i<a.len
 function Pp(c,r,z){return[G.ox+(c-r)*G.TW/2,G.oy+(c+r)*G.TH/2-(z||0)]}
 function poly(a,f,s,lw){X.beginPath();for(var i=0;i<a.length;i++)i?X.lineTo(a[i][0],a[i][1]):X.moveTo(a[i][0],a[i][1]);X.closePath();if(f){X.fillStyle=f;X.fill()}if(s){X.strokeStyle=s;X.lineWidth=lw||1;X.stroke()}}
 function lg(x0,y0,x1,y1,st){var g=X.createLinearGradient(x0,y0,x1,y1);st.forEach(function(q){g.addColorStop(q[0],q[1])});return g}
-function shade(p,rx,ry,al){X.fillStyle="rgba(10,20,5,"+(al||.28)+")";X.beginPath();X.ellipse(p[0]+rx*.35,p[1],rx,ry||rx*.4,0,0,7);X.fill()}
+var SHC=null,SHM=0; // SHC: while a picture is being made, shade() only RECORDS the shadow (it is drawn later on the one fixed side). SHM = 1 while drawing something turned around
+function shade(p,rx,ry,al){if(SHC){SHC.push([p[0],p[1],rx,ry||rx*.4,al||.28]);return}X.fillStyle="rgba(10,20,5,"+(al||.28)+")";X.beginPath();X.ellipse(p[0]+rx*.35*(SHM?-1:1),p[1],rx,ry||rx*.4,0,0,7);X.fill()}
 function blob(x,y,r,c){var g=X.createRadialGradient(x-r*.3,y-r*.35,r*.1,x,y,r);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);X.fillStyle=g;X.beginPath();X.arc(x,y,r,0,7);X.fill()}
 function dot(x,y,r,c){X.fillStyle=c;X.beginPath();X.arc(x,y,r,0,7);X.fill()}
 function leaf(x,y,rx,ry,rot,c){X.save();X.translate(x,y);X.rotate(rot);X.fillStyle=c;X.beginPath();X.ellipse(0,0,rx,ry,0,0,7);X.fill();X.restore()}
