@@ -273,10 +273,10 @@ function drawBack(){var c,r,h=G.TW/2,hh=G.TH/2,x,y;
   X.fillStyle="rgba(255,255,200,.07)";X.fill()}
  drawFences(0)}
 // the shoreline: dry-grass rim, sand beach, wet sand, white foam, turquoise shallows, deep blue sea (like the reference picture)
-var SHC={},SH0=7.8; // SH0 = width of the beach (doubled)
+var SHCACHE={},SH0=7.8; // SH0 = width of the beach (doubled)
 
 function wob(t,d){return(.12*Math.sin(t*.5+.7)+.07*Math.sin(t*1.3+1.5))*Math.min(1,d/5)}
-function shoreCurve(n,mode,ex){var key=n+"|"+mode+"|"+ex,C=SHC[key],E,st,P,o,R,ca,s,c,a,g;if(C)return C;
+function shoreCurve(n,mode,ex){var key=n+"|"+mode+"|"+ex,C=SHCACHE[key],E,st,P,o,R,ca,s,c,a,g;if(C)return C;
  E=Math.min(34,6+n*.5);st=Math.max(.5,(2*n+2*E)/200);P=[];
  o=mode===2?0:mode===1?.32:SH0+ex;R=mode===2?0:mode===1?.3:Math.max(.3,2.2+.2*(o-1.8));ca=n+o-R;g=mode===0?1:0;
  for(s=-E;s<ca;s+=st)P.push([n+o+g*wob(s,ca-s),s]);
@@ -284,7 +284,7 @@ function shoreCurve(n,mode,ex){var key=n+"|"+mode+"|"+ex,C=SHC[key],E,st,P,o,R,c
  P.push([ca,n+o]);
  for(c=ca;c>-E;c-=st)P.push([c,n+o+g*wob(2*n-c,ca-c)]);
  P.push([-E,n+o]);
- P.push([-E,2*n+90],[2*n+90,2*n+90],[2*n+90,-E]);return SHC[key]=P}
+ P.push([-E,2*n+90],[2*n+90,2*n+90],[2*n+90,-E]);return SHCACHE[key]=P}
 function drawSeaOld(){var n=G.cols,t=Date.now()/1000,s,q,
  LY=[[2,0,"#b9c458"],[1,0,"#efdba8"],[0,-2.2,"#ead298"],[0,-.9,"#dfc58c"],[0,0,"#ffffff"],[0,.12,"#b4f6ee"],[0,.7,"#86eede"],[0,1.4,"#5cdcd4"],[0,2.1,"#44c8d4"],[0,2.8,"#33acd2"],[0,3.4,"#2b92c8"],[0,3.9,"#2a7db4"]],
  vis=function(p){return p[0]>VW.x0-40&&p[0]<VW.x1+40&&p[1]>VW.y0-60&&p[1]<VW.y1+60},
@@ -296,10 +296,10 @@ function drawSeaOld(){var n=G.cols,t=Date.now()/1000,s,q,
  for(s=-10;s<2*n+10;s+=3.7){q=at(s,5+3.5*Math.abs(Math.sin(s*2.3))+.2*Math.sin(t*.6+s));if(!vis(q))continue;
   X.strokeStyle="rgba(255,255,255,.26)";X.lineWidth=1.3;X.beginPath();X.moveTo(q[0]-11,q[1]);X.quadraticCurveTo(q[0]-4,q[1]-5,q[0]+2,q[1]);X.quadraticCurveTo(q[0]+7,q[1]+5,q[0]+13,q[1]);X.stroke()}
  X.lineCap="butt"}
-function isleShape(q,o){var k="i"+q.c0+","+q.c1+","+q.r0+","+q.r1+"|"+o,P,cs,i,j,a;if(SHC[k])return SHC[k];P=[];
+function isleShape(q,o){var k="i"+q.c0+","+q.c1+","+q.r0+","+q.r1+"|"+o,P,cs,i,j,a;if(SHCACHE[k])return SHCACHE[k];P=[];
  cs=[[q.c0,q.r0,Math.PI],[q.c1,q.r0,Math.PI*1.5],[q.c1,q.r1,0],[q.c0,q.r1,Math.PI*.5]];
  for(i=0;i<4;i++){if(!o){P.push([cs[i][0],cs[i][1]]);continue}for(j=0;j<=10;j++){a=cs[i][2]+j*Math.PI/20;P.push([cs[i][0]+o*Math.cos(a),cs[i][1]+o*Math.sin(a)])}}
- return SHC[k]=P}
+ return SHCACHE[k]=P}
 function isleRaw(q,o){var P=[],cs=[[q.c0,q.r0,Math.PI],[q.c1,q.r0,Math.PI*1.5],[q.c1,q.r1,0],[q.c0,q.r1,Math.PI*.5]],i,j,a;
  for(i=0;i<4;i++)for(j=0;j<=10;j++){a=cs[i][2]+j*Math.PI/20;P.push([cs[i][0]+o*Math.cos(a),cs[i][1]+o*Math.sin(a)])}
  return P}
