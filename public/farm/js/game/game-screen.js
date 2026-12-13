@@ -7,7 +7,7 @@ function paint(){FW=FH=S.sz||8;prepItems();if(S._n!==S.now){S._n=S.now;S.off=S.n
  $("iTok").textContent="\u26AA "+(S.wf||0);
 
  $("buyPlot").textContent="\u2795";$("buyPlot").title=S.np>=S.max?"Plots full (expand land)":"New plot ("+S.plotCost+" coins)";$("buyPlot").style.opacity=S.np>=S.max?".5":"";
-  $("expBtn").textContent="\uD83C\uDFDE\uFE0F";$("expBtn").title=S.exp===null?"Lands: buy beside / expand":"Expand land"+(S.exp?" ("+S.exp.cost+" coins)":"");$("expBtn").style.opacity="";
+  $("expBtn").textContent="\uD83C\uDFDE\uFE0F";$("expBtn").title=S.exp===null?"Farm is at the biggest size":"Expand land"+(S.exp?" ("+S.exp.cost+" coins)":"");$("expBtn").style.opacity="";
  var sd=$("seeds"),sk=S.level+"|"+sel+"|"+S.crops.length+"|"+STAB;
  if(paint._sk!==sk){paint._sk=sk;sd.innerHTML="";
  S.crops.filter(function(c){return STAB==="f"?!!c.fl:!c.fl}).sort(function(a,b){return a.lvl-b.lvl||a.cost-b.cost}).forEach(function(c){var b=document.createElement("button"),lock=S.level<c.lvl;b.className="seed"+(sel===c.id?" on":"")+(lock?" lock":"");

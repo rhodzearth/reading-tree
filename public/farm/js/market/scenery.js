@@ -43,7 +43,7 @@ function scenePreviewCancel(){
 function scenePreviewBuy(){
  var s=SCENERY.filter(function(x){return x.id===SCPREV})[0];
  if(!s)return;
- if(!sceneryUnlocked()){toast("Scenery unlocks when you own all 4 lands and each one is 60 x 60.");return}
+ if(!sceneryUnlocked()){toast("Scenery unlocks when your main farm is 120 x 120.");return}
  if((S.wf||0)<s.wf){toast(s.name+" costs "+s.wf+" white fruits. You have "+(S.wf||0)+".");return}
  SCPREV=null;
  $("scPrev").style.display="none";
@@ -95,7 +95,7 @@ function renderScenery(){var box=$("mList"),frag=document.createDocumentFragment
  if(locked){
   var n=document.createElement("div");n.className="small";
   n.style.cssText="padding:8px 4px;color:#7a5a2a";
-  n.innerHTML="&#128274; Scenery unlocks when you own all 4 lands and each one is 60 x 60 (main land and every extension land).";
+  n.innerHTML="&#128274; Scenery unlocks when your main farm is 120 x 120.";
   frag.appendChild(n)}
  SCENERY.forEach(function(s){
   var own=sceneryOwned(s.id),on=(S.sc||"ocean")===s.id,

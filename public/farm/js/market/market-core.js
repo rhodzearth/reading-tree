@@ -29,9 +29,9 @@ function renderFloors(){var box=$("mList"),dpr=Math.min(1.5,window.devicePixelRa
  box.appendChild(frag)}
 function landsAllMax(){return !!(S.landBuy&&S.landBuy.all)}
 function perimBanner(){var d=document.createElement("div"),b=document.createElement("button"),ok=landsAllMax();d.className="mc";d.style.gridColumn="1/-1";
- d.innerHTML="<b>\uD83C\uDFDE\uFE0F Perimeter fence</b><div class='small'>The fence around all your land. Change its design (concrete, brick, iron and more) once you own all 4 lands and each one is 60 x 60.</div>";
- b.className="btn"+(ok?"":" alt");b.textContent=ok?"Choose perimeter design":"\uD83D\uDD12 Needs all lands at 60 x 60";
-b.onclick=function(){if(!ok){toast("Buy all 3 extra lands and expand every land to 60 x 60 first.");return}perimDlg()};d.appendChild(b);
+ d.innerHTML="<b>\uD83C\uDFDE\uFE0F Perimeter fence</b><div class='small'>The fence around all your land. Change its design (concrete, brick, iron and more) once your main farm is 120 x 120.</div>";
+ b.className="btn"+(ok?"":" alt");b.textContent=ok?"Choose perimeter design":"\uD83D\uDD12 Needs main farm at 120 x 120";
+b.onclick=function(){if(!ok){toast("Expand your main farm to 120 x 120 first.");return}perimDlg()};d.appendChild(b);
 var t=document.createElement("button");t.style.marginTop="6px";paintPerimBtn(t);
 t.onclick=function(){togglePerim(t)};d.appendChild(t);return d}
 function paintPerimBtn(t){t.className="btn"+(S.ph?"":" alt");t.textContent=S.ph?"\uD83D\uDC41\uFE0F Perimeter fence: HIDDEN (tap to show)":"\uD83D\uDEA7 Perimeter fence: SHOWN (tap to hide)"}

@@ -57,7 +57,7 @@ var _prepItems=prepItems;
 prepItems=function(){if(S&&S.items)OUTDEF.forEach(function(d){var e=S.items.filter(function(x){return x.id===d.id})[0];if(e)e.out=d.out;else S.items.push(d)});return _prepItems.apply(this,arguments)};
 var OUT_MIN_SZ=14; // main land size needed: 8 -> 10 -> 12 -> 14 = 3 expansions
 function outLocked(){return (S.sz||8)<OUT_MIN_SZ}
-function outLockMsg(){return "\uD83D\uDD12 Outside unlocks when your main land is "+OUT_MIN_SZ+" x "+OUT_MIN_SZ+" (yours is "+(S.sz||8)+" x "+(S.sz||8)+"). Expand it 3 times."}
+function outLockMsg(){return "\uD83D\uDD12 Outside unlocks when your main land is "+OUT_MIN_SZ+" x "+OUT_MIN_SZ+" (yours is "+(S.sz||8)+" x "+(S.sz||8)+"). Expand it 6 times."}
 var _renderMkt=renderMkt;
 renderMkt=function(){if(MK==="out"&&outLocked())MK="tree";var r=_renderMkt.apply(this,arguments);$("mtO").className="btn"+(MK==="out"?"":" alt");$("mtV").className="btn"+(MK==="veh"?"":" alt");$("mtS").className="btn"+(MK==="shed"?"":" alt");$("mtO").innerHTML=outLocked()?"&#128274; Outside":"&#127958;&#65039; Outside";return r};
 $("mtO").onclick=function(){if(outLocked()){toast(outLockMsg());return}MK="out";renderMkt()};

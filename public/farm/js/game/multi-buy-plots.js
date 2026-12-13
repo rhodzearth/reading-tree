@@ -31,7 +31,7 @@ function plotsDlg(){
  $("pqPl").onclick=function(){var n=cur();shut();setEdit0(true);PBUY=n;editUI();drawAll();toast("Tap a free tile to place plot 1 of "+n)};
  dlg.onclick=function(ev){if(ev.target===dlg)shut()}}
 // Expand: the question opens at once; saving + expanding happen only after you confirm
-$("expBtn").onclick=function(){var e=S.exp;if(!e){landDlg();return}
+$("expBtn").onclick=function(){var e=S.exp;if(!e){toast("\uD83C\uDFDE\uFE0F Your farm is already the biggest size: "+(S.sz||8)+" x "+(S.sz||8));return}
  if(S.level<e.lvl||S.coins<e.cost){infoDlg("\uD83C\uDFDE\uFE0F","Expand to "+e.sz+" x "+e.sz,"Requirements to expand:",["Level "+e.lvl+(S.level>=e.lvl?" \u2713":" (you: "+S.level+")"),"\uD83E\uDE99 "+e.cost+(S.coins>=e.cost?" \u2713":" (you: "+S.coins+")")]);return}
  askExpand(e,function(){busyShow("Expanding your land...");flush(function(){call("farmExpand",[TOKEN],function(s){setState(s);busyHide();
   $("field")._pan=[0,0];$("field")._z=1;$("field")._kabs=0;fitAll();toast("\uD83C\uDF3E Land expanded to "+e.sz+" x "+e.sz+"! New land grows toward the back.")},function(m){busyHide();toast(m)})})})};
