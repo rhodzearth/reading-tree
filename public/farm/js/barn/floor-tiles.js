@@ -111,8 +111,9 @@ function renderBarn(){var box=$("barnList"),l=stored(),G2={},ks=[],tl=Object.key
   c.className="ivc";im.src=barnTileURL(id);t.textContent=f.name+" tile";c.appendChild(im);c.appendChild(t);c.appendChild(document.createTextNode("\u00D7"+S.ft[id]));c.appendChild(document.createElement("br"));
   b.className="btn pl";b.textContent="Place";b.onclick=function(){$("barnP").style.display="none";startPaint(f)};c.appendChild(b);
   sb.className="btn alt bsell";sb.textContent="\uD83D\uDCB0 Sell";sb.onclick=function(){sellFloorDlg(f)};c.appendChild(sb);box.appendChild(c)})}
-function placeAllPlots(){var l=stored().filter(function(s){return s.t==="p"}),n=0,f,i,s;
- for(i=0;i<l.length;i++){s=l[i];f=freeTile();if(!f)break;S.pp[s.i]=[f[0],f[1]];send("farmPlotMove",[TOKEN,s.i,f[0],f[1],0]);n++}
+function placeAllPlots(){var l=stored().filter(function(s){return s.t==="p"}),n=0,f,i,s,ops=[];
+ for(i=0;i<l.length;i++){s=l[i];f=freeTile();if(!f)break;S.pp[s.i]=[f[0],f[1]];ops.push(["farmPlotMove",[TOKEN,s.i,f[0],f[1],0]]);n++}
+ if(n){sendMany(ops);pbStart();$("pbT").textContent="Placing your plots...";$("pbIc").textContent="\uD83D\uDFEB"}
  SEL=null;PLACING=null;paint();renderBarn();editUI();drawAll();
  toast(n?"\uD83D\uDFEB Placed "+n+" plot"+(n>1?"s":"")+" on your farm"+(n<l.length?" ("+(l.length-n)+" left in the barn: no free tile)":""):"No free tile on your farm for the plots")}
   function sellFloorDlg(f){var dlg=$("dlg"),inp,tot,have=haveTiles(f.id),rate=S.sellRate||.5;
