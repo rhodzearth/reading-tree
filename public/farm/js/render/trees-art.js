@@ -263,7 +263,7 @@ function ih(it){return it.fh||footH(it.k)}
  cv._g={ox:ox,oy:oy,TW:TW,TH:TH,cols:cols,np:np,W:W,pp:pp,items:items,cr:CR,rc:RC.slice(),L:v.L,T:v.T,k:kz};
  var x=cv.getContext("2d"),t=Date.now(),labels=[],sdp=MOVING&&LSDP?LSDP:Math.min(1.5,Math.max(1,Math.ceil(dpr*kz*2)/2)),
   wx0=-v.L/kz-150,wx1=(cw-v.L)/kz+150,wy0=-v.T/kz-40,wy1=(ch-v.T)/kz+150,cs,cc,rr;
- x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(dpr*kz,0,0,dpr*kz,dpr*v.L,dpr*v.T);X=x;ANIM=true;CSD=sdp;if(!MOVING)LSDP=sdp;QL=MOVING&&kz<DRAG_KEEP;LOD=(kz<.3||QL)?4:1;
+ x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(dpr*kz,0,0,dpr*kz,dpr*v.L,dpr*v.T);X=x;ANIM=true;CSD=sdp;if(!MOVING)LSDP=sdp;QL=MOVING&&kz<DRAG_KEEP;LOD=(kz<.3||QL)?4:1;FLATF=kz<FLOOR_FLAT_ZOOM;
  VW={x0:wx0,x1:wx1,y0:wy0,y1:wy1};
  cs=[[wx0,wy0],[wx1,wy0],[wx1,wy1],[wx0,wy1]].map(function(q){var dx=(q[0]-ox)/(TW/2),dy=(q[1]-oy)/(TH/2);return[(dx+dy)/2,(dy-dx)/2]});
  cc=cs.map(function(q){return q[0]});rr=cs.map(function(q){return q[1]});
