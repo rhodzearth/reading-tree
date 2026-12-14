@@ -1,9 +1,9 @@
 /* ===== MAP =====
 FILE: farm/js/game/plot-tools.js
-WHAT: Plot tools, the modern way. Tap an EMPTY plot -> a seed dialog (Crops / Flowers) opens. Pick a seed -> a small tray shows at the bottom: tap or SWIPE over empty plots to plant them one by one, or press "Plant all". Tap a RIPE plot -> a sickle tray shows: SWIPE over ripe plots to harvest them, or press "Harvest all". The old bottom-bar buttons (seed chip, gear, plant all, harvest all) are only HIDDEN here (other code still reads them), and "Plant all" / "Harvest all" simply press them, so your progress bar, animations, barn and saving logic are not changed.
-DEFINES: plotTap, plotTree, plotDrag, plotToolStop, and the floating "Harvest N" button (#plReady, shows only when something is ready: crops, fruit, animal products, grown baby animals)
+WHAT: Plot tools, the modern way. Tap an EMPTY plot -> the seed dialog (Crops / Flowers) opens and NOTHING is planted yet. Pick a seed -> a tray shows at the bottom and the seed icon follows your finger/mouse: tap or SWIPE over empty plots to plant them, or press "Plant all". Tap a RIPE plot / tree / farm animal -> the sickle tray shows and NOTHING is harvested yet: tap or SWIPE over ripe things to harvest them, or press "Harvest all". The tool stays on until you tap somewhere it can't work (grass, sea, a building, any other button) or press X. The old bottom-bar buttons (seed chip, gear, plant all, harvest all) are only HIDDEN here (other code still reads them), and "Plant all" / "Harvest all" simply press them, so your progress bar, animations, barn and saving logic are not changed.
+DEFINES: plotDrag, plotToolStop, the tap handler (a capture-phase click listener on document: it runs BEFORE the field's own click code and swallows the taps it handles), and the floating "Harvest N" button (#plReady, shows only when something is ready: crops, fruit, animal products, grown baby animals)
 USES: market/market-core.js (tapTree), game/decorate-mode.js (pickDeco, ptr), addons/harvest-dialog.js (hvScan = the list of everything ready), core/01-globals.js ($, S, sel, V, EDIT, CAM), core/02-helpers-api.js (toast, cr), game/game-screen.js (isRipe, fmtDur), game/save-queue.js (tapPlot, plAll button), addons/harvest-dialog.js (hAll button), market/realistic-icons.js (iconOf), game/gear-menu.js (chip), render/trees-art.js (hit)
-USED BY: render/trees-art.js ($("field").onclick calls plotTap and plotTree), render/minimap.js (addPan pointermove calls plotDrag)
+USED BY: render/minimap.js (addPan pointermove calls plotDrag). The old plotTap/plotTree lines in render/trees-art.js are no longer needed (harmless, they do nothing now).
 LOAD: farm.html: just BEFORE core/99-boot.js (after all the other scripts)
 ===== */
 (function(){
@@ -23,6 +23,9 @@ st.textContent=
 "#plReady b{background:rgba(0,0,0,.25);border-radius:99px;padding:2px 9px;font-size:13px}"+
 "@keyframes plPulse{50%{transform:translateX(-50%) scale(1.06)}}"+
 "body.edit-top #plReady,body.cam #plReady{display:none!important}"+
+"#plGhost{position:fixed;left:0;top:0;z-index:13;display:none;width:48px;height:48px;border-radius:50%;align-items:center;justify-content:center;font-size:26px;background:rgba(24,32,26,.78);border:2px solid rgba(255,255,255,.75);box-shadow:0 4px 14px rgba(0,0,0,.45);pointer-events:none;will-change:transform}"+
+"#plGhost img{width:32px!important;height:32px!important;margin:0!important;display:block}"+
+"body.edit-top #plGhost,body.cam #plGhost{display:none!important}"+
 "#seedDlg{position:fixed;inset:0;z-index:30;display:none;align-items:flex-end;justify-content:center;background:rgba(10,20,8,.35)}"+
 "#seedDlg .sb{width:100%;max-width:560px;max-height:72vh;display:flex;flex-direction:column;gap:10px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:var(--gl,rgba(255,255,255,.9));-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);border:1px solid rgba(255,255,255,.35);color:var(--tx)}"+
 "#seedDlg .sh{display:flex;align-items:center;justify-content:space-between;font-size:16px}"+
@@ -47,37 +50,60 @@ function seedFill(){var g=$("sdG");
   var b=document.createElement("button"),lock=S.level<c.lvl;b.className="seed"+(sel===c.id?" on":"")+(lock?" lock":"");
   b.innerHTML="<b>"+iconOf(c)+"</b>"+c.name+"<br>"+(lock?"&#128274; Lv "+c.lvl:c.cost+"&#129689; &middot; "+fmtDur(c.ms));
   b.onclick=function(){if(lock){toast(c.name+" unlocks at level "+c.lvl);return}pick(c)};g.appendChild(b)})}
-function seedOpen(i){var c=cr(sel);dlgEl();dlg._i=i;DT=(c&&c.fl)?"f":"c";seedFill();dlg.style.display="flex"}
+function seedOpen(){var c=cr(sel);dlgEl();DT=(c&&c.fl)?"f":"c";seedFill();dlg.style.display="flex"}
 function seedClose(){if(dlg)dlg.style.display="none"}
-function pick(c){var i=dlg._i;sel=c.id;try{chip()}catch(e){}seedClose();T={t:"p"};trayDraw();
- if(i>=0&&S.pp[i]&&!S.plots[i])tapPlot(i)} // the plot you tapped is planted right away
+function pick(c){sel=c.id;try{chip()}catch(e){}seedClose();T={t:"p"};trayDraw()} // nothing is planted yet: you choose how next (tap, swipe, or Plant all)
 
 // ---------- bottom tray ----------
 function trayEl(){if(tray)return tray;tray=document.createElement("div");tray.id="plTray";document.body.appendChild(tray);return tray}
-function trayDraw(){var t=trayEl(),c;rdy();
+function trayDraw(){var t=trayEl(),c;rdy();gdraw();
  if(!T){t.style.display="none";return}
  if(T.t==="p"){c=cr(sel);
   t.innerHTML="<div class='ti' id='ptI' title='Change seed'>"+(c?iconOf(c):"&#127793;")+"</div><div class='tt'><b>"+(c?c.name:"Seed")+"</b>Tap or swipe over empty plots</div><button class='btn' id='ptAll'>Plant all</button><button class='btn alt' id='ptX'>&#10005;</button>";
-  $("ptI").onclick=function(){seedOpen(-1)};
+  $("ptI").onclick=function(){seedOpen()};
   $("ptAll").onclick=function(){stop();$("plAll").click()}}
  else{
-  t.innerHTML="<div class='ti'>"+SICKLE+"</div><div class='tt'><b>Harvest</b>Swipe over ripe crops</div><button class='btn' id='ptAll'>Harvest all</button><button class='btn alt' id='ptX'>&#10005;</button>";
+  t.innerHTML="<div class='ti'>"+SICKLE+"</div><div class='tt'><b>Harvest</b>Tap or swipe over ripe things</div><button class='btn' id='ptAll'>Harvest all</button><button class='btn alt' id='ptX'>&#10005;</button>";
   $("ptAll").onclick=function(){stop();$("hAll").click()}}
  $("ptX").onclick=stop;t.style.bottom=(($("botBar")||{}).offsetHeight||0)+10+"px";t.style.display="flex"}
-function stop(){T=null;lastI=-1;if(tray)tray.style.display="none";rdy()}
+function stop(){T=null;lastI=-1;if(tray)tray.style.display="none";gdraw();rdy()}
 window.plotToolStop=stop;
 
-// ---------- a plain TAP on a plot (called from the field click) ----------
-window.plotTap=function(i){
- if(!S||V||EDIT||CAM)return false;
- var p=S.plots[i];
- if(!p){ // empty plot
-  if(T&&T.t==="p")return false; // planting mode: the normal tap plants it
-  seedOpen(i);return true}
- if(isRipe(p)){ // ripe plot
-  if(!T||T.t!=="h"){T={t:"h"};trayDraw()}
-  return false} // the normal tap harvests this one too
- return false}
+// ---------- a TAP on the farm (runs BEFORE the field's own click code) ----------
+function what(t,i){var p,f; // what is under the tap?
+ if(t){f=FTD[t.k];if(!f||t.s)return"";return nowT()-t.t>=f.ms?"ripeTree":"grow"}
+ if(i<0)return"";p=S.plots[i];if(!p)return S.pp[i]?"empty":"";return isRipe(p)?"ripePlot":"grow"}
+function eat(e){e.stopPropagation();e.preventDefault()}
+function ontap(e){var cv=$("field"),t,i,k;
+ if(e.target!==cv){ // a tap on any other button / panel: the tool goes away (but not on its own tray or seed dialog)
+  if(T&&!(e.target.closest&&e.target.closest("#plTray,#seedDlg")))stop();return}
+ if(!S||V||EDIT||CAM||cv._drag)return;
+ try{t=pickDeco(cv,ptr(cv,e));i=t?-1:hit(cv,e);k=what(t,i)}catch(x){return}
+ if(T){
+  if(T.t==="p"&&k==="empty"){tapPlot(i);eat(e);return}   // planting tool: plant this plot
+  if(T.t==="h"&&k==="ripePlot"){tapPlot(i);eat(e);return} // sickle: harvest this plot
+  if(T.t==="h"&&k==="ripeTree"){tapTree(t);eat(e);return} // sickle: harvest this tree / animal
+  if(k!=="empty"&&k!=="ripePlot"&&k!=="ripeTree"){stop();return} // the tool can't work here: it goes away, the normal tap code runs
+  stop()} // empty/ripe but for the OTHER tool: switch to the right options below
+ if(k==="empty"){seedOpen();eat(e)}                       // options first, nothing is planted yet
+ else if(k==="ripePlot"||k==="ripeTree"){T={t:"h"};trayDraw();eat(e)} // options first, nothing is harvested yet
+}
+document.addEventListener("click",ontap,true);
+
+// ---------- the icon that follows your finger / mouse ----------
+var gh=null,downs={};
+function ghEl(){if(gh)return gh;gh=document.createElement("div");gh.id="plGhost";document.body.appendChild(gh);return gh}
+function gshow(on){ghEl().style.display=on&&T?"flex":"none"}
+function gdraw(){var c;ghEl();if(!T){gh.style.display="none";return}
+ if(T.t==="p"){c=cr(sel);gh.innerHTML=c?iconOf(c):"&#127793;"}else gh.innerHTML=SICKLE}
+function gmove(e){var mouse=e.pointerType==="mouse";
+ if(!T||EDIT||CAM||V){gshow(0);return}
+ if(mouse){if(!(e.target&&e.target.id==="field")){gshow(0);return}}
+ else if(!T.d||Object.keys(downs).length!==1){gshow(0);return} // touch: only while ONE finger is dragging
+ ghEl().style.transform="translate3d("+(mouse?e.clientX+12:e.clientX-24)+"px,"+(mouse?e.clientY+12:e.clientY-72)+"px,0)";
+ gshow(1)}
+document.addEventListener("pointerdown",function(e){if(e.pointerType!=="mouse"&&e.target&&e.target.id==="field")downs[e.pointerId]=1},true);
+document.addEventListener("pointermove",gmove,true);
 
 // ---------- a one-finger / mouse DRAG on the farm (called from the pan code) ----------
 var lastT="",tt=0;
@@ -95,13 +121,8 @@ window.plotDrag=function(e,cv,dx,dy){
  if(!T||cv.id!=="field"||!S||V||EDIT||CAM)return false; // false = the farm pans as before
  if(!T.d){if(Math.abs(dx)+Math.abs(dy)<8)return true;T.d=1;cv._drag=true;lastI=-1;act(cv,{clientX:e.clientX-dx,clientY:e.clientY-dy})} // include the plot where the finger started
  act(cv,e);return true};
-function up(){if(T){T.d=0;T.nc=0}lastI=-1;lastT=""}
+function up(e){if(T){T.d=0;T.nc=0}lastI=-1;lastT="";if(e){delete downs[e.pointerId];if(e.pointerType!=="mouse")gshow(0)}}
 document.addEventListener("pointerup",up,true);document.addEventListener("pointercancel",up,true);
-
-// ---------- a TAP on a ripe tree / farm animal (called from the field click, just before tapTree) ----------
-window.plotTree=function(t){var f=FTD[t.k];
- if(!S||V||EDIT||CAM||!f||t.s)return;
- if(nowT()-t.t>=f.ms&&(!T||T.t!=="h")){T={t:"h"};trayDraw()}};
 
 // ---------- floating "Harvest N" button: only visible when something is ready ----------
 var rb=null;
