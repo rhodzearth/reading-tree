@@ -127,5 +127,12 @@ window.onerror=function(m,u,l,c){var d=document.createElement("div");d.style.css
 <script src="farm/js/sheds/farm-chicken.js"></script>
 <script src="farm/js/game/plot-tools.js"></script>
 <script src="farm/js/core/99-boot.js"></script>
+<script>
+setTimeout(function(){try{
+var f=$("field"),t0=performance.now();for(var i=0;i<5;i++){drawNow();f.getContext("2d").getImageData(0,0,1,1)}
+var ms=((performance.now()-t0)/5).toFixed(0);
+alert("sz "+S.sz+" | dc "+(S.dc||[]).length+" | stored "+(S.dc||[]).filter(function(o){return o.s}).length+" | fl "+Object.keys(S.fl||{}).length+" | fr "+Object.keys(S.fr||{}).length+" | ft "+Object.keys(S.ft||{}).length+" | ls "+(S.ls||[]).length+" | np "+S.np+" | sc "+S.sc+" | Q "+Q.length+" | PERF "+PERF+" | draw "+ms+"ms | json "+Math.round(JSON.stringify(S).length/1024)+"KB");
+}catch(e){alert("diag error "+e.message)}},8000);
+</script>
 </body></html>
 </body></html>
