@@ -24,10 +24,11 @@ function mid(it,dy){return pos(it.c+(footW(it.k)-1)/2,it.r+(footH(it.k)-1)/2,dy)
 function shedOf(it){return shedList().filter(function(sd){return sd.cw&&sd.cw.indexOf(it.id)>=0})[0]}
 
 function scan(){var now=nowT(),o={crops:[],fruits:[],prods:[],moves:[]};
+ var SI={};shedList().forEach(function(sd){(sd.cw||[]).forEach(function(id){if(!SI[id])SI[id]=sd})});
  S.plots.forEach(function(p,i){var q=S.pp[i];if(p&&q&&isRipe(p))o.crops.push({i:i,p:p,q:q})});
  (S.dc||[]).forEach(function(it){var f=FTD[it.k];if(!f)return;
   if(!it.s){if(now-it.t>=f.ms)(f.animal?o.prods:o.fruits).push({it:it,f:f})}
-  else if(inShed(it)&&now-(it.t||0)>=f.ms)o.prods.push({it:it,f:f,sh:shedOf(it)})});
+  else if(SI[it.id]&&now-(it.t||0)>=f.ms)o.prods.push({it:it,f:f,sh:SI[it.id]})});
  shedList().forEach(function(sd){var c=sd.cc;if(!c)return;
   (sd.cf||[]).forEach(function(q){if(now-q.b>=c.g){o.moves.push({sd:sd,q:q});if(!q.m||now-q.m>=c.m)o.prods.push({sd:sd,q:q,c:c})}})});
  return o}
