@@ -6,7 +6,8 @@ var SVT=0,SVD=0; // save progress: SVT = changes counted in this save round, SVD
 function sv(){var b=$("saveBtn"),n=Q.length;
  if(!n&&!busy){SVT=0;SVD=0;b.innerHTML="&#128190;";return} // 100% saved: the save icon is back
  if(SVT<SVD+n)SVT=SVD+n;
- b.textContent=Math.min(99,Math.floor(SVD/SVT*100))}
+ var r=b.querySelector(".svRing");if(!r){b.innerHTML="<span class='svRing'></span>";r=b.firstChild}
+ r.textContent=Math.min(99,Math.floor(SVD/SVT*100))}
 function sendMany(L){CH++;L.forEach(function(x){Q.push(x)});qSave();sv();clearTimeout(QT);QT=setTimeout(pump,IDLE)}
 function kick(){clearTimeout(QT);pump()}
 function send(fn,args){CH++;Q.push([fn,args]);qSave();sv();clearTimeout(QT);QT=setTimeout(pump,IDLE)}

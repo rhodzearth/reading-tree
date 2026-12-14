@@ -20,6 +20,9 @@ canvas{display:block;touch-action:none;cursor:pointer}
 #idBar{flex:0 0 100%;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
 #idBar .pill{pointer-events:auto;font-size:11px;padding:3px 8px;max-width:48vw;overflow:hidden;text-overflow:ellipsis}
 #idBar #saveBtn{margin-left:auto;padding:3px 10px;font-size:13px}
+#saveBtn .svRing{display:inline-block;position:relative;width:20px;height:20px;line-height:20px;font-size:10px;font-weight:700;text-align:center;vertical-align:middle;margin:-3px 0}
+#saveBtn .svRing::before{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;animation:svSpin .8s linear infinite}
+@keyframes svSpin{to{transform:rotate(360deg)}}
 #botBar{position:fixed;left:0;right:0;bottom:0;z-index:11;display:flex;justify-content:center;gap:6px;padding:6px 6px calc(8px + env(safe-area-inset-bottom));background:transparent;pointer-events:none}
 #botBar .btn{pointer-events:auto;padding:6px 9px;font-size:16px}
 #botBar #seedChip img{width:22px!important;height:22px!important;margin:0!important}
