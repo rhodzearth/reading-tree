@@ -72,7 +72,7 @@ function editTap(cv,e){var p=ptr(cv,e),t=toTile(cv,p),tc=Math.floor(t[0]),tr=Mat
   var _ak=PBUY?null:curK(PEND||PLACING||SEL);if(_ak){var _aa=anch(tc,tr,_ak);tc=_aa[0];tr=_aa[1]}
  if(PBUY){if(!tileFree(tc,tr,null)){badTile(tc,tr);return}
   if(S.np>=S.max||S.coins<S.plotCost){PBUY=0;toast("You cannot buy a plot right now.");editUI();return}
-  var ni=S.np;S.coins-=S.plotCost;S.np++;S.plots.push(null);S.pp.push([tc,tr]);S.plotCost=30*(S.np-4);
+  var ni=S.np;S.coins-=S.plotCost;S.np++;S.plots.push(null);S.pp.push([tc,tr]);S.plotCost=S.fno>1?S.plotCost:30*(S.np-4);
   send("farmBuyPlot",[TOKEN]);send("farmPlotMove",[TOKEN,ni,tc,tr,0]);
   PBUY--;HOVT=null;paint();
   if(PBUY>0){editUI();drawAll();toast("\uD83D\uDFEB Plot placed. "+PBUY+" left - tap another free tile");return}

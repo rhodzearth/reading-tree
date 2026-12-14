@@ -7,7 +7,7 @@ function paint(){FW=FH=S.sz||8;prepItems();if(S._n!==S.now){S._n=S.now;S.off=S.n
  $("iTok").textContent="\u26AA "+(S.wf||0);
 
  $("buyPlot").textContent="\u2795";$("buyPlot").title=S.np>=S.max?"Plots full (expand land)":"New plot ("+S.plotCost+" coins)";$("buyPlot").style.opacity=S.np>=S.max?".5":"";
-  $("expBtn").textContent="\uD83C\uDFDE\uFE0F";$("expBtn").title=S.exp===null?"Farm is at the biggest size":"Expand to "+S.exp.sz+" x "+S.exp.sz+" \u2022 needs Level "+S.exp.lvl+" and "+S.exp.cost+" coins";$("expBtn").style.opacity=(S.exp&&(S.level<S.exp.lvl||S.coins<S.exp.cost))?".5":"";
+  $("expBtn").textContent="\uD83C\uDFDE\uFE0F";$("expBtn").title=S.exp===null?(canBuyFarm()?"Buy a new farm ("+FARM_PRICE_WF+" white fruits)":"Farm is at the biggest size"):"Expand to "+S.exp.sz+" x "+S.exp.sz+" \u2022 needs Level "+S.exp.lvl+" and "+S.exp.cost+" coins";$("expBtn").style.opacity=(S.exp&&(S.level<S.exp.lvl||S.coins<S.exp.cost))?".5":"";
  var sd=$("seeds"),sk=S.level+"|"+sel+"|"+S.crops.length+"|"+STAB;
  if(paint._sk!==sk){paint._sk=sk;sd.innerHTML="";
  S.crops.filter(function(c){return STAB==="f"?!!c.fl:!c.fl}).sort(function(a,b){return a.lvl-b.lvl||a.cost-b.cost}).forEach(function(c){var b=document.createElement("button"),lock=S.level<c.lvl;b.className="seed"+(sel===c.id?" on":"")+(lock?" lock":"");
@@ -30,7 +30,7 @@ function paint(){FW=FH=S.sz||8;prepItems();if(S._n!==S.now){S._n=S.now;S.off=S.n
  fitAll();drawAll();if(EDIT)editUI();
  if(lastLvl&&S.level>lastLvl)toast("\uD83C\uDF89 Level "+S.level+"! New seeds may be unlocked.");lastLvl=S.level;
 }
-function cacheS(){clearTimeout(cacheS.t);cacheS.t=setTimeout(function(){try{localStorage.setItem("farmS2_"+TOKEN.slice(-12),JSON.stringify(S))}catch(e){}},3000)}
+function cacheS(){clearTimeout(cacheS.t);cacheS.t=setTimeout(function(){try{localStorage.setItem("farmS2_"+TOKEN.slice(-12)+"_"+(window.FARM_ACTIVE||1),JSON.stringify(S))}catch(e){}},3000)}
 function setState(s){S=s;$("msg").style.display="none";$("main").style.display="";paint();cacheS();if(!setState.w){setState.w=1}}
 function act(fn,args,done){call(fn,args,function(s){setState(s);if(done)done(s)})}
 

@@ -2,7 +2,7 @@
 function buyPlotsBarn(n){var i,done=0,ni;
  for(i=0;i<n;i++){
   if(S.np>=S.max||S.coins<S.plotCost)break;
-  S.coins-=S.plotCost;ni=S.np;S.np++;S.plots.push(null);S.pp.push(null);S.plotCost=30*(S.np-4);
+  S.coins-=S.plotCost;ni=S.np;S.np++;S.plots.push(null);S.pp.push(null);S.plotCost=S.fno>1?S.plotCost:30*(S.np-4);
   send("farmBuyPlot",[TOKEN]);send("farmPlotMove",[TOKEN,ni,0,0,1]);done++}
  if(!done){toast("You cannot buy a plot right now.");return}
  paint();setEdit0(true);$("barnP").style.display="block";editUI();drawAll();
@@ -10,7 +10,7 @@ function buyPlotsBarn(n){var i,done=0,ni;
 function plotsDlg(){
  var dlg=$("dlg"),room=S.max-S.np,BS="width:46px;height:46px;font-size:26px;padding:0;line-height:1",mx,inp;
  function shut(){dlg.style.display="none"}
- function cost(n){var t=0,k;for(k=0;k<n;k++)t+=30*(S.np-4+k);return t}
+ function cost(n){var t=0,k;for(k=0;k<n;k++)t+=(S.fno>1?S.plotCost:30*(S.np-4+k));return t}
  function afford(){var n=0;while(n<room&&cost(n+1)<=S.coins)n++;return n}
  mx=afford();
  if(mx<1){toast("A new plot costs "+S.plotCost+" coins. You have "+S.coins+".");return}
@@ -31,7 +31,7 @@ function plotsDlg(){
  $("pqPl").onclick=function(){var n=cur();shut();setEdit0(true);PBUY=n;editUI();drawAll();toast("Tap a free tile to place plot 1 of "+n)};
  dlg.onclick=function(ev){if(ev.target===dlg)shut()}}
 // Expand: the question opens at once; saving + expanding happen only after you confirm
-$("expBtn").onclick=function(){var e=S.exp;if(!e){toast("\uD83C\uDFDE\uFE0F Your farm is already the biggest size: "+(S.sz||8)+" x "+(S.sz||8));return}
+$("expBtn").onclick=function(){var e=S.exp;if(!e&&canBuyFarm()){buyFarmDlg();return}if(!e){toast("\uD83C\uDFDE\uFE0F Your farm is already the biggest size: "+(S.sz||8)+" x "+(S.sz||8));return}
  if(S.level<e.lvl||S.coins<e.cost){var lvOk=S.level>=e.lvl,coOk=S.coins>=e.cost,tips=[];
   if(!lvOk){var xn=Math.max(0,10*(e.lvl-1)*(e.lvl-1)-S.xp),chn=Math.ceil(xn/200);tips.push("\uD83D\uDCD6 Read about "+chn+" more chapter"+(chn===1?"":"s")+" to reach level "+e.lvl+" ("+xn+" XP to go).")}
   if(!coOk)tips.push("\uD83E\uDE99 You need "+(e.cost-S.coins)+" more coins.");

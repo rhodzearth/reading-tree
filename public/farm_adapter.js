@@ -14,6 +14,7 @@ var FARM_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
     if (sess && sess.user && sess.user.id) window.FARM_TOKEN = "sb" + sess.user.id;
   } catch (e) {}
 
+    window.FARM_ACTIVE = Number(localStorage.getItem("farmActive_" + (window.FARM_TOKEN || "").slice(-12))) || 1;
   // old page call name -> farm function request (a[0] is the old token and is ignored)
   var MAP = {
     farmState:          function (a) { return { op: "state" }; },
