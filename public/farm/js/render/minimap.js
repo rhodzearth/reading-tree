@@ -68,6 +68,7 @@ function addPan(cv){var P={},st=null,pz=null,PR=0;
    if(pz.an===undefined)pz.an=an;da=an-pz.an;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;pz.an=an;pz.acc=(pz.acc||0)+da;
    zoomAt(d/pz.d,m[0]-r.left,m[1]-r.top,pz.m[0]-r.left,pz.m[1]-r.top);pz.d=d;pz.m=m;return}
   if(!st||e.pointerId!==st.id)return;var dx=e.clientX-st.x,dy=e.clientY-st.y;
+   if(window.plotDrag&&plotDrag(e,cv,dx,dy))return;
   if(!st.m){if(Math.abs(dx)+Math.abs(dy)<8)return;st.m=true;cv._drag=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}}
   cv._pan=[st.px+dx,st.py+dy];if(!PR)PR=requestAnimationFrame(function(){PR=0;fitMove(cv)})});
  function end(e){delete P[e.pointerId];if(cnt()<2)pz=null;
