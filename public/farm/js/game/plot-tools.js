@@ -63,7 +63,7 @@ function trayDraw(){var t=trayEl(),c;rdy();
  else{
   t.innerHTML="<div class='ti'>"+SICKLE+"</div><div class='tt'><b>Harvest</b>Swipe over ripe crops</div><button class='btn' id='ptAll'>Harvest all</button><button class='btn alt' id='ptX'>&#10005;</button>";
   $("ptAll").onclick=function(){stop();$("hAll").click()}}
- $("ptX").onclick=stop;t.style.display="flex"}
+ $("ptX").onclick=stop;t.style.bottom=(($("botBar")||{}).offsetHeight||0)+10+"px";t.style.display="flex"}
 function stop(){T=null;lastI=-1;if(tray)tray.style.display="none";rdy()}
 window.plotToolStop=stop;
 
@@ -109,6 +109,6 @@ function rdy(){var n=0,d;
  if(!rb){rb=document.createElement("button");rb.id="plReady";document.body.appendChild(rb);rb.onclick=function(){$("hAll").click()}}
  try{if(S&&!V&&!EDIT&&!CAM&&!T&&!document.hidden&&window.hvScan){d=hvScan();n=d.crops.length+d.fruits.length+d.prods.length+d.moves.length}}catch(e){}
  if(n!==rb._n){rb._n=n;rb.innerHTML="&#129530; Harvest <b>"+n+"</b>"}
- rb.style.display=n?"flex":"none"}
+ rb.style.bottom=(($("botBar")||{}).offsetHeight||0)+10+"px";rb.style.display=n?"flex":"none"}
 setInterval(rdy,1500);
 })();
