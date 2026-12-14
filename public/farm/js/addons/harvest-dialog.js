@@ -31,7 +31,7 @@ function scan(){var now=nowT(),o={crops:[],fruits:[],prods:[],moves:[]};
  shedList().forEach(function(sd){var c=sd.cc;if(!c)return;
   (sd.cf||[]).forEach(function(q){if(now-q.b>=c.g){o.moves.push({sd:sd,q:q});if(!q.m||now-q.m>=c.m)o.prods.push({sd:sd,q:q,c:c})}})});
  return o}
-
+window.hvScan=scan;
 function doCrops(L){var fl=[],xp=0,ops=[];
  L.forEach(function(o){var key=(o.p.b?"cb:":"c:")+o.p.c,s=(fl.length<90)?pos(o.q[0],o.q[1],FarmFX.top):null;
   rawAdd(key);xp+=cr(o.p.c).xp;S.plots[o.i]=null;ops.push(["farmHarvest",[TOKEN,o.i]]);if(s)fl.push({key:key,pos:s})});
