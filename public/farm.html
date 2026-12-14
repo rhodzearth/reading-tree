@@ -127,16 +127,5 @@ window.onerror=function(m,u,l,c){var d=document.createElement("div");d.style.css
 <script src="farm/js/sheds/farm-chicken.js"></script>
 <script src="farm/js/game/plot-tools.js"></script>
 <script src="farm/js/core/99-boot.js"></script>
-<script>
-setTimeout(function(){try{
-var f=$("field"),cx=f.getContext("2d"),res=[];
-function run(l){var t0=performance.now();for(var i=0;i<4;i++){drawNow();cx.getImageData(0,0,1,1)}res.push(l+" "+((performance.now()-t0)/4).toFixed(0)+"ms")}
-run("NOW");
-var sc=S.sc;S.sc="ocean";run("ocean");S.sc=sc;
-var dc=S.dc;S.dc=[];run("noItems");S.dc=dc;
-var pp=S.pp,pl=S.plots,np=S.np;S.pp=[];S.plots=[];S.np=0;run("noPlots");S.pp=pp;S.plots=pl;S.np=np;
-alert((S.username||"")+" id "+S.me+" | sc "+S.sc+" | zoom "+f._view.k.toFixed(2)+" | plots "+S.np+" | "+res.join(" | "));
-}catch(e){alert("diag error "+e.message)}},8000);
-</script>
 </body></html>
 </body></html>
