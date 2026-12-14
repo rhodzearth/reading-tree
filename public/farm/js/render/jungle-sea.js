@@ -654,7 +654,11 @@ function jgWallBuild(L){
 function jgWallNow(){
  var L=jgLayout(G.P),key=L.c0+","+L.c1+","+L.r0+","+L.r1,i;
  if(!JG_WALL_CACHE||JG_WALL_KEY!==key){JG_WALL_CACHE=jgWallBuild(L);JG_WALL_KEY=key}
- for(i=0;i<JG_WALL_CACHE.length;i++)jgDraw(JG_WALL_CACHE[i])}
+ for(i=0;i<JG_WALL_CACHE.length;i++){
+  var it=JG_WALL_CACHE[i],p=Pp(it.c,it.r);
+  if(p[0]<VW.x0-260||p[0]>VW.x1+260||p[1]<VW.y0-260||p[1]>VW.y1+260)continue;
+  if(LOD>1&&(it.t==="sapling"||it.t==="bushBig"))continue;
+  jgDraw(it)}}
  // ===== WILD COWS (herds in jungle meadows) =====
 // A few herds live in grassy clearings in the back jungle. Cows are drawn live (not cached) so they can walk, graze and swing the tail.
 // The cow picture is copied from drawCow in cow-shed-dialog.js. Only the size and the position are different.
