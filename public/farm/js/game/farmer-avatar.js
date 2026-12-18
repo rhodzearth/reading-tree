@@ -29,6 +29,9 @@ END MAP ================================ */
   if(!im){im=IM[G]=new Image();im.onload=function(){if(IM[G]===im)draw()};im.src=SRC+G+".png"}
   return im.complete&&im.naturalWidth?im:null}
  function oval(c,x,y,rx,ry,f){c.beginPath();c.ellipse(x,y,rx,ry,0,0,6.2832);c.fillStyle=f;c.fill()}
+ // the new, larger portrait (farm/img/farmer_<m|f>_avatar.png). Loaded once per gender, like the sheet.
+ var AV={};
+ function avatarImg(){var a=AV[G];if(!a){a=AV[G]=new Image();a.onload=function(){if(AV[G]===a)draw()};a.src=SRC+G+"_avatar.png"}return a.complete&&a.naturalWidth?a:null}
  function draw(){
   var cv=$("fmAv");if(!cv)return;
   var c=cv.getContext("2d"),k=cv.width/64,im=sheet(),g;
@@ -38,7 +41,9 @@ END MAP ================================ */
   c.globalAlpha=.9;oval(c,10,57,34,13,"#82bb55");oval(c,58,58,30,13,"#6aa443");
   c.fillStyle="#b53b2f";c.fillRect(44,39,13,9);c.beginPath();c.moveTo(42.5,39.5);c.lineTo(50.5,33);c.lineTo(58.5,39.5);c.closePath();c.fillStyle="#8f2a22";c.fill();
   c.fillStyle="#f1e6d2";c.fillRect(48.3,42,4.4,6);c.globalAlpha=1;
-  if(im)c.drawImage(im,0,480,168,168,1,5,62,62);
+  var av=avatarImg();
+  if(av)c.drawImage(av,1,5,62,62);                 // new portrait
+  else if(im)c.drawImage(im,0,480,168,168,1,5,62,62); // old portrait, used until the new file loads
   else{c.font="34px serif";c.textAlign="center";c.textBaseline="middle";c.fillStyle="#000";c.fillText(G==="f"?"\uD83D\uDC69\u200D\uD83C\uDF3E":"\uD83D\uDC68\u200D\uD83C\uDF3E",32,36)}
   c.restore();
   c.beginPath();c.arc(32,32,30,0,6.2832);c.lineWidth=2.4;c.strokeStyle="#fff";c.stroke();
