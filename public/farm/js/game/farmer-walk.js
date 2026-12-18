@@ -82,21 +82,28 @@ END MAP ================================ */
  function tipOf(x,y,m,ang,cs){var c=Math.cos(ang),s=Math.sin(ang),lx=22*cs,ly=-5*cs;return[x+m*(lx*c-ly*s),y+lx*s+ly*c]}
  function can(x,y,m,ang,cs){
   X.translate(x,y);X.scale(m,1);X.rotate(ang);
-  X.strokeStyle="#1d4a1a";X.lineWidth=1.6*cs;X.beginPath();X.arc(0,-6*cs,7*cs,Math.PI*1.08,Math.PI*1.92);X.stroke();          // handle
-  X.fillStyle="#3f9a3a";X.beginPath();X.moveTo(-9*cs,-6*cs);X.lineTo(9*cs,-6*cs);X.lineTo(11*cs,9*cs);X.lineTo(-11*cs,9*cs);X.closePath();X.fill();X.stroke(); // body
-  X.fillStyle="rgba(255,255,255,.35)";X.fillRect(-7*cs,-3*cs,2.5*cs,10*cs);                                                          // shine
-  X.fillStyle="#2f7d2c";X.beginPath();X.moveTo(9*cs,1*cs);X.lineTo(22*cs,-5*cs);X.lineTo(22*cs,-2*cs);X.lineTo(10*cs,6*cs);X.closePath();X.fill(); // spout
-  X.fillStyle="#1d4a1a";X.fillRect(20*cs,-7*cs,4*cs,5*cs)}                                                                              // rose
- // a thin curved stream from the spout, falling drops with a highlight, and a splash with spreading rings where they land
- function pour(t,tx,ty,sx,sy){var s=FARMER_SCALE,i,p,x,y,r,ph,a;
-  X.strokeStyle="rgba(120,190,255,.5)";X.lineWidth=1.3*s;X.lineCap="round";X.beginPath();X.moveTo(sx,sy);
-  X.quadraticCurveTo((sx+tx)/2+Math.sin(t/120)*s,(sy+ty)/2-4*s,tx,ty);X.stroke();
-  for(i=0;i<9;i++){p=(t/420+i/9)%1;x=sx+(tx-sx)*p;y=sy+(ty-sy)*p-6*s*Math.sin(p*Math.PI);r=(1.6-.6*p)*s+.4;
-   X.fillStyle="rgba(80,165,245,.9)";X.beginPath();X.ellipse(x,y,r*.8,r*1.2,0,0,6.2832);X.fill();
-   X.fillStyle="rgba(255,255,255,.8)";X.beginPath();X.arc(x-r*.3,y-r*.4,r*.3,0,6.2832);X.fill()}
-  ph=(t/480)%1;X.strokeStyle="rgba(150,210,255,"+(.7*(1-ph))+")";X.lineWidth=1*s;X.beginPath();X.ellipse(tx,ty,(2+7*ph)*s,(2+7*ph)*s*.45,0,0,6.2832);X.stroke();
-  for(i=0;i<5;i++){p=(t/380+i/5)%1;a=i*1.26+.3;x=tx+Math.cos(a)*(2+7*p)*s;y=ty+Math.sin(a)*(1+3*p)*s-5*s*Math.sin(p*Math.PI);
-   X.fillStyle="rgba(80,165,245,"+(.9*(1-p))+")";X.beginPath();X.arc(x,y,1.1*s+.3,0,6.2832);X.fill()}}
+  X.lineJoin="round";X.lineCap="round";
+  X.strokeStyle="#1d4a1a";X.lineWidth=1.4*cs;
+  X.beginPath();X.arc(0,-6*cs,6.5*cs,Math.PI*1.1,Math.PI*1.9);X.stroke();                 // handle
+  X.fillStyle="#44a646";X.beginPath();X.moveTo(-8*cs,-6*cs);X.lineTo(8*cs,-6*cs);X.quadraticCurveTo(11*cs,-6*cs,11*cs,-2*cs);
+  X.lineTo(10*cs,8*cs);X.quadraticCurveTo(10*cs,10*cs,8*cs,10*cs);X.lineTo(-8*cs,10*cs);X.quadraticCurveTo(-10*cs,10*cs,-10*cs,8*cs);
+  X.lineTo(-11*cs,-2*cs);X.quadraticCurveTo(-11*cs,-6*cs,-8*cs,-6*cs);X.closePath();X.fill();X.stroke();   // body
+  X.fillStyle="rgba(255,255,255,.4)";X.fillRect(-7*cs,-3*cs,2*cs,9*cs);                   // highlight
+  X.fillStyle="#2f7d2c";X.beginPath();X.moveTo(9*cs,0);X.lineTo(22*cs,-6*cs);X.lineTo(22*cs,-3*cs);X.lineTo(10*cs,5*cs);X.closePath();X.fill(); // spout
+  X.fillStyle="#1d4a1a";X.fillRect(20*cs,-8*cs,4*cs,5*cs)}                              // rose
+ // thin swaying stream from the spout, drops that fall with gravity, and one splash ring with small droplets
+ function pour(t,tx,ty,sx,sy){var s=FARMER_SCALE,i,p,x,y,r,ph,a,e,sw=Math.sin(t/160)*1.5*s;
+  X.strokeStyle="rgba(110,185,245,.6)";X.lineWidth=1.5*s;X.beginPath();X.moveTo(sx,sy);
+  X.quadraticCurveTo((sx+tx)/2+sw,(sy+ty)/2,tx,ty);X.stroke();
+  for(i=0;i<6;i++){p=(t/380+i/6)%1;x=sx+(tx-sx)*p+sw*(1-p);y=sy+(ty-sy)*p*p;r=(1.9-.8*p)*s+.3;
+   X.fillStyle="rgba(80,165,245,"+(p>.85?(1-p)/.15*.9:.9)+")";
+   X.beginPath();X.ellipse(x,y,r*.8,r*1.2,0,0,6.2832);X.fill()}
+  ph=(t/520)%1;e=1-(1-ph)*(1-ph);
+  X.strokeStyle="rgba(150,210,255,"+(.65*(1-ph))+")";X.lineWidth=1*s;X.beginPath();
+  X.ellipse(tx,ty,(1.5+7*e)*s,(1.5+7*e)*s*.45,0,0,6.2832);X.stroke();
+  for(i=0;i<4;i++){a=i*1.57+.8;p=(ph+i*.11)%1;e=1-(1-p)*(1-p);
+   x=tx+Math.cos(a)*(2+6*e)*s;y=ty+Math.sin(a)*(1+2.5*e)*s-4*s*Math.sin(p*Math.PI);
+   X.fillStyle="rgba(80,165,245,"+(.85*(1-p))+")";X.beginPath();X.arc(x,y,(.9+.4*(1-p))*s+.2,0,6.2832);X.fill()}}
  window.farmerDraw=function(t){
   if(!D)return;
   var im=sheet(D.g);if(!im)return;
@@ -109,7 +116,7 @@ END MAP ================================ */
   X.drawImage(im,i*CW,row*CH,CW,CH,-40*sc,-108*sc,CW*sc,CH*sc);X.restore();
   if(D.water||D.carry){
    hx=D.x+14*sc*m;hy=D.y-46*sc;cs=sc*1.6;
-   ang=D.water?.95+.12*Math.sin(t/300):-.2+.05*Math.sin(t/200); // tilted over the plant while watering, held upright while walking
+   ang=D.water?.98+.1*Math.sin(t/420):-.2+.05*Math.sin(t/200); // tilted over the plant while watering, held upright while walking
    X.save();can(hx,hy,m,ang,cs);X.restore();
    if(D.water){tp=tipOf(hx,hy,m,ang,cs);X.save();pour(t,D.x,D.y-4*sc,tp[0],tp[1]);X.restore()}}};
 })();
