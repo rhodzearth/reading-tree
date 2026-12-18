@@ -1,7 +1,40 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><title>Reading Farm</title>
 <link rel="stylesheet" href="farm/css/base.css"><link rel="stylesheet" href="farm/css/panels.css"></head><body>
-<div id="msg" style="display:none"></div>
+<!-- ===== FARM LOADING BAR START ===== -->
+<div id="farmCover" style="position:fixed;inset:0;z-index:49;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#faf6ea;color:#2b2416;font-family:sans-serif;transition:opacity .3s">
+<div style="font-size:48px">&#127806;</div>
+<div style="font-size:20px;font-weight:bold;margin:8px 0 18px">Reading Farm</div>
+<div style="width:70%;max-width:320px;height:10px;border-radius:5px;background:rgba(0,0,0,.12);overflow:hidden"><div id="farmCoverBar" style="width:0;height:100%;background:#2f7d32;border-radius:5px"></div></div>
+<div id="farmCoverPct" style="margin-top:10px;font-size:14px">0%</div>
+<div id="farmCoverMsg" style="margin-top:10px;font-size:13px;max-width:80%;text-align:center;display:none"></div>
+<button id="farmCoverRetry" type="button" style="display:none;margin-top:12px;padding:9px 20px;border:0;border-radius:99px;background:#2f7d32;color:#fff;font-size:15px" onclick="location.reload()">Try again</button>
+</div>
+<script>
+var FCOV=(function(){
+ var cv=document.getElementById("farmCover"),bar=document.getElementById("farmCoverBar"),pct=document.getElementById("farmCoverPct"),
+  cur=0,goal=0,gone=false,fin=false,closing=false,tm=0;
+ try{if(localStorage.getItem("treeNight")==="1"){cv.style.background="#14181a";cv.style.color="#e4e8dc"}}catch(e){}
+ function draw(){bar.style.width=cur+"%";pct.textContent=cur+"%"}
+ function hide(){if(gone)return;gone=true;clearInterval(tm);tm=0;cv.style.opacity="0";setTimeout(function(){cv.style.display="none"},320)}
+ function tick(){
+  var m=document.getElementById("msg");
+  if(m&&m.style.display!=="none"){hide();return}
+  if(!fin&&goal<88)goal+=0.4;
+  var g=Math.floor(goal);
+  if(cur<g){cur=Math.min(g,cur+Math.max(1,Math.ceil((g-cur)/5)));draw()}
+  if(fin&&cur>=100&&!closing){closing=true;setTimeout(hide,200)}}
+ tm=setInterval(tick,80);
+ return{
+  to:function(p){if(p>goal)goal=p},
+  done:function(){fin=true;goal=100},
+  fail:function(m){clearInterval(tm);tm=0;pct.textContent="Could not load your farm";
+   var e=document.getElementById("farmCoverMsg");e.textContent=m||"";e.style.display="block";
+   document.getElementById("farmCoverRetry").style.display="inline-block"}
+ }})();
+</script>
+<!-- ===== FARM LOADING BAR END ===== -->
+  <div id="msg" style="display:none"></div>
 <div id="main" style="display:none">
  <canvas id="bgGrass"></canvas>
  <canvas id="mini"></canvas>

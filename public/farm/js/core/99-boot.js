@@ -1,3 +1,4 @@
-if(!TOKEN)showMsg("Please log in to the Reading Tree first, then open Reading Farm from Settings > Games.");else{try{var cs=JSON.parse(localStorage.getItem("farmS2_"+TOKEN.slice(-12)+"_"+(window.FARM_ACTIVE||1))||"null");if(cs&&cs.plots&&cs.pp){cs.out=null;cs.now=0;S=cs;$("main").style.display="";paint()}}catch(e){}
+function bootLoad(){FCOV.to(30);call("farmState",[TOKEN],function(s){FCOV.to(90);try{setState(s);$("main").style.display=""}finally{FCOV.done()}if(Q.length)kick()},function(m){FCOV.fail(m)})}
+if(!TOKEN)showMsg("Please log in to the Reading Tree first, then open Reading Farm from Settings > Games.");else{FCOV.to(10);
  try{Q=JSON.parse(localStorage.getItem(QK)||"[]")||[]}catch(e){Q=[]}
- if(Q.length){kick();flush(load)}else load()}
+ bootLoad()}
