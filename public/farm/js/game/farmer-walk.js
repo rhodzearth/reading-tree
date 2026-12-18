@@ -123,16 +123,18 @@ END MAP ================================ */
  window.farmerDraw=function(t){
   if(!D)return;
   var im=sheet(D.g);if(!im)return;
-  var walk=F&&F.m===1,sc=FARMER_SCALE,m=D.mir?-1:1,i,row,br,hx,hy,ang,cs,tp;
-  // watering uses the wave frames as a stand-in (the sheet has no watering pose); back-facing rows have no wave frames
-  i=walk?Math.floor(((t/WALK_MS)%1)*8)%8:D.water?(D.back?8:9+(Math.floor(t/300)&1)):(D.wave&&!D.back)?9+(Math.floor(t/260)&1):8;
+  var walk=F&&F.m===1,sc=FARMER_SCALE,m=D.mir?-1:1,i,row,br,a,hx,hy,ang,cs=sc*.5,L=22*sc,sx,sy,tp;
+  // walking: the real walk frames. watering: the standing frame (arm at the side, reaching forward with the can).
+  i=walk?Math.floor(((t/WALK_MS)%1)*8)%8:(D.wave&&!D.back&&!D.water&&!D.carry)?9+(Math.floor(t/260)&1):8;
   row=(D.back?2:0)+(D.mir?1:0);br=walk?0:Math.sin(t/900)*.012;
   X.fillStyle="rgba(10,20,5,.3)";X.beginPath();X.ellipse(D.x+2,D.y,9*sc+3,3.6*sc+1.2,0,0,7);X.fill();
   X.save();X.translate(D.x,D.y);if(br)X.scale(1,1+br);
   X.drawImage(im,i*CW,row*CH,CW,CH,-40*sc,-108*sc,CW*sc,CH*sc);X.restore();
-  if(D.water||D.carry){
-   hx=D.x+14*sc*m;hy=D.y-46*sc;cs=sc*1.6;
-   ang=D.water?.98+.1*Math.sin(t/420):-.2+.05*Math.sin(t/200); // tilted over the plant while watering, held upright while walking
-   X.save();can(hx,hy,m,ang,cs);X.restore();
-   if(D.water){tp=tipOf(hx,hy,m,ang,cs);X.save();pour(t,D.x,D.y-4*sc,tp[0],tp[1]);X.restore()}}};
+  if(walk||D.water){
+   sx=D.x+8*sc*m;sy=D.y-70*sc;                                  // shoulder of the hand that holds the can
+   if(D.water){a=.85;ang=.95+.08*Math.sin(t/420)}               // arm reaches forward, can tipped over the plant
+   else{a=Math.sin((t/WALK_MS)*Math.PI*2)*.35;ang=-a*.6}        // arm swings with the step, can follows the swing
+   hx=sx+m*L*Math.sin(a);hy=sy+L*Math.cos(a);                   // hand: arm length L from the shoulder
+   X.save();can(hx,hy+10*cs,m,ang,cs);X.restore();              // can handle sits in the hand
+   if(D.water){tp=tipOf(hx,hy+10*cs,m,ang,cs);X.save();pour(t,D.x+m*6*sc,D.y-2*sc,tp[0],tp[1]);X.restore()}}};
 })();
