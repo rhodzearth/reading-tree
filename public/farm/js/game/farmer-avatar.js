@@ -8,7 +8,7 @@ LOAD: farm.html, just above core/99-boot.js (after plot-tools.js).
 END MAP ================================ */
 (function(){
  var KEY="farmerG_"+String(typeof TOKEN==="string"?TOKEN:"").slice(-12),G="m",T=0,el=null,old=window.toast;
- try{G=localStorage.getItem(KEY)==="f"?"f":"m"}catch(e){}
+ try{G=localStorage.getItem(KEY)==="f"?"f":"m"}catch(e){}window.FARMER_G=G;
 
  // ---- style (injected, so base.css and panels.css stay untouched) ----
  var st=document.createElement("style");
@@ -119,7 +119,7 @@ END MAP ================================ */
  window.addEventListener("click",function(e){
   if(e.target!==av)return;
   e.stopPropagation();e.preventDefault();
-  G=G==="f"?"m":"f";try{localStorage.setItem(KEY,G)}catch(x){}
+  G=G==="f"?"m":"f";window.FARMER_G=G;try{localStorage.setItem(KEY,G)}catch(x){}
   draw();say(G==="f"?"Hi! I'm your farmer girl now \uD83D\uDC69\u200D\uD83C\uDF3E (tap me to change)":"Hi! I'm your farmer boy now \uD83D\uDC68\u200D\uD83C\uDF3E (tap me to change)");
  },true);
 
