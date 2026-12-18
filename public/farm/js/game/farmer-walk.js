@@ -19,22 +19,26 @@ END MAP ================================ */
  // ================= where he/she goes =================
  function free(c,r){return !!PL.walk[kk(c,r)]}   // only plot tiles can be walked on
  function kk(c,r){return(c+2048)*4096+r+2048}
- function scan(){var i,q,k,n=0,cn=0,w={},c={};
-  for(i=0;i<S.np;i++){q=S.pp[i];if(!q)continue;k=kk(q[0],q[1]);w[k]=1;n++;if(S.plots[i]){c[k]=1;cn++}}
-  PL={walk:w,crop:c,n:n,cn:cn}}
- // breadth-first search over plot tiles: the nearest planted plot (not the one just watered), or [] if he stands on the only one
- function route(){var sc=F.c,sr=F.r,ks=kk(sc,sr),q=[[sc,sr]],prev={},seen={},h=0,cur,kc,j,nb,nk,out,x,kx;
+ function scan(){var i,q,k,n=0,cn=0,w={},c={},ord=[];
+  for(i=0;i<S.np;i++){q=S.pp[i];if(!q)continue;k=kk(q[0],q[1]);w[k]=1;n++;if(S.plots[i]){c[k]=1;cn++;ord.push([q[0],q[1]])}}
+  PL={walk:w,crop:c,n:n,cn:cn,order:ord}}
+ // one search over plot tiles from the farmer's tile; then the next planted plot in plot-number order (1 -> last -> 1 ...)
+ // that can be reached is chosen. Unreachable plots are skipped.
+ function route(){var sc=F.c,sr=F.r,ks=kk(sc,sr),q=[[sc,sr]],prev={},seen={},h=0,cur,j,nb,nk,n=PL.order.length,i,t,tk,out,x,kx;
+  if(!n)return null;
   seen[ks]=1;
-  while(h<q.length){cur=q[h++];kc=kk(cur[0],cur[1]);
-   if(PL.crop[kc]&&kc!==F.lk){out=[];x=cur;kx=kc;
-    while(kx!==ks){out.unshift(x);x=prev[kx];kx=kk(x[0],x[1])}
-    return out}
+  while(h<q.length){cur=q[h++];
    for(j=0;j<4;j++){nb=[cur[0]+DIRS[j][0],cur[1]+DIRS[j][1]];nk=kk(nb[0],nb[1]);
     if(seen[nk]||!PL.walk[nk])continue;seen[nk]=1;prev[nk]=cur;q.push(nb)}}
-  return PL.crop[ks]?[]:null}
+  for(i=0;i<n;i++){t=PL.order[(F.ti+i)%n];tk=kk(t[0],t[1]);
+   if(!seen[tk])continue;
+   out=[];x=t;kx=tk;
+   while(kx!==ks){out.unshift(x);x=prev[kx];kx=kk(x[0],x[1])}
+   F.ti=((F.ti+i)+1)%n;return out}
+  return null}
  function disp(c,r){return(typeof CR!=="undefined"&&CR&&typeof rp==="function")?rp(c+.5,r+.5):[c+.5,r+.5]}
  function spawn(){var i,q,s=null;for(i=0;i<S.np;i++){q=S.pp[i];if(!q)continue;if(!s)s=q;if(S.plots[i]){s=q;break}}
-  return s?{c:s[0],r:s[1],nc:s[0],nr:s[1],u:0,m:0,n:0,until:0,hc:s[0],hr:s[1],dc:1,dr:0,fb:0,fm:0,wv:0,wp:[],w:0,lk:-1}:null}
+  return s?{c:s[0],r:s[1],nc:s[0],nr:s[1],u:0,m:0,n:0,until:0,hc:s[0],hr:s[1],dc:1,dr:0,fb:0,fm:0,wv:0,wp:[],w:0,lk:-1,ti:0}:null}
  function pick(){var o=DIRS.slice().sort(function(){return Math.random()-.5}),i,d,nc,nr,a,b,dx,dy;
   if((F.dc||F.dr)&&Math.random()<.65)o.unshift([F.dc,F.dr]);
   for(i=0;i<o.length;i++){d=o[i];nc=F.c+d[0];nr=F.r+d[1];
@@ -72,19 +76,40 @@ END MAP ================================ */
   if(!tick(t))return;
   fc=F.c+(F.nc-F.c)*F.u;fr=F.r+(F.nr-F.r)*F.u;
   q=disp(fc,fr);p=Pp(q[0],q[1]);
-  D={x:p[0],y:p[1],g:g,back:F.m?F.fb:0,mir:F.fm,wave:!F.m&&F.wv>t,water:F.m===2};
+  D={x:p[0],y:p[1],g:g,back:F.m?F.fb:0,mir:F.fm,wave:!F.m&&F.wv>t,water:F.m===2,carry:F.m===1&&!!F.w};
   list.push([q[0]+q[1]+1.5,-2,null])};
+ // ---- watering can and water: drawn in the farmer's right hand ----
+ function tipOf(x,y,m,ang,cs){var c=Math.cos(ang),s=Math.sin(ang),lx=22*cs,ly=-5*cs;return[x+m*(lx*c-ly*s),y+lx*s+ly*c]}
+ function can(x,y,m,ang,cs){
+  X.translate(x,y);X.scale(m,1);X.rotate(ang);
+  X.strokeStyle="#1d4a1a";X.lineWidth=1.6*cs;X.beginPath();X.arc(0,-6*cs,7*cs,Math.PI*1.08,Math.PI*1.92);X.stroke();          // handle
+  X.fillStyle="#3f9a3a";X.beginPath();X.moveTo(-9*cs,-6*cs);X.lineTo(9*cs,-6*cs);X.lineTo(11*cs,9*cs);X.lineTo(-11*cs,9*cs);X.closePath();X.fill();X.stroke(); // body
+  X.fillStyle="rgba(255,255,255,.35)";X.fillRect(-7*cs,-3*cs,2.5*cs,10*cs);                                                          // shine
+  X.fillStyle="#2f7d2c";X.beginPath();X.moveTo(9*cs,1*cs);X.lineTo(22*cs,-5*cs);X.lineTo(22*cs,-2*cs);X.lineTo(10*cs,6*cs);X.closePath();X.fill(); // spout
+  X.fillStyle="#1d4a1a";X.fillRect(20*cs,-7*cs,4*cs,5*cs)}                                                                              // rose
+ // a thin curved stream from the spout, falling drops with a highlight, and a splash with spreading rings where they land
+ function pour(t,tx,ty,sx,sy){var s=FARMER_SCALE,i,p,x,y,r,ph,a;
+  X.strokeStyle="rgba(120,190,255,.5)";X.lineWidth=1.3*s;X.lineCap="round";X.beginPath();X.moveTo(sx,sy);
+  X.quadraticCurveTo((sx+tx)/2+Math.sin(t/120)*s,(sy+ty)/2-4*s,tx,ty);X.stroke();
+  for(i=0;i<9;i++){p=(t/420+i/9)%1;x=sx+(tx-sx)*p;y=sy+(ty-sy)*p-6*s*Math.sin(p*Math.PI);r=(1.6-.6*p)*s+.4;
+   X.fillStyle="rgba(80,165,245,.9)";X.beginPath();X.ellipse(x,y,r*.8,r*1.2,0,0,6.2832);X.fill();
+   X.fillStyle="rgba(255,255,255,.8)";X.beginPath();X.arc(x-r*.3,y-r*.4,r*.3,0,6.2832);X.fill()}
+  ph=(t/480)%1;X.strokeStyle="rgba(150,210,255,"+(.7*(1-ph))+")";X.lineWidth=1*s;X.beginPath();X.ellipse(tx,ty,(2+7*ph)*s,(2+7*ph)*s*.45,0,0,6.2832);X.stroke();
+  for(i=0;i<5;i++){p=(t/380+i/5)%1;a=i*1.26+.3;x=tx+Math.cos(a)*(2+7*p)*s;y=ty+Math.sin(a)*(1+3*p)*s-5*s*Math.sin(p*Math.PI);
+   X.fillStyle="rgba(80,165,245,"+(.9*(1-p))+")";X.beginPath();X.arc(x,y,1.1*s+.3,0,6.2832);X.fill()}}
  window.farmerDraw=function(t){
   if(!D)return;
   var im=sheet(D.g);if(!im)return;
-  var walk=F&&F.m===1,i,row,br,sc=FARMER_SCALE,j,fy;
+  var walk=F&&F.m===1,sc=FARMER_SCALE,m=D.mir?-1:1,i,row,br,hx,hy,ang,cs,tp;
   // watering uses the wave frames as a stand-in (the sheet has no watering pose); back-facing rows have no wave frames
   i=walk?Math.floor(((t/WALK_MS)%1)*8)%8:D.water?(D.back?8:9+(Math.floor(t/300)&1)):(D.wave&&!D.back)?9+(Math.floor(t/260)&1):8;
   row=(D.back?2:0)+(D.mir?1:0);br=walk?0:Math.sin(t/900)*.012;
   X.fillStyle="rgba(10,20,5,.3)";X.beginPath();X.ellipse(D.x+2,D.y,9*sc+3,3.6*sc+1.2,0,0,7);X.fill();
   X.save();X.translate(D.x,D.y);if(br)X.scale(1,1+br);
   X.drawImage(im,i*CW,row*CH,CW,CH,-40*sc,-108*sc,CW*sc,CH*sc);X.restore();
-  if(D.water){X.save();X.fillStyle="rgba(120,190,255,.9)";
-   for(j=0;j<3;j++){fy=(t/240+j/3)%1;X.beginPath();X.arc(D.x+(12+j*2)*sc,D.y-58*sc+fy*52*sc,1.6*sc+.6,0,6.2832);X.fill()}
-   X.restore()}};
+  if(D.water||D.carry){
+   hx=D.x+14*sc*m;hy=D.y-46*sc;cs=sc*1.6;
+   ang=D.water?.95+.12*Math.sin(t/300):-.2+.05*Math.sin(t/200); // tilted over the plant while watering, held upright while walking
+   X.save();can(hx,hy,m,ang,cs);X.restore();
+   if(D.water){tp=tipOf(hx,hy,m,ang,cs);X.save();pour(t,D.x,D.y-4*sc,tp[0],tp[1]);X.restore()}}};
 })();
