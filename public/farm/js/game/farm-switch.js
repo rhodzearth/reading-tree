@@ -8,7 +8,7 @@ function buyFarmDlg(){
   var dlg=$("dlg"),next=(S.fc||1)+1;
   if((S.wf||0)<FARM_PRICE_WF){toast("A new farm costs "+FARM_PRICE_WF+" white fruits. You have "+(S.wf||0)+".");return}
   $("dlgBody").innerHTML="<div style='font-size:38px;line-height:1'>\uD83C\uDFE1</div><div class='dtitle'>Buy new farm land?</div>"+
-    "<div class='dsub'>Your farm is 120 x 120. Farm "+next+" costs <b>"+FARM_PRICE_WF+" white fruits</b>. It starts with a copy of your barn. Coins, level and neighbors are shared with your other farms.</div>"+
+    "<div class='dsub'>Your farm is 120 x 120. Farm "+next+" costs <b>"+FARM_PRICE_WF+" white fruits</b>. It shares your barn with your other farms. Coins, level and neighbors are shared with your other farms.</div>"+
     "<div class='dbtns'><button class='btn alt' id='dNo'>No</button><button class='btn ok' id='dYes'>Yes</button></div>";
   dlg.style.display="flex";
   $("dNo").onclick=shutDlg;
@@ -44,7 +44,7 @@ function farmSwitchDlg(){
   for(i=1;i<=n;i++){
     rows+="<div class='drow'><button class='btn "+(i===farmNo()?"":"alt")+"' data-f='"+i+"' style='width:100%'>\uD83C\uDFE1 Farm "+i+(i===1?" (main)":"")+(i===farmNo()?" \u2713":"")+"</button></div>";
   }
-  $("dlgBody").innerHTML="<div class='dtitle'>Your farms</div><div class='dsub'>All your farms share coins, level and white fruits.</div>"+rows+
+  $("dlgBody").innerHTML="<div class='dtitle'>Your farms</div><div class='dsub'>All your farms share coins, level, white fruits and the barn.</div>"+rows+
     "<div class='dbtns'><button class='btn alt' id='dNo'>Close</button></div>";
   dlg.style.display="flex";
   $("dNo").onclick=shutDlg;
