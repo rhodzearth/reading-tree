@@ -123,7 +123,7 @@ END MAP ================================ */
  window.farmerDraw=function(t){
   if(!D)return;
   var im=sheet(D.g);if(!im)return;
-  var walk=F&&F.m===1,sc=FARMER_SCALE,m=D.mir?-1:1,i,row,br,a,hx,hy,ang,cs=sc*.5,L=22*sc,sx,sy,tp;
+  var walk=F&&F.m===1,sc=FARMER_SCALE,m=D.mir?-1:1,i,row,br,a,hx,hy,ang,cs=sc*.75,L=22*sc,sx,sy,tp;
   // walking: the real walk frames. watering: the standing frame (arm at the side, reaching forward with the can).
   i=walk?Math.floor(((t/WALK_MS)%1)*8)%8:(D.wave&&!D.back&&!D.water&&!D.carry)?9+(Math.floor(t/260)&1):8;
   row=(D.back?2:0)+(D.mir?1:0);br=walk?0:Math.sin(t/900)*.012;
