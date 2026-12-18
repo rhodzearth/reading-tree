@@ -107,19 +107,23 @@ END MAP ================================ */
   X.fillStyle="rgba(255,255,255,.4)";X.fillRect(-7*cs,-3*cs,2*cs,9*cs);                   // highlight
   X.fillStyle="#2f7d2c";X.beginPath();X.moveTo(9*cs,0);X.lineTo(22*cs,-6*cs);X.lineTo(22*cs,-3*cs);X.lineTo(10*cs,5*cs);X.closePath();X.fill(); // spout
   X.fillStyle="#1d4a1a";X.fillRect(20*cs,-8*cs,4*cs,5*cs)}                              // rose
- // thin swaying stream from the spout, drops that fall with gravity, and one splash ring with small droplets
- function pour(t,tx,ty,sx,sy){var s=FARMER_SCALE,i,p,x,y,r,ph,a,e,sw=Math.sin(t/160)*1.5*s;
-  X.strokeStyle="rgba(110,185,245,.6)";X.lineWidth=1.5*s;X.beginPath();X.moveTo(sx,sy);
-  X.quadraticCurveTo((sx+tx)/2+sw,(sy+ty)/2,tx,ty);X.stroke();
-  for(i=0;i<6;i++){p=(t/380+i/6)%1;x=sx+(tx-sx)*p+sw*(1-p);y=sy+(ty-sy)*p*p;r=(1.9-.8*p)*s+.3;
-   X.fillStyle="rgba(80,165,245,"+(p>.85?(1-p)/.15*.9:.9)+")";
-   X.beginPath();X.ellipse(x,y,r*.8,r*1.2,0,0,6.2832);X.fill()}
-  ph=(t/520)%1;e=1-(1-ph)*(1-ph);
-  X.strokeStyle="rgba(150,210,255,"+(.65*(1-ph))+")";X.lineWidth=1*s;X.beginPath();
-  X.ellipse(tx,ty,(1.5+7*e)*s,(1.5+7*e)*s*.45,0,0,6.2832);X.stroke();
-  for(i=0;i<4;i++){a=i*1.57+.8;p=(ph+i*.11)%1;e=1-(1-p)*(1-p);
-   x=tx+Math.cos(a)*(2+6*e)*s;y=ty+Math.sin(a)*(1+2.5*e)*s-4*s*Math.sin(p*Math.PI);
-   X.fillStyle="rgba(80,165,245,"+(.85*(1-p))+")";X.beginPath();X.arc(x,y,(.9+.4*(1-p))*s+.2,0,6.2832);X.fill()}}
+ // sprinkler spray: separate droplets leave the rose, arc out and land in a spread around the plant, then fade.
+ // wet spots mark where drops have landed. Positions come from fixed math (no random), so nothing jumps between frames.
+ function pour(t,tx,ty,sx,sy){var s=FARMER_SCALE,i,p,x,y,r,a,d,ux,uy,q;
+  // wet ground spots, drawn first so the drops sit on top
+  for(i=0;i<6;i++){q=(t/700+i/6)%1;a=(i*2.399)%6.283;d=(.35+.65*(((i*37)%11)/10))*8*s;
+   X.fillStyle="rgba(120,190,245,"+(.28*Math.sin(q*Math.PI))+")";
+   X.beginPath();X.ellipse(tx+Math.cos(a)*d,ty+Math.sin(a)*d*.45,(2.5+3*q)*s,(1.2+1.5*q)*s,0,0,6.2832);X.fill()}
+  // the drops: 14 droplets, staggered, each with its own landing spot in a fan around the plant
+  for(i=0;i<14;i++){
+   p=(t/700+i/14)%1;
+   a=(i*2.399)%6.283;
+   d=(.35+.65*(((i*37)%11)/10))*8*s;
+   ux=tx+Math.cos(a)*d;uy=ty+Math.sin(a)*d*.45;
+   x=sx+(ux-sx)*p;y=sy+(uy-sy)*p-16*s*Math.sin(p*Math.PI);
+   r=(1.3-.5*p)*s+.35;
+   X.fillStyle="rgba(90,170,245,"+(.95*(1-p*.4))+")";X.beginPath();X.arc(x,y,r,0,6.2832);X.fill();
+   X.fillStyle="rgba(255,255,255,.85)";X.beginPath();X.arc(x-r*.35,y-r*.35,r*.35,0,6.2832);X.fill()}}
  window.farmerDraw=function(t){
   if(!D)return;
   var im=sheet(D.g);if(!im)return;
