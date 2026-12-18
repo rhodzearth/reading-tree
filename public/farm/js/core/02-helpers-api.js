@@ -8,11 +8,12 @@ function goBack(p){var ref=document.referrer||"",base=ref.split("#")[0].split("?
  ok=!p&&ref.indexOf(location.origin)===0&&/(index\.html|\/)$/.test(base)&&history.length>1;
  if(ok){var n=HARM?2:1;HARM=false;HSKIP=true;history.go(-n);setTimeout(function(){window.location.href="index.html"},1800)}
  else window.location.href="index.html"+(p||"")}
-function openTree(){$("goTitle").textContent="Opening Reading Tree...";$("goLoading").style.display="flex";setTimeout(function(){goBack("")},120)}
-window.addEventListener("pageshow",function(){$("goLoading").style.display="none"});
-var BT=0;
-function busyShow(t){BT=Date.now();$("goTitle").textContent=t;$("goLoading").style.display="flex"}
-function busyHide(){setTimeout(function(){$("goLoading").style.display="none"},Math.max(0,550-(Date.now()-BT)))}
+function openTree(){busyShow("Opening Reading Tree...");setTimeout(function(){goBack("")},120)}
+window.addEventListener("pageshow",function(){clearInterval(BTM);BTM=0;BK++;$("goLoading").style.display="none"});
+var BT=0,BTM=0,BV=0,BK=0;
+function busyDraw(){var b=$("goBar"),p=$("goPct");if(b)b.style.width=BV+"%";if(p)p.textContent=BV+"%"}
+function busyShow(t){BT=Date.now();BK++;BV=0;busyDraw();$("goTitle").textContent=t;$("goLoading").style.display="flex";clearInterval(BTM);BTM=setInterval(function(){if(BV<90){BV+=Math.max(1,Math.ceil((90-BV)/12));busyDraw()}},100)}
+function busyHide(){var k=BK;clearInterval(BTM);BTM=0;BV=100;busyDraw();setTimeout(function(){if(k===BK)$("goLoading").style.display="none"},Math.max(350,700-(Date.now()-BT)))}
 function paintNight(){$("nightBtn").textContent=document.body.classList.contains("night")?"\u2600\uFE0F":"\uD83C\uDF19"}
 $("nightBtn").onclick=function(){var on=!document.body.classList.contains("night");document.body.classList.toggle("night",on);try{localStorage.setItem("treeNight",on?"1":"0")}catch(e){}paintNight();fitAll();drawAll()};
 paintNight();
