@@ -82,6 +82,7 @@
     authCheckpoint: function (t, i, v, p, a) { return rpc("auth_checkpoint", { p_i: i, p_v: v, p_p: p, p_a: a }); },
     authComplete: function (t, i, proof) { return rpc("auth_complete", { p_i: i, p_proof: proof || {} }); },
     authHarvest: function () { return rpc("auth_harvest"); },
+        leaderboardList: function () { return rpc("leaderboard_list"); },
 
     authNotes: function (t, ch, lang) { return rpc("auth_notes", { p_ch: ch, p_lang: lang || "eng" }); },
     authSaveNote: function (t, ch, verse, color, note, ranges, lang) {
