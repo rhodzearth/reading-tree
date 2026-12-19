@@ -1303,6 +1303,7 @@ function rcInView(p) { var vr = $("rtext").getBoundingClientRect(), r = p.getBou
 function rcBegin(i) { // a chapter is on screen: collect its verses, restore saved progress, ask the server if it counts
   var ps = $("rtext").querySelectorAll("p:not(.note)"), k;
   RC_JUST = -1; RC.finishing = false; RC.tries = 0;
+    RC.keep = false;
   RC.idx = i; RC.ready = false; RC.failed = false; RC.eligible = false; RC.verified = false; RC.need = 0; RC.wait = 0; RC.reward = 1; RC.active = 0; RC.paras = []; RC.needP = []; RC.seen = [];
   for (k = 0; k < ps.length; k++) { RC.paras.push(ps[k]); RC.needP.push(Math.max(1.5, wordsOf(ps[k]) * RC_SEC_PER_WORD)); RC.seen.push(0); }
   var sv = rcLoad(i);
@@ -1310,7 +1311,8 @@ function rcBegin(i) { // a chapter is on screen: collect its verses, restore sav
   rcMark(); rcPaint(); rcUI();
   RC.goneTo = -1;
   var o0 = rcFirstOpen();
-  if (sv && o0 > 0) { RC.goneTo = o0; rcGoto(o0, true); } // jump at once to where you stopped, without waiting for the server
+  if (SCROLLPOS[i] != null) { RC.goneTo = o0; RC.keep = true; $("rtext").scrollTop = SCROLLPOS[i]; } // came back after browsing: keep the screen exactly as it was
+else if (sv && o0 > 0) { RC.goneTo = o0; rcGoto(o0, true); } // jump at once to where you stopped, without waiting for the server
   rcStart(i, 0);
 }
 function rcStart(i, tries) {
@@ -1330,7 +1332,7 @@ function rcStart(i, tries) {
       if (RC.active > el + 2) RC.active = el; // never claim more reading time than the server has seen pass
       RC.verified = false;
       var o = rcFirstOpen();
-      if (o > 0 && o !== RC.goneTo) rcGoto(o, true); // only jump if the server knows a different spot than the one already shown
+      if (o > 0 && o !== RC.goneTo && !RC.keep) rcGoto(o, true); // only jump if the server knows a different spot than the one already shown
     } else { rcDrop(i); RC.active = 0; for (var k = 0; k < RC.seen.length; k++) RC.seen[k] = 0; }
     rcPaint(); rcUI();
   }, function (m) {
@@ -1458,7 +1460,8 @@ function rcFinish() { // ask the server to count this chapter (stays on the same
     else { RC.finishing = false; toast(m); }
   });
 }
-function view(i) { rcSave(); closeVerse(); viewIdx = Math.max(0, Math.min(CHAPTERS - 1, i)); show(); } // look at a chapter (never changes growth)
+var SCROLLPOS = {}; // where each chapter was scrolled to when you left it (this visit only)
+function view(i) { try { var bx = $("rtext"); if (bx.clientHeight > 0) SCROLLPOS[viewIdx] = bx.scrollTop; } catch (e) {} rcSave(); closeVerse(); viewIdx = Math.max(0, Math.min(CHAPTERS - 1, i)); show(); } // look at a chapter (never changes growth)
 function prevStep() { goChapter(viewIdx - 1, -1); }
 function nextStep() { goChapter(viewIdx + 1, 1); } // used by the arrow-right key; browsing never changes growth
 function jumpTo(i) { view(i); }
