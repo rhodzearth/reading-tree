@@ -1210,7 +1210,7 @@ function syncJump() { $("jump").value = viewIdx; } // keeps menu in step with Pr
 function updateBar() {
 var pct = Math.floor(progress / CHAPTERS * 100); // 100% only at the very end
 $("pbarFill").style.width = (progress / CHAPTERS * 100) + "%";
-$("pbarTxt").textContent = pct + "% complete \u00b7 " + progress + " of " + CHAPTERS + " chapters" + (progress === CHAPTERS ? " \u00b7 full tree" : "");
+$("pbarTxt").textContent = progress === CHAPTERS ? pct + "% complete \u00b7 " + progress + " of " + CHAPTERS + " chapters \u00b7 full tree" : ""; + "% complete \u00b7 " + progress + " of " + CHAPTERS + " chapters" + (progress === CHAPTERS ? " \u00b7 full tree" : "");
 var sEl = $("streak");
 if (streak > 0) { sEl.style.display = ""; sEl.textContent = "\uD83D\uDD25 " + streak + " day" + (streak === 1 ? "" : "s") + " in a row"; }
 else { sEl.style.display = "none"; }
@@ -1400,7 +1400,7 @@ function rcUI(paused) {
     a = document.createElement("a"); a.textContent = "Go there"; a.onclick = function () { view(curIdx); }; t.appendChild(a);
     $("rcFill").style.width = "0%"; return;
   }
-  var prize = progress === CHAPTERS ? " \u00b7 reward: " + RC.reward + " fruit" + (RC.reward === 1 ? "" : "s") : "";
+  var prize = ""; // reward text removed from the screen ? " \u00b7 reward: " + RC.reward + " fruit" + (RC.reward === 1 ? "" : "s") : "";
   if (RC.verified) { t.textContent = "\u2713 Reading complete" + prize; $("rcFill").style.width = "100%"; return; }
   var pct = Math.floor(s.pct * 100), o = rcFirstOpen();
   t.textContent = "\uD83D\uDCD6 Reading check: " + pct + "%" + prize + (paused === true ? " \u00b7 paused - scroll or tap to continue" : "");
