@@ -1023,14 +1023,13 @@ syncJump();
 updateBar();
 updateBasket();
 }
-var streak = 0; // consecutive days with a counted read (sent by the server; 0 = hidden)
 function applyState(st) { // the server's answer is the truth about this reader's growth, fruits and basket
 var nl = st.lang === "tgl" ? "tgl" : "eng";
 if (nl !== LANG) { LANG = nl; cache = {}; NOTES = {}; loadedIdx = -1; } // language changed: forget the other language's text and highlights
 if (typeof paintLang === "function") paintLang();
 progress = st.progress; fruits = st.fruits; tokens = st.tokens || 0; curIdx = st.cur || 0; curWait = st.curWait || 0; giftLeft = st.giftLeft != null ? st.giftLeft : 100; colors = st.colors || ["yellow"]; owned = st.owned || []; hlPrice = st.hlPrice || 50; shopPrices = st.shopPrices || {};
 if (st.id) myId = st.id;
-streak = st.streak || 0;
+window.streak = st.streak || 0;
 }
 
 // ============================================================
@@ -1055,9 +1054,11 @@ function updateBar() {
 var pct = Math.floor(progress / CHAPTERS * 100); // 100% only at the very end
 $("pbarFill").style.width = (progress / CHAPTERS * 100) + "%";
 $("pbarTxt").textContent = pct + "% complete \u00b7 " + progress + " of " + CHAPTERS + " chapters" + (progress === CHAPTERS ? " \u00b7 full tree" : "");
-var sEl = $("streak");
-if ((typeof streak === "number" ? streak : 0) > 0) { sEl.style.display = ""; sEl.textContent = "\uD83D\uDD25 " + streak + " day" + (streak === 1 ? "" : "s") + " in a row"; }
-else { sEl.style.display = "none"; }
+var sEl = $("streak"), n = window.streak || 0;
+if (sEl) {
+  if (n > 0) { sEl.style.display = ""; sEl.textContent = "\uD83D\uDD25 " + n + " day" + (n === 1 ? "" : "s") + " in a row"; }
+  else { sEl.style.display = "none"; }
+}
 }
 
 // ============================================================
