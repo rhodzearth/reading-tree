@@ -285,7 +285,7 @@ function ih(it){return it.fh||footH(it.k)}
   var cc2=cr(p.c),el=nowT()-p.t,pr=Math.max(0,Math.min(1,el/cc2.ms)),ripe=el>=cc2.ms,big=!!p.b;
   if(ripe){var pu=.5+.5*Math.sin(t/260);poly([a,b,d,e],null,"rgba(255,205,60,"+(.45+.5*pu)+")",2+pu*2.5)}
   for(k=0;k<PLS.length;k+=(LOD>1?4:kz<.6?2:1))plantS(p.c,Pp(c+PLS[k][0],r+PLS[k][1]),pr,ripe,t,big);
-  if(kz>=.4&&!QL)labels.push({C:C,txt:ripe?(big?"BIG! +"+cc2.sell*(S.bigMult||2):"Ripe! +"+cc2.sell):fmtDur(cc2.ms-el),ripe:ripe,big:big,t:t});
+  // plot countdown removed
  }
  function drawDeco(it){var fw=iw(it),fh=ih(it),bs=BSC[it.k]||1,p=Pp(it.c+fw/2,it.r+fh/2),ft=FTD[it.k],st=0,el;if(isF(it.k))st=(it.rot||0)&3;if(isF(it.k))st=(it.rot||0)&3;
   if(ft){el=nowT()-(it.t||0);st=el>=ft.ms?2:el/ft.ms>=.35?1:0;if(kz>=.4&&!QL)labels.push({C:p,txt:st===2?(ft.animal?"Ready! +":"Ripe! +")+ft.sell:fmtDur(ft.ms-el),ripe:st===2,big:false,t:t,up:Math.max(96,-(HB[it.k]||[0,-86])[1]+10)})}
