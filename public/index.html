@@ -1369,8 +1369,14 @@ function rcStats() { // verses are read in order, so progress is how much of the
   if (cov < 1) pct = Math.min(pct, 0.99);
   return { cov: cov, last: last, pct: pct };
 }
+function rcDialogOpen() { // true while any pop-up is on screen (settings, inbox, notes, gifts, leaderboard...), so reading time does not count
+  try { if (typeof modalOpen === "function" && modalOpen()) return true; } catch (e) {}
+  var lb = $("lbModal");
+  return !!(lb && lb.style.display && lb.style.display !== "none");
+}
 function rcTick() { // runs twice a second (same rules as before: verse must be on screen long enough, page visible, reader active)
   if (!RC.ready || !RC.eligible || RC.verified) return;
+    if (document.body.classList.contains("reading-hidden") || rcDialogOpen()) return; // panel hidden or a pop-up is open: the rail stops here
   if (document.visibilityState !== "visible" || Date.now() - RC.lastAct > IDLE_SEC * 1000) { rcUI(true); return; }
   var vr = $("rtext").getBoundingClientRect();
   if (vr.height <= 0) return; // reading panel hidden: nothing is being read
