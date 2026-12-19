@@ -465,7 +465,7 @@ class="setArrow">›</span></button>
 <!-- ===== READER PANEL (left): chapter title + JUMP menu + chapter text ===== -->
 <section id="reader"><div id="rhead"><div id="rtitle"></div><select id="jump" aria-label="Jump to chapter"></select><button id="night" title="Night mode" aria-label="Night mode">&#127769;</button><button id="hideRead" title="Hide reading panel" aria-label="Hide reading panel">Hide</button><button id="settingsBtn" title="Settings" aria-label="Settings" style="background:none; border:1px solid #b9ad88; border-radius:8px; padding:5px 8px; font-size:15px; cursor:pointer;">⚙️</button><button id="bellBtn" type="button" title="Inbox" aria-label="Inbox">🔔<span id="inboxBadge" class="ibBadge"></span></button></div><div id="pbar"><div id="pbarTxt">0% complete</div><div id="fsBox"><button id="fsMinus" type="button" aria-label="Smaller text">&minus;</button><button id="fsPlus" type="button" aria-label="Bigger text">+</button></div><div class="track"><div class="fill" id="pbarFill"></div></div></div><div id="rtext"></div>
 <!-- ===== CONTROLS (bottom of the reading panel): name + Log out, stage label, Prev, Finished/Next ===== -->
-<div id="ui"><div id="lbl">Loading...</div><div id="rcheck"><div id="rcTxt"></div><div class="track"><div class="fill" id="rcFill"></div></div></div><div id="fruitbar"><span id="basket">🪣 0</span><button id="harvest" type="button" style="display:none"><span class="fruitdot"></span> Harvest (<span id="fruitN">0</span>)</button></div><div style="display:none"><button id="prev" type="button"></button><button id="next" type="button"></button></div></div>
+<div id="ui"><div id="lbl">Loading...</div><div id="streak" style="display:none;font-weight:600;color:#e07b00;margin:4px 0"></div><div id="rcheck"><div id="rcTxt"></div><div class="track"><div class="fill" id="rcFill"></div></div></div><div id="fruitbar"><span id="basket">🪣 0</span><button id="harvest" type="button" style="display:none"><span class="fruitdot"></span> Harvest (<span id="fruitN">0</span>)</button></div><div style="display:none"><button id="prev" type="button"></button><button id="next" type="button"></button></div></div>
 
 <!-- ===== SETTINGS MODAL ===== -->
 <div id="settingsModal">
@@ -1179,12 +1179,14 @@ syncJump();
 updateBar();
 updateBasket();
 }
+var streak = 0; // consecutive days with a counted read (sent by the server; 0 = hidden)
 function applyState(st) { // the server's answer is the truth about this reader's growth, fruits and basket
 var nl = st.lang === "tgl" ? "tgl" : "eng";
 if (nl !== LANG) { LANG = nl; cache = {}; NOTES = {}; loadedIdx = -1; } // language changed: forget the other language's text and highlights
 if (typeof paintLang === "function") paintLang();
 progress = st.progress; fruits = st.fruits; tokens = st.tokens || 0; curIdx = st.cur || 0; curWait = st.curWait || 0; giftLeft = st.giftLeft != null ? st.giftLeft : 100; colors = st.colors || ["yellow"]; owned = st.owned || []; hlPrice = st.hlPrice || 50; shopPrices = st.shopPrices || {};
 if (st.id) myId = st.id;
+streak = st.streak || 0;
 }
 
 // ============================================================
@@ -1209,6 +1211,9 @@ function updateBar() {
 var pct = Math.floor(progress / CHAPTERS * 100); // 100% only at the very end
 $("pbarFill").style.width = (progress / CHAPTERS * 100) + "%";
 $("pbarTxt").textContent = pct + "% complete \u00b7 " + progress + " of " + CHAPTERS + " chapters" + (progress === CHAPTERS ? " \u00b7 full tree" : "");
+var sEl = $("streak");
+if (streak > 0) { sEl.style.display = ""; sEl.textContent = "\uD83D\uDD25 " + streak + " day" + (streak === 1 ? "" : "s") + " in a row"; }
+else { sEl.style.display = "none"; }
 }
 
 // ============================================================
