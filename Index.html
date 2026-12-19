@@ -1056,7 +1056,7 @@ var pct = Math.floor(progress / CHAPTERS * 100); // 100% only at the very end
 $("pbarFill").style.width = (progress / CHAPTERS * 100) + "%";
 $("pbarTxt").textContent = pct + "% complete \u00b7 " + progress + " of " + CHAPTERS + " chapters" + (progress === CHAPTERS ? " \u00b7 full tree" : "");
 var sEl = $("streak");
-if (streak > 0) { sEl.style.display = ""; sEl.textContent = "\uD83D\uDD25 " + streak + " day" + (streak === 1 ? "" : "s") + " in a row"; }
+if ((typeof streak === "number" ? streak : 0) > 0) { sEl.style.display = ""; sEl.textContent = "\uD83D\uDD25 " + streak + " day" + (streak === 1 ? "" : "s") + " in a row"; }
 else { sEl.style.display = "none"; }
 }
 
