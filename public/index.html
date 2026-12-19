@@ -395,6 +395,12 @@ body.night .nRow select, body.night .nRow button { background: #263036; color: #
 <div id="nList" class="nList"></div>
 <button id="notesClose" type="button">Back</button>
 </div></div>
+<div id="lbModal"><div class="acard">
+<h2 class="setTitle">🏆 Leaderboard</h2>
+<p class="asub" style="margin:0 0 10px;font-size:13px;color:#555">Readers with a reading streak. Only username, streak and chapters read are shown.</p>
+<div id="lbList"></div>
+<button id="lbClose" type="button">Back</button>
+</div></div>
 <div id="gamesModal"><div class="acard">
 <h2 class="setTitle">🎮 Games</h2>
 <div class="setList">
@@ -499,6 +505,7 @@ class="setArrow">›</span></button>
 <div class="setLabel">Fun</div>
 <div class="setList">
 <button type="button" class="setBtn" id="giftBtn"><span class="setIco">🎁</span><span class="setTxt">Gift fruits</span><span class="setArrow">›</span></button>
+<button type="button" class="setBtn" id="lbBtn"><span class="setIco">🏆</span><span class="setTxt">Leaderboard</span><span class="setArrow">›</span></button>
 <button type="button" class="setBtn" id="gamesBtn"><span class="setIco">🎮</span><span class="setTxt">Games</span><span class="setArrow">›</span></button>
 </div>
 
@@ -2295,7 +2302,7 @@ function focusReader() { // asks the browser to send keyboard presses to this pa
   } catch (e) {}
 }
 function modalOpen() { // true while a pop-up (settings, gift, login...) is on screen, so the arrow keys leave it alone
-  var ids = ["auth", "pw", "gift", "about", "welcome", "settingsModal", "notesModal", "gamesModal", "langModal", "goLoading", "nameModal", "logoutModal", "inboxModal", "adminModal"], k, m;
+  var ids = ["auth", "pw", "gift", "about", "welcome", "settingsModal", "notesModal", "gamesModal", "lbModal", "langModal", "goLoading", "nameModal", "logoutModal", "inboxModal", "adminModal"], k, m;
   for (k = 0; k < ids.length; k++) { m = $(ids[k]); if (m && m.style.display && m.style.display !== "none") return true; }
   return $("vp").classList.contains("open");
 }
@@ -2386,7 +2393,23 @@ body.night #sky .st { animation-play-state: running; }
 #treewrap { contain: layout paint; } /* picture repaints stay inside the tree area */
 #rtext { contain: layout paint; overscroll-behavior: contain; } /* text scrolling is isolated from the picture */
 
-
+/* ---- LEADERBOARD DIALOG ---- */
+#lbModal { position: fixed; inset: 0; z-index: 64; display: none; align-items: center; justify-content: center; background: rgba(243,247,238,.96); padding: 16px; overflow-y: auto; }
+#lbModal .acard { width: 100%; max-width: 380px; background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 6px 24px rgba(0,0,0,.2); font-family: system-ui, sans-serif; box-sizing: border-box; }
+#lbList { max-height: 55vh; overflow-y: auto; }
+.lbRow { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid #d9e2cc; border-radius: 12px; margin-bottom: 6px; font-size: 14px; }
+.lbRank { width: 30px; flex: none; text-align: center; font-weight: 700; color: #1b5e20; }
+.lbName { flex: 1; min-width: 0; overflow-wrap: anywhere; color: #2b2416; }
+.lbMeta { flex: none; text-align: right; font-size: 12px; color: #555; line-height: 1.4; }
+.lbEmpty { color: #777; font-size: 14px; padding: 8px 2px; }
+#lbClose { width: 100%; margin-top: 16px; padding: 11px; background: #2f7d32; color: #fff; border: 0; border-radius: 999px; font-size: 16px; cursor: pointer; }
+body.night #lbModal { background: rgba(20,24,26,.96); }
+body.night #lbModal .acard { background: #1c2226; color: #e4e8dc; }
+body.night #lbModal .asub { color: #9aa5a8 !important; }
+body.night .lbRow { border-color: #3a464c; }
+body.night .lbRank { color: #9bd36a; }
+body.night .lbName { color: #e4e8dc; }
+body.night .lbMeta { color: #9aa5a8; }
 /* ---- GAMES DIALOG ---- */
 #gamesModal { position: fixed; inset: 0; z-index: 64; display: none; align-items: center; justify-content: center; background: rgba(243,247,238,.96); padding: 16px; overflow-y: auto; }
 #gamesModal .acard { width: 100%; max-width: 380px; background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 6px 24px rgba(0,0,0,.2); font-family: system-ui, sans-serif; }
@@ -2666,6 +2689,40 @@ function goChapter(i, dir) { // dir: 1 = going forward, -1 = going back
 
 initSwipe(); // starts the swipe feature
 
+// ===== LEADERBOARD: Settings > Leaderboard (loaded only when opened, top 50, no timers) =====
+function lbClose() { $("lbModal").style.display = "none"; }
+function lbOpen() {
+  closeSettings();
+  var box = $("lbList");
+  box.textContent = "Loading...";
+  $("lbModal").style.display = "flex";
+  call("leaderboardList", [TOKEN], function (list) {
+    box.textContent = "";
+    if (!list || !list.length) {
+      var e = document.createElement("div"); e.className = "lbEmpty";
+      e.textContent = "No streaks yet. Read a chapter today to be the first!";
+      box.appendChild(e); return;
+    }
+    var medals = ["\uD83E\uDD47", "\uD83E\uDD48", "\uD83E\uDD49"];
+    list.forEach(function (r, i) {
+      var row = document.createElement("div"); row.className = "lbRow";
+      var rk = document.createElement("span"); rk.className = "lbRank"; rk.textContent = i < 3 ? medals[i] : String(i + 1);
+      var nm = document.createElement("span"); nm.className = "lbName"; nm.textContent = r.username;
+      var mt = document.createElement("span"); mt.className = "lbMeta";
+      mt.appendChild(document.createTextNode("\uD83D\uDD25 " + r.streak + " day" + (r.streak === 1 ? "" : "s")));
+      mt.appendChild(document.createElement("br"));
+      mt.appendChild(document.createTextNode(r.progress + " / " + CHAPTERS + " chapters"));
+      row.appendChild(rk); row.appendChild(nm); row.appendChild(mt);
+      box.appendChild(row);
+    });
+  }, function (m) {
+    box.textContent = m;
+    if (/log in/i.test(m)) { lbClose(); logout(); }
+  });
+}
+$("lbBtn").onclick = lbOpen;
+$("lbClose").onclick = function () { lbClose(); openSettings(); };
+
 </script>
 <script>
 // ===== INBOX: bell badge, inbox modal, admin "Send announcement" =====
@@ -2767,10 +2824,10 @@ $("adGo").onclick = function () {
 
   // ---- Phone Back button: closes the pop-up on top instead of leaving or reloading the page ----
   // Every pop-up that opens adds one history step; Back removes it and closes that pop-up.
-  var CLOSERS = { settingsModal: "settingsClose", notesModal: "notesClose", gamesModal: "gamesClose", langModal: "langClose", nameModal: "nameBack",
+  var CLOSERS = { settingsModal: "settingsClose", notesModal: "notesClose", gamesModal: "gamesClose", lbModal: "lbClose", langModal: "langClose", nameModal: "nameBack",
                 gift: "giftBack", about: "aboutClose", logoutModal: "logoutNo", pw: "pwCancel",
                 inboxModal: "ibClose", adminModal: "adBack" }; // welcome has no closer: Back cannot skip it
-var ORDER = ["settingsModal", "notesModal", "gamesModal", "langModal", "nameModal", "gift", "about", "pw", "inboxModal", "adminModal", "welcome", "logoutModal"];
+var ORDER = ["settingsModal", "notesModal", "gamesModal", "lbModal", "langModal", "nameModal", "gift", "about", "pw", "inboxModal", "adminModal", "welcome", "logoutModal"];
   var depth = 0, skip = 0;
   function isOpen(id) { var m = el(id); return !!m && m.style.display !== "" && m.style.display !== "none"; }
   function openList() { return ORDER.filter(isOpen); }
