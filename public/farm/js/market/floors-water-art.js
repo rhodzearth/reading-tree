@@ -45,7 +45,7 @@ hw:function(){var rn=mk(23),i;fu();X.fillStyle=lg(0,0,1,1,[[0,"#55585e"],[1,"#41
  for(i=0;i<60;i++){X.fillStyle=rn()<.5?"rgba(255,255,255,.07)":"rgba(0,0,0,.2)";X.fillRect(rn(),rn(),.012,.012)}
  X.fillStyle="#f4f4f0";X.fillRect(0,.07,1,.034);X.fillRect(0,.896,1,.034);
  X.fillRect(.125,.483,.25,.034);X.fillRect(.625,.483,.25,.034)},
- hc:function(){var rn=mk(29),i,a,P2=Math.PI/2;fu();X.save();X.beginPath();X.moveTo(0,1);X.arc(0,1,1,-P2,0,false);X.closePath();X.clip();
+ hc:function(){var rn=mk(29),i,a,P2=Math.PI/2;fu();X.save();X.beginPath();X.rect(0,0,1,1);X.clip();
  X.fillStyle=lg(0,0,1,1,[[0,"#55585e"],[1,"#41444b"]]);X.fillRect(0,0,1,1);
  for(i=0;i<60;i++){X.fillStyle=rn()<.5?"rgba(255,255,255,.07)":"rgba(0,0,0,.2)";X.fillRect(rn(),rn(),.012,.012)}
  X.restore();X.lineCap="butt";X.strokeStyle="#f4f4f0";X.lineWidth=.034;
