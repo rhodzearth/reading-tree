@@ -90,6 +90,8 @@
       return rpc("auth_save_note", { p_ch: ch, p_verse: verse, p_color: color || "", p_note: note || "", p_ranges: r, p_lang: lang || "eng" });
     },
     authBuyItem: function (t, id) { return rpc("auth_buy_item", { p_id: id }); },
+        authGetTheme: function () { return rpc("get_theme"); },
+    authSetTheme: function (t, id) { return rpc("set_theme", { p_theme: id }); },
     authLookup: function (t, to) { return rpc("auth_lookup", { p_to: to }); },
     authGift: function (t, to, n) { return rpc("auth_gift", { p_to: to, p_amount: n }); },
         authGroups: function () { return rpc("auth_group_list"); },

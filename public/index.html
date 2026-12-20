@@ -267,6 +267,44 @@ body.night .nRef { color: #9bd36a; }
 body.night .nNote { background: #263036; color: #d8dcd0; }
 body.night .nRow select, body.night .nRow button { background: #263036; color: #e4e8dc; border-color: #3a464c; }
 </style>
+<style>
+/* ---- READING THEMES (reading panel only; selected by body[data-rt]) ---- */
+html body[data-rt] #reader { background: var(--rt-bg); color: var(--rt-fg); border-color: var(--rt-line); }
+html body[data-rt] #rhead, html body[data-rt] #pbar, html body[data-rt] #ui { background: var(--rt-bar); border-color: var(--rt-line); }
+html body[data-rt] #rtitle, html body[data-rt] #pbar, html body[data-rt] #rcheck, html body[data-rt] #rcheck a, html body[data-rt] #fruitbar { color: var(--rt-ac); }
+html body[data-rt] #pbar .track { background: var(--rt-track); }
+html body[data-rt] #pbar .fill { background: var(--rt-ac); }
+html body[data-rt] #jump, html body[data-rt] #jump option, html body[data-rt] #night, html body[data-rt] #hideRead, html body[data-rt] #bellBtn, html body[data-rt] #fsBox button { background: var(--rt-ctl); color: var(--rt-ctlfg); border-color: var(--rt-ctlbd); }
+html body[data-rt] #rtext .chap { color: var(--rt-chap); }
+html body[data-rt] #lbl, html body[data-rt] #basket, html body[data-rt] #ui #harvest { background: var(--rt-ctl); color: var(--rt-ac); }
+html body[data-rt] #ui #harvest { border-color: var(--rt-ctlbd); }
+
+html body[data-rt="parchment"] { --rt-bg:#f4e8c8; --rt-fg:#3b2d14; --rt-bar:#e9d9ae; --rt-line:#d2bf8a; --rt-ac:#6b4a12; --rt-ctl:#fbf3dc; --rt-ctlfg:#3b2d14; --rt-ctlbd:#c9b27a; --rt-track:#e2d1a0; --rt-chap:#6b5a35; }
+html body.night[data-rt="parchment"] { --rt-bg:#1d1a14; --rt-fg:#e6dcc3; --rt-bar:#272218; --rt-line:#3a3322; --rt-ac:#d9b45a; --rt-ctl:#322c20; --rt-ctlfg:#eadfc4; --rt-ctlbd:#4a4230; --rt-track:#3a3322; --rt-chap:#bfb08a; }
+html body[data-rt="forest"] { --rt-bg:#e8f3e2; --rt-fg:#1f2d1c; --rt-bar:#d3e8c9; --rt-line:#b5d3a6; --rt-ac:#1b5e20; --rt-ctl:#f4faf0; --rt-ctlfg:#1f2d1c; --rt-ctlbd:#9cc58a; --rt-track:#c3dbb6; --rt-chap:#3d5a37; }
+html body.night[data-rt="forest"] { --rt-bg:#0f1a12; --rt-fg:#d4e6cf; --rt-bar:#16241a; --rt-line:#25382a; --rt-ac:#8fd17a; --rt-ctl:#1f3224; --rt-ctlfg:#dcebd7; --rt-ctlbd:#34503b; --rt-track:#25382a; --rt-chap:#9fba98; }
+html body[data-rt="ocean"] { --rt-bg:#e6f2fa; --rt-fg:#142a3a; --rt-bar:#cfe5f4; --rt-line:#a8cde6; --rt-ac:#0d4f7a; --rt-ctl:#f2f9fd; --rt-ctlfg:#142a3a; --rt-ctlbd:#8bbbdb; --rt-track:#bcd9ec; --rt-chap:#35566e; }
+html body.night[data-rt="ocean"] { --rt-bg:#0e1822; --rt-fg:#d3e4f0; --rt-bar:#142333; --rt-line:#22384c; --rt-ac:#7ec3ee; --rt-ctl:#1c3145; --rt-ctlfg:#dbeaf5; --rt-ctlbd:#31506b; --rt-track:#22384c; --rt-chap:#9bb7cb; }
+html body[data-rt="lavender"] { --rt-bg:#f0eaf8; --rt-fg:#2a2140; --rt-bar:#e1d6f0; --rt-line:#c9b8e3; --rt-ac:#5b2f9a; --rt-ctl:#f8f4fd; --rt-ctlfg:#2a2140; --rt-ctlbd:#b7a0d9; --rt-track:#d6c8ea; --rt-chap:#54457a; }
+html body.night[data-rt="lavender"] { --rt-bg:#17131f; --rt-fg:#e2dcf0; --rt-bar:#201a2c; --rt-line:#352c47; --rt-ac:#c3a4f0; --rt-ctl:#2b2339; --rt-ctlfg:#e8e2f4; --rt-ctlbd:#473a60; --rt-track:#352c47; --rt-chap:#aa9fc4; }
+html body[data-rt="rose"] { --rt-bg:#fbeaee; --rt-fg:#3a1f27; --rt-bar:#f5d5dd; --rt-line:#e8b6c3; --rt-ac:#a3294f; --rt-ctl:#fff5f7; --rt-ctlfg:#3a1f27; --rt-ctlbd:#e0a3b4; --rt-track:#efc6d1; --rt-chap:#70404f; }
+html body.night[data-rt="rose"] { --rt-bg:#1e1317; --rt-fg:#f0dce2; --rt-bar:#2a1a20; --rt-line:#43262f; --rt-ac:#f08aa9; --rt-ctl:#35212a; --rt-ctlfg:#f4e2e8; --rt-ctlbd:#55323e; --rt-track:#43262f; --rt-chap:#c9a3af; }
+
+/* ---- THEME DIALOG ---- */
+#themeModal { position: fixed; inset: 0; z-index: 64; display: none; align-items: center; justify-content: center; background: rgba(243,247,238,.96); padding: 16px; overflow-y: auto; }
+#themeModal .acard { width: 100%; max-width: 380px; background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 6px 24px rgba(0,0,0,.2); font-family: system-ui, sans-serif; }
+#themeModal .asub { margin: 0 0 12px; font-size: 13px; color: #555; }
+.thSw { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #b9ad88; flex: none; }
+#thBuy { display: none; background: #f3f7ee; border-radius: 10px; padding: 10px; margin-top: 10px; font-size: 14px; color: #1b5e20; }
+#thBuy button { padding: 8px 14px; border-radius: 999px; border: 0; font-size: 14px; cursor: pointer; background: #2f7d32; color: #fff; margin: 6px 6px 0 0; }
+#thBuy .alt { background: #e4e8dc; color: #333; }
+#thClose { width: 100%; margin-top: 12px; padding: 11px; background: #2f7d32; color: #fff; border: 0; border-radius: 999px; font-size: 16px; cursor: pointer; }
+body.night #themeModal { background: rgba(20,24,26,.96); }
+body.night #themeModal .acard { background: #1c2226; color: #e4e8dc; }
+body.night #themeModal .asub { color: #9aa5a8; }
+body.night #thBuy { background: #263036; color: #cfe3c0; }
+body.night #thBuy .alt { background: #3a464c; color: #e4e8dc; }
+</style>
 </head>
 <body>
   <!-- ===== LOADING COVER (hides the page until it is fully ready) ===== -->
@@ -424,7 +462,14 @@ class="setArrow">›</span></button>
 <div id="langErr"></div>
 <button id="langClose" type="button">Back</button>
 </div></div>
-
+<!-- ===== READING THEME DIALOG (opens from Settings > Reading theme) ===== -->
+<div id="themeModal"><div class="acard">
+<h2 class="setTitle">🎨 Reading theme</h2>
+<p class="asub">Change how the reading panel looks. Each theme costs 100 white fruits and is yours forever.</p>
+<div id="thList" class="setList"></div>
+<div id="thBuy"></div>
+<button id="thClose" type="button">Back</button>
+</div></div>
 <!-- ===== LOADING DIALOG (shown while a game page is opening) ===== -->
 <div id="goLoading"><div class="acard">
 <div class="goSpin"></div>
@@ -495,6 +540,7 @@ class="setArrow">›</span></button>
 <div class="setLabel">Reading</div>
 <div class="setList">
 <button type="button" class="setBtn" id="langBtn"><span class="setIco">🌐</span><span class="setTxt">Language</span><span class="setSoon" id="langNow">English</span><span class="setArrow">›</span></button>
+<button type="button" class="setBtn" id="themeBtn"><span class="setIco">🎨</span><span class="setTxt">Reading theme</span><span class="setSoon" id="themeNow">Classic</span><span class="setArrow">›</span></button>
 </div>
 
 <div class="setLabel">My notes</div>
@@ -1930,6 +1976,7 @@ $("whoName").textContent = "Reader: " + st.username;
 applyState(st); viewIdx = st.cur || 0; loadedIdx = -1; RCSAVE = {}; applyNight(st.night); show();
 if (st.mustChange) openPw(true); else { pendingPw = ""; focusReader(); } // the owner reset this password: force a new one
 if (typeof inboxStart === "function") inboxStart();
+if (typeof themeLoad === "function") themeLoad();
 }
 // ====== EXACT REPLACEMENT FOR logout in JsAccounts.html ======
 
@@ -2312,7 +2359,7 @@ function focusReader() { // asks the browser to send keyboard presses to this pa
   } catch (e) {}
 }
 function modalOpen() { // true while a pop-up (settings, gift, login...) is on screen, so the arrow keys leave it alone
-  var ids = ["auth", "pw", "gift", "about", "welcome", "settingsModal", "notesModal", "gamesModal", "lbModal", "langModal", "goLoading", "nameModal", "logoutModal", "inboxModal", "adminModal"], k, m;
+  var ids = ["auth", "pw", "gift", "about", "welcome", "settingsModal", "notesModal", "gamesModal", "lbModal", "langModal", "goLoading", "nameModal", "logoutModal", "inboxModal", "adminModal", "themeModal"], k, m;
   for (k = 0; k < ids.length; k++) { m = $(ids[k]); if (m && m.style.display && m.style.display !== "none") return true; }
   return $("vp").classList.contains("open");
 }
@@ -2880,8 +2927,8 @@ $("adGo").onclick = function () {
   // Every pop-up that opens adds one history step; Back removes it and closes that pop-up.
   var CLOSERS = { settingsModal: "settingsClose", notesModal: "notesClose", gamesModal: "gamesClose", lbModal: "lbClose", langModal: "langClose", nameModal: "nameBack",
                 gift: "giftBack", about: "aboutClose", logoutModal: "logoutNo", pw: "pwCancel",
-                inboxModal: "ibClose", adminModal: "adBack" }; // welcome has no closer: Back cannot skip it
-var ORDER = ["settingsModal", "notesModal", "gamesModal", "lbModal", "langModal", "nameModal", "gift", "about", "pw", "inboxModal", "adminModal", "welcome", "logoutModal"];
+                inboxModal: "ibClose", adminModal: "adBack", themeModal: "thClose" }; // welcome has no closer: Back cannot skip it
+var ORDER = ["settingsModal", "notesModal", "gamesModal", "lbModal", "langModal", "nameModal", "gift", "about", "pw", "inboxModal", "adminModal", "themeModal", "welcome", "logoutModal"];
   var depth = 0, skip = 0;
   function isOpen(id) { var m = el(id); return !!m && m.style.display !== "" && m.style.display !== "none"; }
   function openList() { return ORDER.filter(isOpen); }
