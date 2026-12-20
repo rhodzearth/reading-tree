@@ -1,6 +1,7 @@
 // ===================== GAME SCREEN ===================;$("buyPlot").style.opacity=S.np>=S.max?".5":"";==
 function paint(){FW=FH=S.sz||8;prepItems();if(S._n!==S.now){S._n=S.now;S.off=S.now?S.now-Date.now():0}
  $("sCoins").textContent="\uD83E\uDE99 "+S.coins;$("sLvl").textContent="Level "+S.level;
+  $("sZap").style.display=(S.streak|0)>=7?"":"none";
  $("xpBar").style.width=Math.min(100,(S.xp-S.prevXp)/(S.nextXp-S.prevXp)*100)+"%";$("xpTxt").textContent="XP "+S.xp+" / "+S.nextXp+" for level "+(S.level+1);
  $("myId").textContent=S.me;$("wfBtn").title="White fruits: "+(S.wf||0)+" (1 = 12 min boost, 30 = 6h)";$("wfBtn").style.opacity=(S.wf||0)>=1?"":".5";
   $("iUser").textContent="\uD83D\uDC64 "+(S.username||"");$("iId").textContent="\uD83C\uDD94 "+S.me;
@@ -31,7 +32,7 @@ function paint(){FW=FH=S.sz||8;prepItems();if(S._n!==S.now){S._n=S.now;S.off=S.n
  if(lastLvl&&S.level>lastLvl)toast("\uD83C\uDF89 Level "+S.level+"! New seeds may be unlocked.");lastLvl=S.level;
 }
 function cacheS(){clearTimeout(cacheS.t);cacheS.t=setTimeout(function(){try{localStorage.setItem("farmS2_"+TOKEN.slice(-12)+"_"+(window.FARM_ACTIVE||1),JSON.stringify(S))}catch(e){}},20000)}
-function setState(s){S=s;$("msg").style.display="none";$("main").style.display="";paint();cacheS();if(!setState.w){setState.w=1}}
+function setState(s){if(s&&s.streak==null&&S&&S.streak!=null)s.streak=S.streak;S=s;$("msg").style.display="none";$("main").style.display="";paint();cacheS();if(!setState.w){setState.w=1}}
 function act(fn,args,done){call(fn,args,function(s){setState(s);if(done)done(s)})}
 
 function nowT(){return Date.now()+((S&&S.off)||0)}
