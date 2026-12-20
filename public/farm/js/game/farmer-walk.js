@@ -25,32 +25,59 @@ END MAP ================================ */
  // a tile he may walk on: a plot, or free land (used only to cross between plot groups)
  function walkOK(k){return !!PL.walk[k]||!!(LM&&LM.ok[k])}
  function plotOK(k){return !!PL.walk[k]}
+  // ================= lanes: he walks on the LINES between tiles (where fences stand), never on the plots =================
+ var FB={},FBT=0,LP=null;   // FB = lines that have a fence on them, LP = land parcels (both refreshed at most every 3 s, only when a trip starts)
+ function landT(c,r){if(!LP)LP=parS();return inLandP(LP,c,r)&&flAt(c,r)!=="wt"}
+ function tileOK(c,r,k){return !!PL.walk[k]||!!(LM&&LM.ok[k])||landT(c,r)}
+ function ek(c0,r0,c1,r1){return r0===r1?kk(Math.min(c0,c1),r0)*2:kk(c0,Math.min(r0,r1))*2+1}
+ function fe(c,r,e){return e===0?kk(c,r)*2:e===2?kk(c,r+1)*2:e===1?kk(c,r)*2+1:kk(c+1,r)*2+1}
+ function buildFence(){FB={};FBT=Date.now();
+  (S.dc||[]).forEach(function(it){var k=it.k,r,ed,i;
+   if(it.s||!isF(k)||k==="stoplight"||k==="f_gate"||/_g$/.test(k))return;   // stored, not a fence, or a gate: skip
+   r=(it.rot||0)&3;ed=isCorner(k)?[[0,1],[0,3],[2,3],[2,1]][r]:[r];
+   for(i=0;i<ed.length;i++)FB[fe(it.c,it.r,ed[i])]=1})}
+ // may he walk the line from corner (c0,r0) to the next corner (c1,r1)? It must touch a plot (or free land when crossing), have no fence, stay on land.
+ function edgeOK(c0,r0,c1,r1,landToo){var ac,ar,bc,br,k1,k2;
+  if(FB[ek(c0,r0,c1,r1)])return false;
+  if(r0===r1){ac=bc=Math.min(c0,c1);ar=r0-1;br=r0}else{ar=br=Math.min(r0,r1);ac=c0-1;bc=c0}
+  k1=kk(ac,ar);k2=kk(bc,br);
+  if(!(PL.walk[k1]||PL.walk[k2]||(landToo&&LM&&(LM.ok[k1]||LM.ok[k2]))))return false;
+  return tileOK(ac,ar,k1)&&tileOK(bc,br,k2)}
+ // a corner point is valid if one of the 4 tiles around it is a plot (or free land)
+ function vertOK(c,r){var a=kk(c-1,r-1),b=kk(c,r-1),d=kk(c-1,r),e=kk(c,r);
+  return !!(PL.walk[a]||PL.walk[b]||PL.walk[d]||PL.walk[e]||(LM&&(LM.ok[a]||LM.ok[b]||LM.ok[d]||LM.ok[e])))}
+ // the nearest corner of plot t that the search reached: the list of points to walk (empty = already on a corner)
+ function best(s,t){var cs=[[t[0],t[1]],[t[0]+1,t[1]],[t[0],t[1]+1],[t[0]+1,t[1]+1]],i,p,b=null;
+  for(i=0;i<4;i++){if(!s.seen[kk(cs[i][0],cs[i][1])])continue;p=pathTo(s,cs[i]);if(!b||p.length<b.length)b=p;if(!p.length)break}
+  return b}
  // the land map: every free tile of the farm (no decor, no water). Rebuilt at most every 3 s, only when a trip needs it.
  function buildLand(){var sz=S.sz||8,B=wbox(sz,S.ls),blk={},ok={},P=parS(),a,b,c,r,k;
   (S.dc||[]).forEach(function(o){if(o.s||isF(o.k))return;var fw=footW(o.k)||1,fh=footH(o.k)||1;for(a=0;a<fw;a++)for(b=0;b<fh;b++)blk[kk(o.c+a,o.r+b)]=1});
   for(c=B.c0;c<B.c1;c++)for(r=B.r0;r<B.r1;r++){k=kk(c,r);if(blk[k]||!inLandP(P,c,r)||flAt(c,r)==="wt")continue;ok[k]=1}
   LM={ok:ok,t:Date.now()}}
  // breadth-first search from the farmer's tile over the tiles that pass ok()
- function search(ok){var sc=F.c,sr=F.r,ks=kk(sc,sr),q=[[sc,sr]],prev={},seen={},h=0,cur,j,nb,nk;
+ function search(landToo){var sc=F.c,sr=F.r,ks=kk(sc,sr),q=[[sc,sr]],prev={},seen={},h=0,cur,j,nb,nk;
   seen[ks]=1;
   while(h<q.length){cur=q[h++];
    for(j=0;j<4;j++){nb=[cur[0]+DIRS[j][0],cur[1]+DIRS[j][1]];nk=kk(nb[0],nb[1]);
-    if(seen[nk]||!ok(nk))continue;seen[nk]=1;prev[nk]=cur;q.push(nb)}}
+    if(seen[nk]||!edgeOK(cur[0],cur[1],nb[0],nb[1],landToo))continue;seen[nk]=1;prev[nk]=cur;q.push(nb)}}
   return{seen:seen,prev:prev}}
  function pathTo(s,t){var ks=kk(F.c,F.r),kx=kk(t[0],t[1]),out=[],x=t;
   while(kx!==ks){out.unshift(x);x=s.prev[kx];kx=kk(x[0],x[1])}
   return out}
  // the next plot in plot-number order (1 -> last -> 1 ...) that he can reach: over plots first, over land only when needed.
  // Returns the list of tiles to walk (empty = he is already on it), or null if no plot can be reached.
- function nextStop(){var n=PL.order.length,sp=null,sl=null,i,t,tk,s;
+ function nextStop(){var n=PL.order.length,sp=null,sl=null,i,t,p;
   if(!n)return null;
-  sp=search(plotOK);
-  for(i=0;i<n;i++){t=PL.order[F.ti%n];F.ti=(F.ti+1)%n;tk=kk(t[0],t[1]);
-   if(sp.seen[tk]){return pathTo(sp,t)}
-   if(!sl){if(!LM||Date.now()-LM.t>3000)buildLand();sl=search(walkOK)}
-   if(sl.seen[tk])return pathTo(sl,t)}
+  LP=parS();if(Date.now()-FBT>3000)buildFence();
+  sp=search(0);
+  for(i=0;i<n;i++){t=PL.order[F.ti%n];F.ti=(F.ti+1)%n;
+   p=best(sp,t);
+   if(!p){if(!sl){if(!LM||Date.now()-LM.t>3000)buildLand();sl=search(1)}p=best(sl,t)}
+   if(p){F.tg=kk(t[0],t[1]);F.tc=t[0];F.tr=t[1];return p}}
   return null}
- function disp(c,r){return(typeof CR!=="undefined"&&CR&&typeof rp==="function")?rp(c+.5,r+.5):[c+.5,r+.5]}
+ function disp(c,r){return(typeof CR!=="undefined"&&CR&&typeof rp==="function")?rp(c,r):[c,r]}   // a corner point of the grid (on the lines)
+ function cdisp(c,r){return disp(c+.5,r+.5)}   // the middle of a tile
  function spawn(){var i,q,s=null;for(i=0;i<S.np;i++){q=S.pp[i];if(!q)continue;if(!s)s=q;if(S.plots[i]){s=q;break}}
   return s?{c:s[0],r:s[1],nc:s[0],nr:s[1],u:0,m:0,n:0,until:0,hc:s[0],hr:s[1],dc:1,dr:0,fb:0,fm:0,wv:0,wp:[],w:0,lk:-1,ti:0}:null}
  function pick(){var o=DIRS.slice().sort(function(){return Math.random()-.5}),i,d,nc,nr,a,b,dx,dy;
@@ -63,23 +90,25 @@ END MAP ================================ */
  function rest(t){F.m=0;F.until=t+1200+Math.random()*4200;F.wv=Math.random()<.35?t+1800:0}
  function goTo(c,r){var a=disp(F.c,F.r),b=disp(c,r),dx=(b[0]-a[0])-(b[1]-a[1]),dy=(b[0]-a[0])+(b[1]-a[1]);
   F.nc=c;F.nr=r;F.dc=c-F.c;F.dr=r-F.r;F.u=0;F.fb=dy<0?1:0;F.fm=dx<0?1:0;F.m=1}
- function water(t){F.m=2;F.until=t+WATER_MS;F.w=0;F.wp=[];F.lk=kk(F.c,F.r)}
+ function water(t){var a=disp(F.c,F.r),b=cdisp(F.tc,F.tr),dx=(b[0]-a[0])-(b[1]-a[1]),dy=(b[0]-a[0])+(b[1]-a[1]);
+  if(dy)F.fb=dy<0?1:0;if(dx)F.fm=dx<0?1:0;   // turn toward the plot he waters
+  F.m=2;F.until=t+WATER_MS;F.w=0;F.wp=[];F.lk=kk(F.c,F.r)}
  function trip(t){var r=nextStop(),p;
   if(r){F.w=1;F.wp=r;
    if(r.length){p=F.wp.shift();goTo(p[0],p[1])}
-   else{F.w=0;F.wp=[];if(PL.crop[kk(F.c,F.r)])water(t);else{F.m=0;F.until=t+700}}
+   else{F.w=0;F.wp=[];if(PL.crop[F.tg])water(t);else{F.m=0;F.until=t+700}}
    return}
   F.until=t+1500}
  function tick(t){var dt=LAST?Math.min(250,t-LAST):0,k=(S.me||"")+"|"+(S.fno||1),p;LAST=t;
   if(t>=NEXT){NEXT=t+SCAN_MS;scan()}
   if(!PL.n){F=null;return false}                          // no plots at all: he is hidden
   if(!F||k!==FK){FK=k;F=spawn();if(!F)return false;rest(t)}
-  if(!walkOK(kk(F.c,F.r))){F=null;return false}           // the tile under him is gone: start again
+  if(!vertOK(F.c,F.r)){F=null;return false}           // the tile under him is gone: start again
   if(F.m===1){
    F.u+=dt/FARMER_STEP_MS;
    if(F.u>=1){F.c=F.nc;F.r=F.nr;F.u=0;
-    if(F.wp.length){p=F.wp.shift();if(walkOK(kk(p[0],p[1])))goTo(p[0],p[1]);else{F.wp=[];F.w=0;F.m=0;F.until=t+700}}
-    else if(F.w){F.w=0;if(PL.crop[kk(F.c,F.r)])water(t);else{F.m=0;F.until=t+700}}  // stop reached: water if planted, else pause
+    if(F.wp.length){p=F.wp.shift();if(edgeOK(F.c,F.r,p[0],p[1],1))goTo(p[0],p[1]);else{F.wp=[];F.w=0;F.m=0;F.until=t+700}}
+    else if(F.w){F.w=0;if(PL.crop[F.tg])water(t);else{F.m=0;F.until=t+700}}  // stop reached: water if planted, else pause
     else{F.m=0;F.until=t+700}}
   }else if(F.m===2){if(t>=F.until){F.m=0;F.until=t}}      // done watering: go to the next plot
   else if(t>=F.until)trip(t);
@@ -88,12 +117,13 @@ END MAP ================================ */
  window.farmerList=function(cv,list,edit){
   D=null;
   if(edit||LOD!==1||!S||!cv||cv.id!=="field")return;
-  var t=Date.now(),g=window.FARMER_G==="f"?"f":"m",fc,fr,q,p;
+  var t=Date.now(),g=window.FARMER_G==="f"?"f":"m",fc,fr,q,p,a;
   if(!tick(t))return;
   fc=F.c+(F.nc-F.c)*F.u;fr=F.r+(F.nr-F.r)*F.u;
   q=disp(fc,fr);p=Pp(q[0],q[1]);
-  D={x:p[0],y:p[1],g:g,back:F.m?F.fb:0,mir:F.fm,wave:!F.m&&F.wv>t,water:F.m===2,carry:F.m===1&&!!F.w};
-  list.push([q[0]+q[1]+1.5,-2,null])};
+  D={x:p[0],y:p[1],g:g,back:F.m?F.fb:0,mir:F.fm,wave:!F.m&&F.wv>t,water:F.m===2,carry:F.m===1&&!!F.w,wx:0,wy:0};
+  if(F.m===2){a=cdisp(F.tc,F.tr);a=Pp(a[0],a[1]);D.wx=(a[0]-p[0])*.3;D.wy=(a[1]-p[1])*.3}   // spray lands a little way toward the plot
+  list.push([q[0]+q[1]+.3,-2,null])};
  // ---- watering can and water: drawn in the farmer's right hand ----
  function tipOf(x,y,m,ang,cs){var c=Math.cos(ang),s=Math.sin(ang),lx=22*cs,ly=-5*cs;return[x+m*(lx*c-ly*s),y+lx*s+ly*c]}
  function can(x,y,m,ang,cs){
@@ -140,5 +170,5 @@ END MAP ================================ */
    else{a=Math.sin((t/WALK_MS)*Math.PI*2)*.35;ang=-a*.6}        // arm swings with the step, can follows the swing
    hx=sx+m*L*Math.sin(a);hy=sy+L*Math.cos(a);                   // hand: arm length L from the shoulder
    X.save();can(hx,hy+10*cs,m,ang,cs);X.restore();              // can handle sits in the hand
-   if(D.water){tp=tipOf(hx,hy+10*cs,m,ang,cs);X.save();pour(t,D.x+m*6*sc,D.y-2*sc,tp[0],tp[1]);X.restore()}}};
+   if(D.water){tp=tipOf(hx,hy+10*cs,m,ang,cs);X.save();pour(t,D.x+D.wx,D.y+D.wy-2*sc,tp[0],tp[1]);X.restore()}}};
 })();
