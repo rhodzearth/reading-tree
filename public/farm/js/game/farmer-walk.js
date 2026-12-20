@@ -122,7 +122,7 @@ END MAP ================================ */
   fc=F.c+(F.nc-F.c)*F.u;fr=F.r+(F.nr-F.r)*F.u;
   q=disp(fc,fr);p=Pp(q[0],q[1]);
   D={x:p[0],y:p[1],g:g,back:F.m?F.fb:0,mir:F.fm,wave:!F.m&&F.wv>t,water:F.m===2,carry:F.m===1&&!!F.w,wx:0,wy:0};
-  if(F.m===2){a=cdisp(F.tc,F.tr);a=Pp(a[0],a[1]);D.wx=(a[0]-p[0])*.3;D.wy=(a[1]-p[1])*.3}   // spray lands a little way toward the plot
+  if(F.m===2){a=cdisp(F.tc,F.tr);a=Pp(a[0],a[1]);D.wx=a[0]-p[0];D.wy=a[1]-p[1]}   // spray lands at the center of the plot
   list.push([q[0]+q[1]+.3,-2,null])};
  // ---- watering can and water: drawn in the farmer's right hand ----
  function tipOf(x,y,m,ang,cs){var c=Math.cos(ang),s=Math.sin(ang),lx=22*cs,ly=-5*cs;return[x+m*(lx*c-ly*s),y+lx*s+ly*c]}
