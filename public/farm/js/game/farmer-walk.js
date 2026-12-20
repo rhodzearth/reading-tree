@@ -138,12 +138,14 @@ END MAP ================================ */
   X.fillStyle="#2f7d2c";X.beginPath();X.moveTo(9*cs,0);X.lineTo(22*cs,-6*cs);X.lineTo(22*cs,-3*cs);X.lineTo(10*cs,5*cs);X.closePath();X.fill(); // spout
   X.fillStyle="#1d4a1a";X.fillRect(20*cs,-8*cs,4*cs,5*cs)}                              // rose
   
- // a hand closed around the top of the can handle (drawn in the can's own space)
+ // a hand closed around the top of the can handle (drawn in the can's own space, sizes in canvas pixels)
  function grip(x,y,m,ang,cs){
   X.translate(x,y);X.scale(m,1);X.rotate(ang);
-  X.lineWidth=.7*cs;X.strokeStyle="#7a4a2a";
-  X.fillStyle="#e3ad80";X.beginPath();X.ellipse(0,-12.5*cs,4.2*cs,3.2*cs,0,0,6.2832);X.fill();X.stroke();  // fist around the handle
-  X.fillStyle="#d59a6c";X.beginPath();X.ellipse(-2.6*cs,-11.2*cs,1.6*cs,2.2*cs,0,0,6.2832);X.fill();      // back of the fist
+  var hy=-12.5*cs;
+  X.lineWidth=.5;X.strokeStyle="#6b3f22";
+  X.fillStyle="#e8b58a";X.beginPath();X.ellipse(0,hy,2.7,2.2,0,0,6.2832);X.fill();X.stroke();   // closed fist around the handle
+  X.fillStyle="#d89c70";X.beginPath();X.ellipse(-.4,hy+1.2,2.1,.9,0,0,6.2832);X.fill();          // lower fingers, shade
+  X.fillStyle="#f2c9a2";X.beginPath();X.ellipse(.6,hy-1.1,1,.7,0,0,6.2832);X.fill();             // thumb highlight
  }
  // sprinkler spray: separate droplets leave the rose, arc out and land in a spread around the plant, then fade.
  // wet spots mark where drops have landed. Positions come from fixed math (no random), so nothing jumps between frames.
@@ -165,7 +167,7 @@ END MAP ================================ */
  window.farmerDraw=function(t){
   if(!D)return;
   var im=sheet(D.g);if(!im)return;
-  var walk=F&&F.m===1,sc=FARMER_SCALE,m=D.mir?-1:1,i,row,br,a,hx,hy,ang,cs=sc*.75,L=22*sc,sx,sy,tp,ox,oy;
+  var walk=F&&F.m===1,sc=FARMER_SCALE,m=D.mir?-1:1,i,row,br,a,hx,hy,ang,cs=sc*.75,L=40*sc,sx,sy,tp,ox,oy;
   // walking: the real walk frames. watering: the standing frame (arm at the side, reaching forward with the can).
   i=walk?Math.floor(((t/WALK_MS)%1)*8)%8:(D.wave&&!D.back&&!D.water&&!D.carry)?9+(Math.floor(t/260)&1):8;
   row=(D.back?2:0)+(D.mir?1:0);br=walk?0:Math.sin(t/900)*.012;
@@ -173,9 +175,9 @@ END MAP ================================ */
   X.save();X.translate(D.x,D.y);if(br)X.scale(1,1+br);
   X.drawImage(im,i*CW,row*CH,CW,CH,-40*sc,-108*sc,CW*sc,CH*sc);X.restore();
   if(walk||D.water){
-   sx=D.x+8*sc*m;sy=D.y-70*sc;                                  // shoulder of the hand that holds the can
+   sx=D.x+10*sc*m;sy=D.y-62*sc;                                  // shoulder of the hand that holds the can
    if(D.water){a=.85;ang=.95+.08*Math.sin(t/420)}               // arm reaches forward, can tipped over the plant
-   else{a=Math.sin((t/WALK_MS)*Math.PI*2)*.35;ang=-a*.6}        // arm swings with the step, can follows the swing
+   else{a=Math.sin((t/WALK_MS)*Math.PI*2)*.35;ang=Math.sin((t/WALK_MS)*Math.PI*2-.5)*.07}        // arm swings with the step, can follows the swing
    hx=sx+m*L*Math.sin(a);hy=sy+L*Math.cos(a);                   // hand: arm length L from the shoulder
    ox=hx-m*12.5*cs*Math.sin(ang);oy=hy+12.5*cs*Math.cos(ang);   // can origin: the top of the handle sits exactly in the hand
    X.save();can(ox,oy,m,ang,cs);X.restore();                    // can hangs from the hand
