@@ -137,6 +137,14 @@ END MAP ================================ */
   X.fillStyle="rgba(255,255,255,.4)";X.fillRect(-7*cs,-3*cs,2*cs,9*cs);                   // highlight
   X.fillStyle="#2f7d2c";X.beginPath();X.moveTo(9*cs,0);X.lineTo(22*cs,-6*cs);X.lineTo(22*cs,-3*cs);X.lineTo(10*cs,5*cs);X.closePath();X.fill(); // spout
   X.fillStyle="#1d4a1a";X.fillRect(20*cs,-8*cs,4*cs,5*cs)}                              // rose
+  
+ // a hand closed around the top of the can handle (drawn in the can's own space)
+ function grip(x,y,m,ang,cs){
+  X.translate(x,y);X.scale(m,1);X.rotate(ang);
+  X.lineWidth=.7*cs;X.strokeStyle="#7a4a2a";
+  X.fillStyle="#e3ad80";X.beginPath();X.ellipse(0,-12.5*cs,4.2*cs,3.2*cs,0,0,6.2832);X.fill();X.stroke();  // fist around the handle
+  X.fillStyle="#d59a6c";X.beginPath();X.ellipse(-2.6*cs,-11.2*cs,1.6*cs,2.2*cs,0,0,6.2832);X.fill();      // back of the fist
+ }
  // sprinkler spray: separate droplets leave the rose, arc out and land in a spread around the plant, then fade.
  // wet spots mark where drops have landed. Positions come from fixed math (no random), so nothing jumps between frames.
  function pour(t,tx,ty,sx,sy){var s=FARMER_SCALE,i,p,x,y,r,a,d,ux,uy,q;
@@ -157,7 +165,7 @@ END MAP ================================ */
  window.farmerDraw=function(t){
   if(!D)return;
   var im=sheet(D.g);if(!im)return;
-  var walk=F&&F.m===1,sc=FARMER_SCALE,m=D.mir?-1:1,i,row,br,a,hx,hy,ang,cs=sc*.75,L=22*sc,sx,sy,tp;
+  var walk=F&&F.m===1,sc=FARMER_SCALE,m=D.mir?-1:1,i,row,br,a,hx,hy,ang,cs=sc*.75,L=22*sc,sx,sy,tp,ox,oy;
   // walking: the real walk frames. watering: the standing frame (arm at the side, reaching forward with the can).
   i=walk?Math.floor(((t/WALK_MS)%1)*8)%8:(D.wave&&!D.back&&!D.water&&!D.carry)?9+(Math.floor(t/260)&1):8;
   row=(D.back?2:0)+(D.mir?1:0);br=walk?0:Math.sin(t/900)*.012;
@@ -169,6 +177,8 @@ END MAP ================================ */
    if(D.water){a=.85;ang=.95+.08*Math.sin(t/420)}               // arm reaches forward, can tipped over the plant
    else{a=Math.sin((t/WALK_MS)*Math.PI*2)*.35;ang=-a*.6}        // arm swings with the step, can follows the swing
    hx=sx+m*L*Math.sin(a);hy=sy+L*Math.cos(a);                   // hand: arm length L from the shoulder
-   X.save();can(hx,hy+10*cs,m,ang,cs);X.restore();              // can handle sits in the hand
-   if(D.water){tp=tipOf(hx,hy+10*cs,m,ang,cs);X.save();pour(t,D.x+D.wx,D.y+D.wy-2*sc,tp[0],tp[1]);X.restore()}}};
+   ox=hx-m*12.5*cs*Math.sin(ang);oy=hy+12.5*cs*Math.cos(ang);   // can origin: the top of the handle sits exactly in the hand
+   X.save();can(ox,oy,m,ang,cs);X.restore();                    // can hangs from the hand
+   X.save();grip(ox,oy,m,ang,cs);X.restore();                   // fingers closed around the handle
+   if(D.water){tp=tipOf(ox,oy,m,ang,cs);X.save();pour(t,D.x+D.wx,D.y+D.wy-2*sc,tp[0],tp[1]);X.restore()}}};
 })();
