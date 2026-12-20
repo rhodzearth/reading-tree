@@ -175,10 +175,9 @@ END MAP ================================ */
   X.save();X.translate(D.x,D.y);if(br)X.scale(1,1+br);
   X.drawImage(im,i*CW,row*CH,CW,CH,-40*sc,-108*sc,CW*sc,CH*sc);X.restore();
   if(walk||D.water){
-   sx=D.x+8*sc*m;sy=D.y-62*sc;L=D.water?22*sc:5*sc;                                  // shoulder of the hand that holds the can
+   hx=D.x+m*12*sc;hy=D.y-48*sc;   // right hand, measured on the sprite at cell (52,60), the hip                                  // shoulder of the hand that holds the can
    if(D.water){a=.85;ang=.95+.08*Math.sin(t/420)}               // arm reaches forward, can tipped over the plant
    else{a=Math.sin((t/WALK_MS)*Math.PI*2)*.35;ang=Math.sin((t/WALK_MS)*Math.PI*2-.5)*.07}        // arm swings with the step, can follows the swing
-   hx=sx+m*L*Math.sin(a);hy=sy+L*Math.cos(a);                   // hand: arm length L from the shoulder
    ox=hx-m*12.5*cs*Math.sin(ang);oy=hy+12.5*cs*Math.cos(ang);   // can origin: the top of the handle sits exactly in the hand
    X.save();can(ox,oy,m,ang,cs);X.restore();                    // can hangs from the hand
    X.save();grip(ox,oy,m,ang,cs);X.restore();                   // fingers closed around the handle
