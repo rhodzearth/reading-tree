@@ -1,5 +1,5 @@
 // ===== FLOORS =====
-var FTS={},FLC={gr:"#78bd42",ds:"#dcb46c",sn:"#eef3f8",bc:"#f2ead3",dt:"#85603c",gv:"#9a9893",cb:"#807d77",wd:"#a8794a",pv:"#b4b6b8",br:"#b8553d",au:"#a8742c",hw:"#4a4d53",hc:"#4a4d53",ix:"#4a4d53",iq:"#4a4d53",pc:"#4a4d53",sk:"#c9cacc",wt:"#2b86b6",ju:"#33512b"};
+var FTS={},FLC={gr:"#78bd42",ds:"#dcb46c",sn:"#eef3f8",bc:"#f2ead3",dt:"#85603c",gv:"#9a9893",cb:"#807d77",wd:"#a8794a",pv:"#b4b6b8",br:"#b8553d",au:"#a8742c",hw:"#4a4d53",hc:"#4a4d53",ix:"#4a4d53",iq:"#4a4d53",pc:"#4a4d53",sk:"#c9cacc",kc:"#c9cacc",wt:"#2b86b6",ju:"#33512b"};
 function flKey(c,r){return(c+2048)*4096+r+2048}
 function flAt(c,r){return S&&S.fl?S.fl[flKey(c,r)]:undefined}
 function fu(){X.transform(57,29,-57,29,57,0)} // from here on, 0..1 = the whole tile
@@ -91,6 +91,22 @@ FLD.sk=function(){var i,j,s=41,rn=function(){s=(s*16807)%2147483647;return s/214
  X.fillStyle="#e7c23e";for(i=0;i<8;i++)for(j=0;j<2;j++){X.beginPath();X.arc(.0625+i*.125,.72+j*.08,.022,0,7);X.fill()}
  X.fillStyle="#e4e5e7";X.fillRect(0,.86,1,.1);X.fillStyle="#8f9195";X.fillRect(0,.96,1,.04);
  X.fillStyle="rgba(255,255,255,.75)";X.fillRect(0,.86,1,.012);X.fillStyle="rgba(60,60,64,.5)";X.fillRect(.5,.86,.008,.1)};
+ FLD.kc=function(){var i,j,k,n,a,r,s=53,rn=function(){s=(s*16807)%2147483647;return s/2147483647},R=.34,c=1-R,P2=Math.PI/2;fu();
+ function shape(g){var e=1-g,rr=R-g;X.beginPath();X.moveTo(0,0);X.lineTo(e,0);X.lineTo(e,c);X.arc(c,c,rr,0,P2,false);X.lineTo(0,e);X.closePath()}
+ rdAsph(47);
+ X.save();shape(0);X.fillStyle="#8f9195";X.fill();X.restore();
+ X.save();shape(.04);X.fillStyle="#e4e5e7";X.fill();X.restore();
+ X.save();shape(.14);X.clip();X.fillStyle=lg(0,0,0,1,[[0,"#d6d7d9"],[1,"#c6c8cb"]]);X.fillRect(0,0,1,1);
+ for(i=0;i<3;i++)for(j=0;j<3;j++){X.fillStyle="rgba(255,255,255,"+(.04+rn()*.12)+")";X.fillRect(i*.22+.012,j*.22+.012,.196,.196)}
+ X.strokeStyle="rgba(90,92,96,.5)";X.lineWidth=.012;X.beginPath();
+ for(i=0;i<=3;i++){X.moveTo(i*.22,0);X.lineTo(i*.22,.66);X.moveTo(0,i*.22);X.lineTo(.66,i*.22)}X.stroke();
+ X.fillStyle="#e7c23e";
+ for(i=0;i<5;i++)for(j=0;j<2;j++){X.beginPath();X.arc(.0625+i*.125,.72+j*.08,.022,0,7);X.fill();X.beginPath();X.arc(.72+j*.08,.0625+i*.125,.022,0,7);X.fill()}
+ for(j=0;j<2;j++){r=.06+j*.08;n=Math.max(1,Math.round(r*P2/.125));for(k=0;k<n;k++){a=(k+.5)*P2/n;X.beginPath();X.arc(c+r*Math.cos(a),c+r*Math.sin(a),.022,0,7);X.fill()}}
+ X.restore();
+ X.strokeStyle="rgba(255,255,255,.75)";X.lineWidth=.012;X.beginPath();X.moveTo(0,.86);X.lineTo(c,.86);X.arc(c,c,R-.14,P2,0,true);X.lineTo(.86,0);X.stroke();
+ X.fillStyle="rgba(60,60,64,.5)";X.fillRect(.5,.86,.008,.1);X.fillRect(.86,.5,.1,.008);
+ X.strokeStyle="rgba(60,60,64,.5)";X.lineWidth=.008;X.beginPath();X.moveTo(c+(R-.14)*.7071,c+(R-.14)*.7071);X.lineTo(c+(R-.04)*.7071,c+(R-.04)*.7071);X.stroke()};
 function ftile(id,dpr,fr){var key=id+"|"+dpr+"|"+(fr||0),c=FTS[key],cx,oX;if(c)return c;
  c=document.createElement("canvas");c.width=Math.round(114*dpr);c.height=Math.round(58*dpr);cx=c.getContext("2d");cx.setTransform(dpr,0,0,dpr,0,0);oX=X;X=cx;
  try{X.save();X.beginPath();X.moveTo(57,0);X.lineTo(114,29);X.lineTo(57,58);X.lineTo(0,29);X.closePath();X.clip();FLD[id](fr||0);X.restore()}finally{X=oX}
