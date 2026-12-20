@@ -175,7 +175,7 @@ END MAP ================================ */
   X.save();X.translate(D.x,D.y);if(br)X.scale(1,1+br);
   X.drawImage(im,i*CW,row*CH,CW,CH,-40*sc,-108*sc,CW*sc,CH*sc);X.restore();
   if(walk||D.water){
-   sx=D.x+10*sc*m;sy=D.y-62*sc;                                  // shoulder of the hand that holds the can
+   sx=D.x+8*sc*m;sy=D.y-62*sc;L=D.water?22*sc:5*sc;                                  // shoulder of the hand that holds the can
    if(D.water){a=.85;ang=.95+.08*Math.sin(t/420)}               // arm reaches forward, can tipped over the plant
    else{a=Math.sin((t/WALK_MS)*Math.PI*2)*.35;ang=Math.sin((t/WALK_MS)*Math.PI*2-.5)*.07}        // arm swings with the step, can follows the swing
    hx=sx+m*L*Math.sin(a);hy=sy+L*Math.cos(a);                   // hand: arm length L from the shoulder
