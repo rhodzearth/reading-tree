@@ -397,7 +397,7 @@ body.night .nRow select, body.night .nRow button { background: #263036; color: #
 </div></div>
 <div id="lbModal"><div class="acard">
 <h2 class="setTitle">🏆 Leaderboard</h2>
-<p class="asub" style="margin:0 0 10px;font-size:13px;color:#555">Readers with a reading streak. Only username, streak and chapters read are shown.</p>
+<p class="asub" style="margin:0 0 10px;font-size:13px;color:#555">Readers with a reading streak. Only username, streak and chapters read today are shown.</p>
 <div id="lbList"></div>
 <button id="lbClose" type="button">Back</button>
 </div></div>
@@ -2763,7 +2763,8 @@ function lbOpen() {
       var mt = document.createElement("span"); mt.className = "lbMeta";
       mt.appendChild(document.createTextNode("\uD83D\uDD25 " + r.streak + " day" + (r.streak === 1 ? "" : "s")));
       mt.appendChild(document.createElement("br"));
-      mt.appendChild(document.createTextNode(r.progress + " / " + CHAPTERS + " chapters"));
+      var tn = Number(r.today) || 0;
+      mt.appendChild(document.createTextNode(tn + " chapter" + (tn === 1 ? "" : "s") + " read today"));
       row.appendChild(rk); row.appendChild(nm); row.appendChild(mt);
       box.appendChild(row);
     });
