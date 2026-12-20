@@ -1193,7 +1193,7 @@ if (nl !== LANG) { LANG = nl; cache = {}; NOTES = {}; loadedIdx = -1; } // langu
 if (typeof paintLang === "function") paintLang();
 progress = st.progress; fruits = st.fruits; tokens = st.tokens || 0; curIdx = st.cur || 0; curWait = st.curWait || 0; giftLeft = st.giftLeft != null ? st.giftLeft : 100; colors = st.colors || ["yellow"]; owned = st.owned || []; hlPrice = st.hlPrice || 50; shopPrices = st.shopPrices || {};
 if (st.id) myId = st.id;
-streak = st.streak || 0;
+if (st.streak != null) streak = st.streak;
 }
 
 // ============================================================
