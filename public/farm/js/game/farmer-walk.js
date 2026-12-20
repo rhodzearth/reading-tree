@@ -123,7 +123,9 @@ END MAP ================================ */
   fc=F.c+(F.nc-F.c)*F.u;fr=F.r+(F.nr-F.r)*F.u;
   q=disp(fc,fr);p=Pp(q[0],q[1]);
   D={x:p[0],y:p[1],g:g,back:F.m?F.fb:0,mir:F.fm,wave:!F.m&&F.wv>t,water:F.m===2,carry:F.m===1&&!!F.w&&!!PL.crop[F.tg],wx:0,wy:0};
-  if(F.m===2){a=cdisp(F.tc,F.tr);a=Pp(a[0],a[1]);D.wx=a[0]-p[0];D.wy=a[1]-p[1]}   // spray lands at the center of the plot
+  if(F.m===2){a=cdisp(F.tc,F.tr);a=Pp(a[0],a[1]);D.wx=a[0]-p[0];D.wy=a[1]-p[1];   // spray lands at the center of the plot
+   var cx0=[],cy0=[],k,cc;for(k=0;k<4;k++){cc=disp(F.tc+(k&1),F.tr+(k>>1));cc=Pp(cc[0],cc[1]);cx0.push(cc[0]);cy0.push(cc[1])}
+   D.rx=(Math.max.apply(null,cx0)-Math.min.apply(null,cx0))/2;D.ry=(Math.max.apply(null,cy0)-Math.min.apply(null,cy0))/2}   // half the plot's size on screen
   list.push([q[0]+q[1]+.3,-2,null])};
  // ---- watering can and water: drawn in the farmer's right hand ----
  function tipOf(x,y,m,ang,cs){var c=Math.cos(ang),s=Math.sin(ang),lx=22*cs,ly=-5*cs;return[x+m*(lx*c-ly*s),y+lx*s+ly*c]}
@@ -150,17 +152,20 @@ END MAP ================================ */
  }
  // sprinkler spray: separate droplets leave the rose, arc out and land in a spread around the plant, then fade.
  // wet spots mark where drops have landed. Positions come from fixed math (no random), so nothing jumps between frames.
- function pour(t,tx,ty,sx,sy){var s=FARMER_SCALE,i,p,x,y,r,a,d,ux,uy,q;
-  // wet ground spots, drawn first so the drops sit on top
-  for(i=0;i<6;i++){q=(t/700+i/6)%1;a=(i*2.399)%6.283;d=(.35+.65*(((i*37)%11)/10))*8*s;
+ // sprinkler spray: drops leave the rose and land spread over the WHOLE plot (rx, ry = half the plot's size on screen).
+ // Positions come from fixed math (no random), so nothing jumps between frames.
+ function pour(t,tx,ty,sx,sy,rx,ry){var s=FARMER_SCALE,i,p,x,y,r,a,f,ux,uy,q;
+  rx=(rx||8)*.9;ry=(ry||4)*.9;
+  // wet ground spots across the plot, drawn first so the drops sit on top
+  for(i=0;i<12;i++){q=(t/700+i/12)%1;a=(i*2.399)%6.283;f=Math.sqrt(((i*37)%13+.5)/13);
    X.fillStyle="rgba(120,190,245,"+(.28*Math.sin(q*Math.PI))+")";
-   X.beginPath();X.ellipse(tx+Math.cos(a)*d,ty+Math.sin(a)*d*.45,(2.5+3*q)*s,(1.2+1.5*q)*s,0,0,6.2832);X.fill()}
-  // the drops: 14 droplets, staggered, each with its own landing spot in a fan around the plant
-  for(i=0;i<14;i++){
-   p=(t/700+i/14)%1;
+   X.beginPath();X.ellipse(tx+Math.cos(a)*rx*f,ty+Math.sin(a)*ry*f,(2.5+3*q)*s,(1.2+1.5*q)*s,0,0,6.2832);X.fill()}
+  // 24 droplets, staggered, each landing on its own spot spread across the plot
+  for(i=0;i<24;i++){
+   p=(t/700+i/24)%1;
    a=(i*2.399)%6.283;
-   d=(.35+.65*(((i*37)%11)/10))*8*s;
-   ux=tx+Math.cos(a)*d;uy=ty+Math.sin(a)*d*.45;
+   f=Math.sqrt(((i*37)%23+.5)/23);
+   ux=tx+Math.cos(a)*rx*f;uy=ty+Math.sin(a)*ry*f;
    x=sx+(ux-sx)*p;y=sy+(uy-sy)*p-16*s*Math.sin(p*Math.PI);
    r=(1.3-.5*p)*s+.35;
    X.fillStyle="rgba(90,170,245,"+(.95*(1-p*.4))+")";X.beginPath();X.arc(x,y,r,0,6.2832);X.fill();
@@ -182,5 +187,5 @@ END MAP ================================ */
    ox=hx-m*12.5*cs*Math.sin(ang);oy=hy+12.5*cs*Math.cos(ang);   // can origin: the top of the handle sits exactly in the hand
    X.save();can(ox,oy,m,ang,cs);X.restore();                    // can hangs from the hand
    X.save();grip(ox,oy,m,ang,cs);X.restore();                   // fingers closed around the handle
-   if(D.water){tp=tipOf(ox,oy,m,ang,cs);X.save();pour(t,D.x+D.wx,D.y+D.wy-2*sc,tp[0],tp[1]);X.restore()}}};
+   if(D.water){tp=tipOf(ox,oy,m,ang,cs);X.save();pour(t,D.x+D.wx,D.y+D.wy-2*sc,tp[0],tp[1],D.rx,D.ry);X.restore()}}};
 })();
