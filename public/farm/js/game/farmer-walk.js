@@ -11,6 +11,7 @@ END MAP ================================ */
 (function(){
  var FARMER_SCALE=.52,FARMER_STEP_MS=1000,FARMER_RADIUS=14,WALK_MS=900,FARMER_IMG="farm/img/farmer_",CW=80,CH=120,WATER_MS=2600,SCAN_MS=400;
  var IMG={},F=null,FK="",LAST=0,D=null,DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
+  var HAND=[[52,58],[58,60],[58,62],[59,62],[52,58],[45,66],[43,67],[49,60],[52,60]];   // right-hand position on each sprite cell, frames 0-7 walking, 8 standing (cell coords)
  var PL={walk:{},crop:{},n:0,cn:0,order:[]},NEXT=0,LM=null; // plot tiles, planted plots, all plots in order, land map (rebuilt when needed)
 
  // ================= pictures: the sheet is loaded once per gender, then only copied =================
@@ -121,7 +122,7 @@ END MAP ================================ */
   if(!tick(t))return;
   fc=F.c+(F.nc-F.c)*F.u;fr=F.r+(F.nr-F.r)*F.u;
   q=disp(fc,fr);p=Pp(q[0],q[1]);
-  D={x:p[0],y:p[1],g:g,back:F.m?F.fb:0,mir:F.fm,wave:!F.m&&F.wv>t,water:F.m===2,carry:F.m===1&&!!F.w,wx:0,wy:0};
+  D={x:p[0],y:p[1],g:g,back:F.m?F.fb:0,mir:F.fm,wave:!F.m&&F.wv>t,water:F.m===2,carry:F.m===1&&!!F.w&&!!PL.crop[F.tg],wx:0,wy:0};
   if(F.m===2){a=cdisp(F.tc,F.tr);a=Pp(a[0],a[1]);D.wx=a[0]-p[0];D.wy=a[1]-p[1]}   // spray lands at the center of the plot
   list.push([q[0]+q[1]+.3,-2,null])};
  // ---- watering can and water: drawn in the farmer's right hand ----
@@ -174,8 +175,8 @@ END MAP ================================ */
   X.fillStyle="rgba(10,20,5,.3)";X.beginPath();X.ellipse(D.x+2,D.y,9*sc+3,3.6*sc+1.2,0,0,7);X.fill();
   X.save();X.translate(D.x,D.y);if(br)X.scale(1,1+br);
   X.drawImage(im,i*CW,row*CH,CW,CH,-40*sc,-108*sc,CW*sc,CH*sc);X.restore();
-  if(walk||D.water){
-   hx=D.x+m*12*sc;hy=D.y-48*sc;   // right hand, measured on the sprite at cell (52,60), the hip                                  // shoulder of the hand that holds the can
+  if(D.carry||D.water){
+   var hq=HAND[i]||HAND[8],px=D.mir?80-hq[0]:hq[0];hx=D.x+(px-40)*sc;hy=D.y+(hq[1]-108)*sc;   // right hand of the frame being shown                                 // shoulder of the hand that holds the can
    if(D.water){a=.85;ang=.95+.08*Math.sin(t/420)}               // arm reaches forward, can tipped over the plant
    else{a=Math.sin((t/WALK_MS)*Math.PI*2)*.35;ang=Math.sin((t/WALK_MS)*Math.PI*2-.5)*.07}        // arm swings with the step, can follows the swing
    ox=hx-m*12.5*cs*Math.sin(ang);oy=hy+12.5*cs*Math.cos(ang);   // can origin: the top of the handle sits exactly in the hand
