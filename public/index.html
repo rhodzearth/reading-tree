@@ -1938,6 +1938,7 @@ if (typeof inboxStop === "function") inboxStop();
 try { if (window.sbSignOut) sbSignOut(); } catch (e) {}
 tokenSet(""); cache = {}; NOTES = {}; colors = ["yellow"]; owned = []; closeVerse(); progress = 0; fruits = 0; tokens = 0; curIdx = 0; curWait = 0; viewIdx = 0; loadedIdx = -1; RCSAVE = {}; RC.ready = false; RC.eligible = false;
 $("rtext").textContent = ""; 
+streak = 0;
 $("auth").classList.remove("resuming");
 // Restore visibility of auth form elements that were hidden during token loading
 $("aUser").style.display = "";
