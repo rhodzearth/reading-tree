@@ -2499,6 +2499,8 @@ body.night .lbMeta { color: #9aa5a8; }
 #notesModal .nRow button { color: #1b5e20; font-weight: 600; }
 #notesModal .nEmpty { text-align: center; color: #8a8467; border: 2px dashed #d9cfae; border-radius: 12px; padding: 22px 14px; margin: 8px 0; background: rgba(255,255,255,.6); }
 #notesModal #notesClose { margin-top: 14px; box-shadow: 0 2px 6px rgba(47,125,50,.3); }
+#notesModal .nTime { font: 11.5px system-ui, sans-serif; color: #8a8467; margin: -2px 0 8px; }
+body.night #notesModal .nTime { color: #9aa5a8; }
 
 /* night mode */
 body.night #notesModal .acard { background: #1e2428; border-color: #2a3135; }
@@ -2960,7 +2962,7 @@ var ORDER = ["settingsModal", "notesModal", "gamesModal", "lbModal", "langModal"
 // MY NOTES & HIGHLIGHTS (opens from Settings): your highlights and notes, grouped under titles you choose
 // ############################################################################
 (function () {
-  var NT = { groups: [], items: {}, rows: [], filter: "all" };
+  var NT = { groups: [], items: {}, rows: [], filter: "all", sort: "new" };
   // NT.items["chapter:verse:lang"] = group id (a missing key means no group)
 
   function $n(id) { return document.getElementById(id); }
@@ -2980,7 +2982,7 @@ var ORDER = ["settingsModal", "notesModal", "gamesModal", "lbModal", "langModal"
       active++;
       call("authNotes", [TOKEN, c, L], function (list) {
         if (L === LANG) (list || []).forEach(function (x) {
-          if (x.c || x.n || (x.r && x.r.length)) rows.push({ ch: c, v: Number(x.v), c: x.c || "", n: x.n || "", r: x.r || [] });
+          if (x.c || x.n || (x.r && x.r.length)) rows.push({ ch: c, v: Number(x.v), c: x.c || "", n: x.n || "", r: x.r || [], cr: Number(x.cr) || 0, up: Number(x.up) || 0 });
         });
         active--; pump();
       }, function () { active--; pump(); });
@@ -3002,11 +3004,24 @@ var ORDER = ["settingsModal", "notesModal", "gamesModal", "lbModal", "langModal"
     });
     if (pos < txt.length) node.appendChild(document.createTextNode(txt.slice(pos)));
   }
-
+  function fmtT(ms) { // "Dec 21, 2026 · 4:49 PM" in Philippine time
+    if (!ms) return "";
+    try {
+      var d = new Date(ms);
+      return d.toLocaleDateString("en-US", { timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric" }) + " \u00b7 " +
+             d.toLocaleTimeString("en-US", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" });
+    } catch (e) { return ""; }
+  }
   // 3) one note card
   function itemBox(r) {
     var box = el("div", "nItem");
     box.appendChild(el("div", "nRef", ITEMS[r.ch].t + ":" + r.v));
+    var tmTxt = fmtT(r.cr);
+    if (tmTxt) {
+      var stamp = "Highlighted " + tmTxt;
+      if (r.up && r.cr && r.up - r.cr > 60000) stamp += " \u00b7 Edited " + fmtT(r.up); // both times, only when they differ
+      box.appendChild(el("div", "nTime", stamp));
+    }
     var snip = el("div", "nSnip", "Loading verse...");
     box.appendChild(snip);
     if (r.n) box.appendChild(el("div", "nNote", "\uD83D\uDCDD " + r.n));
@@ -3048,6 +3063,9 @@ var ORDER = ["settingsModal", "notesModal", "gamesModal", "lbModal", "langModal"
     var rf = el("button", "nChip", "\u27F3 Refresh"); rf.type = "button";
     rf.onclick = function () { cacheDrop(); openNotes(); };
     bar.appendChild(rf);
+        var sc = el("button", "nChip", NT.sort === "edit" ? "\u21C5 Sort: last edited" : "\u21C5 Sort: newest"); sc.type = "button";
+    sc.onclick = function () { NT.sort = NT.sort === "edit" ? "new" : "edit"; render(); };
+    bar.appendChild(sc);
     if (curGroup()) {
       var ren = el("button", "nChip", "Rename"); ren.type = "button"; ren.onclick = renameGroup;
       var del = el("button", "nChip", "Delete group"); del.type = "button"; del.onclick = deleteGroup;
@@ -3059,7 +3077,10 @@ var ORDER = ["settingsModal", "notesModal", "gamesModal", "lbModal", "langModal"
       if (NT.filter === "all") return true;
       var g = gOf(r);
       return NT.filter === "none" ? g == null : g === NT.filter;
-    }).sort(function (a, b) { return a.ch - b.ch || a.v - b.v; });
+    }).sort(function (a, b) {
+      var ka = NT.sort === "edit" ? a.up : a.cr, kb = NT.sort === "edit" ? b.up : b.cr;
+      return (kb - ka) || (a.ch - b.ch) || (a.v - b.v); // newest first; ties and missing dates fall back to book order
+    });
     if (!shown.length) {
       list.appendChild(el("div", "nEmpty", NT.rows.length ? "Nothing in this group yet. Use the dropdown on a note to move it here." : "No highlights or notes yet. Select words in a chapter to highlight them, or tap a verse to add a note."));
       return;
@@ -3100,7 +3121,7 @@ var ORDER = ["settingsModal", "notesModal", "gamesModal", "lbModal", "langModal"
 
   // 6) open and close the screen, with a saved copy so it opens instantly
   var CACHE_MEM = {};
-  function cacheKey() { return "notesCache:" + (myId || "me") + ":" + LANG; }
+  function cacheKey() { return "notesCache:v2:" + (myId || "me") + ":" + LANG; }
   function cacheGet() {
     var k = cacheKey(); if (CACHE_MEM[k]) return CACHE_MEM[k];
     try { var s = localStorage.getItem(k); if (s) { CACHE_MEM[k] = JSON.parse(s); return CACHE_MEM[k]; } } catch (e) {}
