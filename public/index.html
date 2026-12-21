@@ -297,6 +297,7 @@ html body.night[data-rt="rose"] { --rt-bg:#1e1317; --rt-fg:#f0dce2; --rt-bar:#2a
 #themeModal { position: fixed; inset: 0; z-index: 64; display: none; align-items: center; justify-content: center; background: rgba(243,247,238,.96); padding: 16px; overflow-y: auto; }
 #themeModal .acard { width: 100%; max-width: 380px; background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 6px 24px rgba(0,0,0,.2); font-family: system-ui, sans-serif; }
 #themeModal .asub { margin: 0 0 12px; font-size: 13px; color: #555; }
+#themeModal .acard { margin: auto; }
 .thSw { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #b9ad88; flex: none; }
 #thBuy { display: none; background: #f3f7ee; border-radius: 10px; padding: 10px; margin-top: 10px; font-size: 14px; color: #1b5e20; }
 #thBuy button { padding: 8px 14px; border-radius: 999px; border: 0; font-size: 14px; cursor: pointer; background: #2f7d32; color: #fff; margin: 6px 6px 0 0; }
@@ -472,6 +473,9 @@ class="setArrow">›</span></button>
 <p class="asub">Change how the reading panel looks. Each theme costs 100 white fruits and is yours forever.</p>
 <div id="thList" class="setList"></div>
 <div id="thBuy"></div>
+<h2 class="setTitle">🍃 Tree leaves</h2>
+<div id="lfList" class="setList"></div>
+<div id="lfBuy" style="display:none; margin-top:10px; font-size:14px"></div>
 <button id="thClose" type="button">Back</button>
 </div></div>
 <!-- ===== LOADING DIALOG (shown while a game page is opening) ===== -->
@@ -952,9 +956,10 @@ el(bl, "path", { d: "M" + xb + ",528 Q" + ((xb + xt) / 2 + (rnd() - .5) * 14) + 
 var CX = 400, CY = 235, RX = 345, RY = 190;
 function lim(x) { return CY + 150 + 28 * Math.sin(x * .05) + 18 * Math.sin(x * .13); }
 var pal = [[26, 62, 20], [44, 98, 28], [76, 138, 40], [120, 177, 64], [176, 214, 104]];
-function shade(t) {
-t = Math.max(0, Math.min(.999, t)) * (pal.length - 1);
-var i = Math.floor(t), f = t - i, a = pal[i], b = pal[i + 1];
+function shade(t, p) {
+p = p || pal;
+t = Math.max(0, Math.min(.999, t)) * (p.length - 1);
+var i = Math.floor(t), f = t - i, a = p[i], b = p[i + 1];
 return "rgb(" + Math.round(a[0] + (b[0] - a[0]) * f) + "," + Math.round(a[1] + (b[1] - a[1]) * f) + "," + Math.round(a[2] + (b[2] - a[2]) * f) + ")";
 }
 function dome() {
@@ -993,7 +998,9 @@ branch(400 + (rnd() - .5) * 14, 410, a, 105 + rnd() * 25, 4, 13);
 
 var leaves = $("leaves");
 function leaf(x, y, size, t) {
-return el(leaves, "ellipse", { cx: x, cy: y, rx: size, ry: size * .6, fill: shade(t), transform: "rotate(" + ((rnd() * 180) | 0) + " " + x + " " + y + ")" });
+var e = el(leaves, "ellipse", { cx: x, cy: y, rx: size, ry: size * .6, fill: shade(t), transform: "rotate(" + ((rnd() * 180) | 0) + " " + x + " " + y + ")" });
+e.lt = t;
+return e;
 }
 function lit(x, y) {
 return .42 - ((y - CY) / RY) * .3 - ((x - CX) / RX) * .12 + (rnd() - .5) * .5;
@@ -1984,6 +1991,7 @@ applyState(st); viewIdx = st.cur || 0; loadedIdx = -1; RCSAVE = {}; applyNight(s
 if (st.mustChange) openPw(true); else { pendingPw = ""; focusReader(); } // the owner reset this password: force a new one
 if (typeof inboxStart === "function") inboxStart();
 if (typeof themeLoad === "function") themeLoad();
+if (typeof leafLoad === "function") leafLoad();
 }
 // ====== EXACT REPLACEMENT FOR logout in JsAccounts.html ======
 
@@ -3245,6 +3253,71 @@ var ORDER = ["settingsModal", "notesModal", "gamesModal", "lbModal", "langModal"
 
   var realLogout2 = window.logout; // a new reader on this device must not see the last reader's theme
   window.logout = function () { applyTheme("default"); $("themeModal").style.display = "none"; return realLogout2.apply(this, arguments); };
+})();
+</script>
+<script>
+// ===== TREE LEAF COLORS =====
+(function () {
+  var LF = [
+    { id: "default", name: "Classic", p: pal },
+    { id: "leaf_emerald", name: "Deep Emerald", p: [[6,52,34],[14,86,54],[31,122,77],[62,164,108],[128,206,154]] },
+    { id: "leaf_crimson", name: "Crimson Maple", p: [[74,12,24],[122,24,42],[168,40,60],[204,74,84],[232,132,128]] },
+    { id: "leaf_copper", name: "Copper Autumn", p: [[82,36,8],[132,62,16],[184,96,31],[216,134,52],[240,178,98]] },
+    { id: "leaf_plum", name: "Royal Plum", p: [[42,20,54],[72,38,90],[106,61,124],[142,94,162],[188,148,204]] },
+    { id: "leaf_spruce", name: "Blue Spruce", p: [[22,50,58],[40,82,94],[63,116,128],[102,154,166],[160,200,208]] },
+    { id: "leaf_yellow", name: "Golden Yellow", p: [[110,78,8],[160,115,10],[204,153,18],[232,186,40],[248,214,90]] }
+  ];
+  var cur = "default";
+  function byId(id) { for (var k = 0; k < LF.length; k++) if (LF[k].id === id) return LF[k]; return LF[0]; }
+
+  function apply(id) {
+    var c = byId(id);
+    if (c.id !== cur) {
+      cur = c.id;
+      for (var i = 0; i < LEAFW.length; i++) {
+        ORIGW[i] = shade(LEAFW[i].lt, c.p);
+        if (i >= whiteN) LEAFW[i].setAttribute("fill", ORIGW[i]); // white fruits stay white
+      }
+    }
+    render();
+  }
+
+  function render() {
+    var list = $("lfList"); list.textContent = "";
+    LF.forEach(function (c) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "setBtn" + (c.id === cur ? " on" : "");
+      var sw = document.createElement("span"); sw.className = "thSw"; sw.style.background = "rgb(" + c.p[2].join(",") + ")";
+      var nm = document.createElement("span"); nm.className = "setTxt"; nm.textContent = c.name;
+      var st = document.createElement("span"); st.className = "setSoon";
+      st.textContent = c.id === cur ? "\u2713" : (c.id === "default" || ownsItem(c.id)) ? "Use" : "\uD83D\uDD12 " + shopPriceOf(c.id);
+      b.appendChild(sw); b.appendChild(nm); b.appendChild(st);
+      b.onclick = function () { pick(c); };
+      list.appendChild(b);
+    });
+  }
+
+  function save(id) {
+    var prev = cur;
+    apply(id);
+    call("authSetLeaf", [TOKEN, id], function () { toast("\u2713 Leaf color changed"); }, function (m) {
+      apply(prev); toast(m);
+      if (/log in/i.test(m)) logout();
+    });
+  }
+
+  function pick(c) {
+    if (c.id === cur) return;
+    if (c.id === "default" || ownsItem(c.id)) { $("lfBuy").style.display = "none"; save(c.id); return; }
+    shopAsk($("lfBuy"), c.name, c.id, function () { save(c.id); });
+  }
+
+  window.leafLoad = function () {
+    call("authGetLeaf", [TOKEN], function (id) { apply(id); }, function () {});
+  };
+  $("themeBtn").addEventListener("click", function () { $("lfBuy").style.display = "none"; render(); });
+
+  var realLogout = window.logout;
+  window.logout = function () { apply("default"); return realLogout.apply(this, arguments); };
 })();
 </script>
 <style>
