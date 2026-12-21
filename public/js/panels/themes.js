@@ -6,7 +6,8 @@
     { id: "theme_forest",    key: "forest",    name: "Forest",    sw: ["#e8f3e2", "#1b5e20"] },
     { id: "theme_ocean",     key: "ocean",     name: "Ocean",     sw: ["#e6f2fa", "#0d4f7a"] },
     { id: "theme_lavender",  key: "lavender",  name: "Lavender",  sw: ["#f0eaf8", "#5b2f9a"] },
-    { id: "theme_rose",      key: "rose",      name: "Rose",      sw: ["#fbeaee", "#a3294f"] }
+    { id: "theme_rose",      key: "rose",      name: "Rose",      sw: ["#fbeaee", "#a3294f"] },
+    { id: "theme_sunset",    key: "sunset",    name: "Sunset",    sw: ["#fff0e3", "#a34400"] }
   ];
   var cur = "default";
   function byId(id) { for (var k = 0; k < TH.length; k++) if (TH[k].id === id) return TH[k]; return null; }
