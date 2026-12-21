@@ -414,6 +414,7 @@ body.night #thBuy .alt { background: #3a464c; color: #e4e8dc; }
 <div id="vpMsg"></div></div>
 
 <div id="hlBar"><div id="hlColors"></div><div id="hlTools"><button id="hlNote" type="button">&#128221; Note</button><button id="hlErase" class="alt" type="button" style="display:none">&#10005; Remove</button></div><div id="hlBuy"></div></div>
+<div id="grpBox"></div>
 
 <!-- ===== WELCOME DIALOG (shown once after a new account is created) ===== -->
 <div id="welcome"><div class="acard">
@@ -1879,7 +1880,9 @@ var e = entryOf(info.ch, g.v), r = cutRange(rangesOf(e, lenOf(g.p)), g.s, g.e);
 r.push({ s: g.s, e: g.e, c: id });
 putEntry(info.ch, g.v, g.p, "", e.n || "", tidy(r).slice(0, RANGE_MAX));
 });
+var gv = info.segs.map(function (g) { return g.v; }), gch = info.ch; // remembered before the selection is cleared
 clearSel();
+if (typeof grpAsk === "function") grpAsk(gch, gv); // offers to put the highlight in a group
 }
 function eraseSel() { // remove the highlight from the selected words only
 var info = SEL; if (!info) return;
@@ -2363,7 +2366,7 @@ function focusReader() { // asks the browser to send keyboard presses to this pa
   } catch (e) {}
 }
 function modalOpen() { // true while a pop-up (settings, gift, login...) is on screen, so the arrow keys leave it alone
-  var ids = ["auth", "pw", "gift", "about", "welcome", "settingsModal", "notesModal", "gamesModal", "lbModal", "langModal", "goLoading", "nameModal", "logoutModal", "inboxModal", "adminModal", "themeModal"], k, m;
+  var ids = ["auth", "pw", "gift", "about", "welcome", "settingsModal", "notesModal", "gamesModal", "lbModal", "langModal", "goLoading", "nameModal", "logoutModal", "inboxModal", "adminModal", "themeModal", "grpBox"], k, m;
   for (k = 0; k < ids.length; k++) { m = $(ids[k]); if (m && m.style.display && m.style.display !== "none") return true; }
   return $("vp").classList.contains("open");
 }
@@ -2933,8 +2936,8 @@ $("adGo").onclick = function () {
   // Every pop-up that opens adds one history step; Back removes it and closes that pop-up.
   var CLOSERS = { settingsModal: "settingsClose", notesModal: "notesClose", gamesModal: "gamesClose", lbModal: "lbClose", langModal: "langClose", nameModal: "nameBack",
                 gift: "giftBack", about: "aboutClose", logoutModal: "logoutNo", pw: "pwCancel",
-                inboxModal: "ibClose", adminModal: "adBack", themeModal: "thClose" }; // welcome has no closer: Back cannot skip it
-var ORDER = ["settingsModal", "notesModal", "gamesModal", "lbModal", "langModal", "nameModal", "gift", "about", "pw", "inboxModal", "adminModal", "themeModal", "welcome", "logoutModal"];
+                inboxModal: "ibClose", adminModal: "adBack", themeModal: "thClose", grpBox: "grpSkip" }; // welcome has no closer: Back cannot skip it
+var ORDER = ["settingsModal", "notesModal", "gamesModal", "lbModal", "langModal", "nameModal", "gift", "about", "pw", "inboxModal", "adminModal", "themeModal", "grpBox", "welcome", "logoutModal"];
   var depth = 0, skip = 0;
   function isOpen(id) { var m = el(id); return !!m && m.style.display !== "" && m.style.display !== "none"; }
   function openList() { return ORDER.filter(isOpen); }
@@ -3242,6 +3245,90 @@ var ORDER = ["settingsModal", "notesModal", "gamesModal", "lbModal", "langModal"
 
   var realLogout2 = window.logout; // a new reader on this device must not see the last reader's theme
   window.logout = function () { applyTheme("default"); $("themeModal").style.display = "none"; return realLogout2.apply(this, arguments); };
+})();
+</script>
+<style>
+/* ---- ADD TO GROUP after highlighting ---- */
+#grpBox { position: fixed; left: 0; right: 0; bottom: 0; z-index: 44; max-width: 560px; margin: 0 auto; box-sizing: border-box; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -4px 24px rgba(0,0,0,.3); padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px)); font-family: system-ui, sans-serif; display: none; max-height: 70vh; overflow-y: auto; }
+#grpBox .gbHead { font-weight: 600; color: #1b5e20; margin-bottom: 8px; }
+#grpBox .gbRow { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+#grpBox .gbChip { padding: 7px 12px; border-radius: 999px; border: 1px solid #b9ad88; background: #f6f0dc; color: #2b2416; font-size: 13px; cursor: pointer; }
+#grpBox .gbNew { display: flex; gap: 6px; }
+#grpBox .gbNew input { flex: 1; min-width: 0; box-sizing: border-box; padding: 8px; border: 1px solid #b9ad88; border-radius: 8px; font: 15px system-ui, sans-serif; }
+#grpBox .gbGo { padding: 8px 14px; border-radius: 999px; border: 0; background: #2f7d32; color: #fff; font-size: 14px; cursor: pointer; white-space: nowrap; }
+#grpBox .gbGo:disabled { opacity: .6; }
+#grpBox .gbSkip { width: 100%; margin-top: 8px; padding: 9px; background: none; border: 0; color: #555; font-size: 14px; cursor: pointer; }
+body.night #grpBox { background: #1c2226; color: #e4e8dc; }
+body.night #grpBox .gbHead { color: #9bd36a; }
+body.night #grpBox .gbChip { background: #263036; border-color: #3a464c; color: #e4e8dc; }
+body.night #grpBox .gbNew input { background: #263036; color: #e4e8dc; border-color: #3a464c; }
+body.night #grpBox .gbSkip { color: #9aa5a8; }
+</style>
+<script>
+// ===== ADD TO GROUP right after highlighting (Skip, or tap outside, to ignore) =====
+(function () {
+  var box = $("grpBox"), ask = 0, ctx = null;
+  function el(tag, cls, txt) { var x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
+  function close() { ctx = null; ask++; box.style.display = "none"; }
+
+  function put(c, gid, title) { // puts every highlighted verse into the chosen group
+    close();
+    var left = c.vs.length, bad = false;
+    c.vs.forEach(function (v) {
+      call("authGroupSet", [TOKEN, c.ch, v, LANG, gid], function () {
+        left--; if (left === 0 && !bad) toast("\u2713 Added to " + title);
+      }, function (m) { if (!bad) { bad = true; toast(m); } if (/log in/i.test(m)) logout(); });
+    });
+  }
+
+  function draw(groups) {
+    var c = ctx; if (!c) return;
+    box.textContent = "";
+    box.appendChild(el("div", "gbHead", "Add " + ITEMS[c.ch].t + ":" + c.vs.join(", ") + " to a group?"));
+    var row = el("div", "gbRow");
+    groups.forEach(function (g) {
+      var b = el("button", "gbChip", g.title); b.type = "button";
+      b.onclick = function () { put(c, g.id, g.title); };
+      row.appendChild(b);
+    });
+    if (groups.length) box.appendChild(row);
+    var nw = el("div", "gbNew");
+    var inp = document.createElement("input"); inp.maxLength = 60; inp.autocomplete = "off";
+    inp.placeholder = groups.length ? "Or make a new group..." : "Name your first group...";
+    var mk = el("button", "gbGo", "Create & add"); mk.type = "button";
+    mk.onclick = function () {
+      var t = inp.value.trim().slice(0, 60);
+      if (!t) { inp.focus(); return; }
+      mk.disabled = true;
+      call("authGroupCreate", [TOKEN, t], function (id) { put(c, Number(id), t); }, function (m) { mk.disabled = false; toast(m); });
+    };
+    inp.onkeydown = function (e) { if (e.key === "Enter") mk.click(); };
+    nw.appendChild(inp); nw.appendChild(mk); box.appendChild(nw);
+    var sk = el("button", "gbSkip", "Skip"); sk.id = "grpSkip"; sk.type = "button"; sk.onclick = close;
+    box.appendChild(sk);
+    box.style.display = "block";
+  }
+
+  window.grpAsk = function (ch, vs) { // called by applyColor after a highlight is saved
+    if (!TOKEN || !vs || !vs.length) return;
+    var my = ++ask; ctx = null; box.style.display = "none";
+    call("authGroups", [TOKEN], function (gl) {
+      if (my !== ask) return;
+      call("authGroupItems", [TOKEN], function (its) {
+        if (my !== ask) return;
+        var have = {}; (its || []).forEach(function (x) { if (x.lang === LANG) have[x.ch + ":" + x.v] = 1; });
+        var todo = vs.filter(function (v) { return !have[ch + ":" + v]; }); // verses already in a group are not asked again
+        if (!todo.length) return;
+        ctx = { ch: ch, vs: todo };
+        draw((gl || []).map(function (x) { return { id: Number(x.id), title: x.title }; }));
+      }, function () {});
+    }, function () {}); // any problem: stay quiet, reading is never blocked
+  };
+
+  document.addEventListener("pointerdown", function (e) { if (ctx && !box.contains(e.target)) close(); }); // tap outside = skip
+
+  var realLogout3 = window.logout;
+  window.logout = function () { close(); return realLogout3.apply(this, arguments); };
 })();
 </script>
 </body>
