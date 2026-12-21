@@ -4,7 +4,7 @@ WHAT: The FISHING FIESTA event (farm version of Archero 2's event). A round fish
 DEFINES: window.fishTotal and window.fishCards (read by barn/barn-inventory.js), window.FISHEV (small test hook). Nothing else is global.
 USES: `$`, `S`, `TOKEN`, `call`, `flush`, `toast`, `paint` (core/game files). Page field `S.fh` (sent by the server, see db/farm-store.ts). Server file: actions/fishing.ts (ops fishdaily, fishcast, fishreel, fishmile, fishshop; the adapter names are farmFishDaily, farmFishCast, farmFishReel, farmFishMile, farmFishShop in farm_adapter.js).
 KEEP EQUAL WITH actions/fishing.ts: the FISH list (names are page only; ids, lake, category and weights must match), FISH_LAKES (LAKES kg), the rods (RODS kg, bonus) and the shop table (SHOP).
-SPEED: nothing runs in the farm's drawing loop. The only timer is a 20 s check for the red dot on the button. The scene background is painted ONCE per lake into a cached picture; the fight uses requestAnimationFrame ONLY while a fight is on screen (it copies the cached background and draws a rod, a line and a splash), and stops when it ends or the window closes. Fish pictures are drawn once per species and cached.
+SPEED: nothing runs in the farm's drawing loop. The only timer is a 20 s check for the red dot on the button. The scene background is painted ONCE per lake into a cached picture; the cast and the fight use requestAnimationFrame ONLY while they are on screen (they copy the cached background and draw the rod, line and splash), and stop when they end or the window closes. Fish pictures are drawn once per species and cached.
 LOAD: farm.html, just above game/farmer-avatar.js (after plot-tools.js).
 END MAP ================================ */
 (function(){
@@ -127,11 +127,13 @@ END MAP ================================ */
   ".fsLake button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(24,16,70,.62);color:#fff;font-size:13px;padding:0;flex:none}"+
   ".fsLake small{display:block;font-size:10.5px;opacity:.9;font-weight:700}"+
   ".fsPill{position:absolute;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));padding:6px 14px;border-radius:99px;background:rgba(24,16,70,.68);font-weight:800;font-size:13px;white-space:nowrap}"+
-  ".fsReel{position:absolute;left:50%;top:74.5%;width:min(36vw,150px);height:min(36vw,150px);transform:translate(-50%,-50%);border-radius:50%;border:0;padding:0;background:radial-gradient(circle at 50% 30%,#fff1bf,#e3b550 58%,#a8741c);box-shadow:0 5px 0 #6a4410,0 9px 16px rgba(0,0,0,.5);touch-action:none;-webkit-touch-callout:none}"+
+  ".fsReel{position:absolute;left:50%;top:74.5%;width:min(36vw,150px);height:min(36vw,150px);transform:translate(-50%,-50%);border-radius:50%;border:0;padding:0;background:radial-gradient(circle at 50% 30%,#fff1bf,#e3b550 58%,#a8741c);box-shadow:0 5px 0 #6a4410,0 9px 16px rgba(0,0,0,.5);touch-action:none;-webkit-touch-callout:none;pointer-events:auto}"+
   ".fsReel::before{content:'';position:absolute;left:6%;top:6%;right:6%;bottom:6%;border-radius:50%;border:4px dotted #fff;opacity:.92;pointer-events:none}"+
   ".fsReel span{position:absolute;left:17%;top:17%;right:17%;bottom:17%;border-radius:50%;background:radial-gradient(circle at 50% 28%,#ffbf55,#f08a14 62%,#c4620a);display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:900;font-size:clamp(13px,4.3vw,20px);line-height:1.05;text-shadow:0 2px 0 #8a4a08,0 0 6px rgba(0,0,0,.35);pointer-events:none;padding:4px}"+
   ".fsReel span small{display:block;font-size:.62em;margin-top:3px}"+
   ".fsReel:active{transform:translate(-50%,-47%);box-shadow:0 2px 0 #6a4410,0 4px 10px rgba(0,0,0,.5)}.fsReel.off{filter:grayscale(.55) brightness(.85)}"+
+ ".fsReel.pulling{box-shadow:0 5px 0 #6a4410,0 0 0 5px rgba(255,90,74,.6),0 9px 16px rgba(0,0,0,.5)}.fsReel.pulling span{background:radial-gradient(circle at 50% 28%,#ffb0a0,#e8482a 62%,#a02a10);animation:fsPull .5s infinite}"+
+ "@keyframes fsPull{50%{transform:scale(1.06)}}"+
   ".fsInfo{position:absolute;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));width:min(36vw,152px);padding:7px 8px;border-radius:12px;background:rgba(24,14,48,.66);text-align:center;font-size:11.5px;font-weight:800;line-height:1.25;pointer-events:none}"+
   ".fsInfo i{display:block;font-style:normal;color:#f7a233;margin-top:3px}.fsInfo b{font-size:13px}"+
   ".fsMsg{position:absolute;left:0;right:0;top:48%;text-align:center;font-size:19px;font-weight:800}"+
@@ -197,7 +199,7 @@ END MAP ================================ */
  function sizeCanvas(){var stg=$("fsStage"),cv=$("fsCv");if(!stg||!cv)return;var w=stg.clientWidth||360,h=stg.clientHeight||640,s=Math.min(window.devicePixelRatio||1,1.5),nw=Math.round(w*s),nh=Math.round(h*s);
   if(cv.width!==nw||cv.height!==nh){cv.width=nw;cv.height=nh;BGC={l:-1,c:null}}W=nw;Hh=nh;CX=cv.getContext("2d")}
  // rod: one curved path from the bottom-left to the top, bends more when the line is tight
- function rodGeo(tr){return{bx:.10*W,by:.80*Hh,x1:.13*W,y1:.58*Hh,x2:.31*W,y2:(.33+.03*tr)*Hh,tx:(.575-.02*tr)*W,ty:(.355+.045*tr)*Hh}}
+ function rodGeo(tr,pl){var b=tr+(pl?.42:0);return{bx:.10*W,by:.80*Hh,x1:.13*W,y1:.58*Hh,x2:.31*W,y2:(.33+.055*b)*Hh,tx:(.575-.04*b)*W,ty:(.355+.08*b)*Hh}}
  function bz(G,t){var m=1-t;return[m*m*m*G.bx+3*m*m*t*G.x1+3*m*t*t*G.x2+t*t*t*G.tx,m*m*m*G.by+3*m*m*t*G.y1+3*m*t*t*G.y2+t*t*t*G.ty]}
  function rodW(t,u){return(15-12*t)*u}
  function drawRod(g,G,u){var n=24,i,t,p,q,pass,cols=[["#7a1a14","#a8620e"],["#c9302a","#f2a621"],["rgba(255,255,255,.35)","rgba(255,255,255,.35)"]];g.lineCap="round";
@@ -212,29 +214,40 @@ END MAP ================================ */
  function tag(g,x,y,txt,u){g.fillStyle="#ffc22e";g.beginPath();g.moveTo(x+3*u,y);g.lineTo(x+17*u,y);g.lineTo(x+17*u,y+15*u);g.lineTo(x+3*u,y+15*u);g.lineTo(x,y+12*u);g.lineTo(x,y+3*u);g.closePath();g.fill();
   ell(g,x+8*u,y+7.5*u,4.4*u,2.8*u,"#b8601a");poly(g,[[x+11.5*u,y+7.5*u],[x+14.5*u,y+4.5*u],[x+14.5*u,y+10.5*u]],"#b8601a");
   g.font="800 "+Math.round(13*u)+"px sans-serif";g.textAlign="left";g.textBaseline="middle";g.lineJoin="round";g.lineWidth=3*u;g.strokeStyle="rgba(0,0,0,.65)";g.strokeText(txt,x+21*u,y+8*u);g.fillStyle="#fff";g.fillText(txt,x+21*u,y+8*u)}
- function gauge(g,tr,k,u){var cx=.5*W,R=.2*W,cy=.595*Hh+R,a0=3.49,a1=5.93,col=tr<.6?"#ffc22e":tr<.85?"#ff8a1e":"#ff3a24",a;
-  g.lineCap="round";g.lineWidth=24*u;g.strokeStyle="rgba(18,8,60,.62)";g.beginPath();g.arc(cx,cy,R,a0,a1);g.stroke();
-  if(tr>.02){a=a0+(a1-a0)*Math.min(1,tr);g.strokeStyle=(tr>.85&&Math.sin(k*30)>0)?"#fff":col;g.lineWidth=19*u;g.beginPath();g.arc(cx,cy,R,a0,a);g.stroke()}}
+ function gauge(g,tr,k,u){var cx=.5*W,R=.2*W,cy=.595*Hh+R,a0=3.49,a1=5.93,span=a1-a0,safe=.8,d0=a0+span*safe,col=tr<.6?"#ffc22e":tr<.85?"#ff8a1e":"#ff3a24",a,ka,kx,ky;
+  g.lineCap="round";
+  g.lineWidth=24*u;g.strokeStyle="rgba(18,8,60,.62)";g.beginPath();g.arc(cx,cy,R,a0,a1);g.stroke();
+  g.lineWidth=24*u;g.strokeStyle="rgba(190,40,34,.55)";g.beginPath();g.arc(cx,cy,R,d0,a1);g.stroke();
+  g.lineWidth=2.6*u;g.strokeStyle="rgba(255,255,255,.75)";g.beginPath();g.moveTo(cx+Math.cos(d0)*(R-13*u),cy+Math.sin(d0)*(R-13*u));g.lineTo(cx+Math.cos(d0)*(R+13*u),cy+Math.sin(d0)*(R+13*u));g.stroke();
+  if(tr>.02){a=a0+span*Math.min(1,tr);g.lineWidth=19*u;g.strokeStyle=(tr>safe&&Math.sin(k*26)>0)?"#fff":col;g.beginPath();g.arc(cx,cy,R,a0,a);g.stroke()}
+  ka=a0+span*Math.min(1,tr);kx=cx+Math.cos(ka)*R;ky=cy+Math.sin(ka)*R;
+  ell(g,kx,ky,6.5*u,6.5*u,"#fff");ell(g,kx,ky,3.2*u,3.2*u,col);
+  g.font="800 "+Math.round(13*u)+"px system-ui,-apple-system,sans-serif";g.textAlign="center";g.textBaseline="middle";g.lineWidth=3*u;g.strokeStyle="rgba(0,0,0,.55)";
+  g.strokeText("TENSION",cx,cy-R-7*u);g.fillStyle="rgba(255,255,255,.85)";g.fillText("TENSION",cx,cy-R-7*u)}
  // one picture of the scene. Fi = the running fight, or null for the waiting scene.
- function scene(Fi){var g=CX;if(!g)return;var u=W/360,tr=Fi?Math.min(1,Fi.ten/Fi.rod.dur):0,k=Fi?Fi.k:0,G=rodGeo(tr),x,y,ps,s,i,col,pull=Fi&&Fi.pull;
+ function scene(Fi){var g=CX;if(!g)return;var u=W/360,pull=Fi&&Fi.pull,tr=Fi?Math.min(1,Fi.ten/Fi.rod.dur):0,k=Fi?Fi.k:0,G=rodGeo(tr,pull),x,y,ps,s,i,col;
   g.clearRect(0,0,W,Hh);g.drawImage(bg(V.lake),0,0);
   if(Fi){g.strokeStyle="rgba(255,255,255,.13)";g.lineWidth=1.6*u;for(i=0;i<4;i++){g.beginPath();for(x=0;x<=W;x+=18*u){y=Hh*(.46+i*.06)+Math.sin(k*2+x*.04+i*1.3)*2.5*u;if(x)g.lineTo(x,y);else g.moveTo(x,y)}g.stroke()}}
   if(Fi){s=1-Fi.dist/100;x=W*(.64-.12*s)+Math.sin(k*(pull?13:4))*(pull?9:3)*u;y=Hh*(.43+.14*s);ps=.7+.7*s}else{x=.60*W;y=.47*Hh;ps=.9}
-  col=tr>.85?"#d0201a":"#1c1c1c";g.strokeStyle=col;g.lineWidth=1.6*u;g.lineCap="round";g.beginPath();g.moveTo(G.tx,G.ty);g.quadraticCurveTo((G.tx+x)/2+2*u,(G.ty+y)/2+10*u*(1-tr),x,y-4*u);g.stroke();
+  col=tr>.8?"#d0201a":"#1c1c1c";g.strokeStyle=col;g.lineWidth=1.6*u;g.lineCap="round";g.beginPath();g.moveTo(G.tx,G.ty);g.quadraticCurveTo((G.tx+x)/2+2*u,(G.ty+y)/2+10*u*(1-tr),x,y-4*u);g.stroke();
   if(Fi){splash(g,x,y,ps,pull,k,u);tag(g,x+16*u*ps,y-42*u*ps,Math.round(Fi.dist)+"M",u)}
   else{splash(g,x,y,.55,0,0,u);ell(g,x,y-3*u,5*u,5*u,"#f5f5f5");ell(g,x,y-5*u,5*u,3*u,"#e03a2a")}
   drawRod(g,G,u);
-  if(Fi)gauge(g,tr,k,u)}
+  if(Fi){gauge(g,tr,k,u);hintText(g,pull,u)}}
+// HOLD or RELEASE cue, drawn on the canvas (no DOM work per frame)
+function hintText(g,pull,u){g.font="900 "+Math.round(21*u)+"px system-ui,-apple-system,sans-serif";g.textAlign="center";g.textBaseline="middle";g.lineWidth=4.5*u;g.strokeStyle="rgba(0,0,0,.6)";
+  var t=pull?"\u25B2 RELEASE!":"HOLD \u25BC";g.strokeText(t,.5*W,.30*Hh);g.fillStyle=pull?"#ff6a58":"#7dffa2";g.fillText(t,.5*W,.30*Hh)}
 
  // ---------- window (full screen) ----------
- var ov=null,V={mode:"idle",modal:"",lake:0,res:null,note:"",retry:null,why:0},F=null,FB=0;
+ var ov=null,V={mode:"idle",modal:"",lake:0,res:null,note:"",retry:null,why:0},F=null,FB=0,C=null;
  function build(){if(ov)return;ov=document.createElement("div");ov.id="fsh";ov.innerHTML="<div id='fsStage'><canvas id='fsCv'></canvas><div id='fsHud'></div><div id='fsMod'></div></div>";
   document.body.appendChild(ov);
   ov.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-a]");if(b&&!b.disabled){onAct(b);return}
    if(ev.target.id==="fsMod"&&V.modal&&V.modal!=="result"&&V.modal!=="retry"){V.modal="";render()}});
   window.addEventListener("resize",function(){if(ov&&ov.style.display==="flex"){sizeCanvas();if(!F||F.over)scene(null)}})}
- function close(){stopFight();if(ov)ov.style.display="none";V.mode="idle";V.modal="";V.res=null;V.retry=null;dot()}
+ function close(){stopFight();stopCast();if(ov)ov.style.display="none";V.mode="idle";V.modal="";V.res=null;V.retry=null;dot()}
  function stopFight(){if(F){F.over=1;if(F.raf)cancelAnimationFrame(F.raf);F.raf=0}F=null}
+ function stopCast(){if(C){if(C.raf)cancelAnimationFrame(C.raf);C.raf=0}C=null}
  function shown(e){return!!e&&getComputedStyle(e).display!=="none"}
  function visiting(){return shown($("visit"))||shown($("lay"))}
  btn.onclick=function(){if(typeof S==="undefined"||!S||S.coins==null){toast("Your farm is still loading.");return}
@@ -259,7 +272,8 @@ END MAP ================================ */
   if(a==="cast"){var cost=lureCost(h.at+1);
    if(h.kg<L.kg){toast("This lake opens at "+L.kg+" kg of total catch.");return}
    if(h.lu<cost){toast("You need "+cost+" fish lure"+(cost>1?"s":"")+". Take your free lures or exchange snapped lines in the Shop.");return}
-   act("farmFishCast",[V.lake],false,function(o){if(!o.id){toast("Nothing bit the line. Try again.");render();return}startFight(o.id,o.w,o.cat,V.lake)});return}
+   startCast();
+   act("farmFishCast",[V.lake],false,function(o){castAnswer(o)},function(){stopCast();V.mode="idle";render()});return}
   if(a==="resume"){var p=h.pn;if(p&&FM[p.id])startFight(p.id,p.w,FM[p.id][3],p.lk|0);return}
   if(a==="retry"){if(V.retry){V.modal="";finish(V.retry.ok)}return}
   if(a==="mile"){act("farmFishMile",[],true,function(o){toast("\uD83C\uDF81 +"+(o.lu||0)+" lures and +"+num(o.co||0)+"\uD83E\uDE99");render()});return}
@@ -268,7 +282,7 @@ END MAP ================================ */
 
  // ---------- the fishing mini-game (hold = reel in, release = let the line cool down) ----------
  function newFight(id,w,cat,lake,kg){var rod=rodOf(kg||0);
-  return{id:id,w:w,cat:cat,lake:lake,rod:rod,dist:55,ten:0,hold:0,pull:0,bt:.6,over:0,raf:0,t:0,rl:11.19*Math.pow(rod.reel/1000,.3),pw:(5.13+cat*2.31+Math.min(4.67,w*.59))*Math.pow(1000/rod.str,.71),hard:Math.min(3,w/5),k:0}}
+  return{id:id,w:w,cat:cat,lake:lake,rod:rod,dist:55,ten:0,hold:0,pull:0,bt:.6,over:0,raf:0,t:0,rl:11.19*Math.pow(rod.reel/1000,.3),pw:(5.13+cat*2.31+Math.min(4.67,w*.59))*Math.pow(1000/rod.str,.71),hard:Math.min(3,w/5),k:0,rb:0,pp:-1}}
  // returns 0 = go on, 1 = caught, -1 = line snapped, -2 = fish got away
  function step(Fi,dt){var r=Fi.rod,pl;
   Fi.bt-=dt;if(Fi.bt<=0){Fi.pull=Fi.pull?0:1;Fi.bt=Fi.pull?.5+Math.random()*.8:.7+Math.random()*1.4}
@@ -278,8 +292,10 @@ END MAP ================================ */
   if(Fi.ten<0)Fi.ten=0;
   if(Fi.ten>=r.dur)return-1;if(Fi.dist>=100)return-2;if(Fi.dist<=0)return 1;return 0}
  window.FISHEV={newFight:newFight,step:step,FISH:FISH,lureCost:lureCost,cur:function(){return F}};
- function startFight(id,w,cat,lake){F=newFight(id,w,cat,lake,H().kg);V.mode="fight";V.modal="";render();F.t=performance.now();F.raf=requestAnimationFrame(loop)}
- function loop(t){if(!F||F.over)return;var dt=Math.min(.05,Math.max(0,(t-F.t)/1000)),r;F.t=t;F.k+=dt;r=step(F,dt);scene(F);
+ function startFight(id,w,cat,lake){F=newFight(id,w,cat,lake,H().kg);V.mode="fight";V.modal="";render();F.rb=$("fsReel");F.t=performance.now();F.raf=requestAnimationFrame(loop)}
+ function loop(t){if(!F||F.over)return;var dt=Math.min(.05,Math.max(0,(t-F.t)/1000)),r;F.t=t;F.k+=dt;r=step(F,dt);
+  if(F.rb&&F.pull!==F.pp){F.pp=F.pull;F.rb.classList.toggle("pulling",!!F.pull)}
+  scene(F);
   if(r){F.over=1;F.raf=0;V.why=r;finish(r===1);return}
   F.raf=requestAnimationFrame(loop)}
  // fight over: tell the server (ok = reeled in)
@@ -289,13 +305,42 @@ END MAP ================================ */
     V.note=n;V.mode="idle";V.modal="result";F=null;render()},
    function(){V.mode="idle";V.modal="retry";F=null;render()})}
 
- // ---------- screens ----------
+ // ---------- cast animation (runs ONLY while the line is being thrown) ----------
+var CAST_T=.85;
+function ease(t){if(t<0)t=0;else if(t>1)t=1;return t*t*(3-2*t)}
+function castGeo(sw){var f=Math.max(0,sw),b=Math.max(0,-sw);
+ return{bx:.10*W,by:.80*Hh,x1:.13*W,y1:.58*Hh,x2:(.31-.05*b+.02*f)*W,y2:(.33-.03*b+.06*f)*Hh,tx:(.575-.075*b+.055*f)*W,ty:(.355-.075*b+.09*f)*Hh}}
+function castScene(Cc){var g=CX;if(!g)return;var u=W/360,cp=Cc.phase/CAST_T,sw,fly,tx=.60*W,ty=.47*Hh,bx,by,G;
+ g.clearRect(0,0,W,Hh);g.drawImage(bg(V.lake),0,0);
+ if(cp<.38)sw=-1.35*ease(cp/.38);else if(cp<.62)sw=-1.35+2.95*ease((cp-.38)/.24);else sw=1.6-1.15*ease((cp-.62)/.6);
+ G=castGeo(sw);
+ g.strokeStyle="rgba(255,255,255,.55)";g.lineWidth=1.4*u;g.lineCap="round";
+ if(cp<.5){bx=G.tx+6*u;by=G.ty+18*u;g.beginPath();g.moveTo(G.tx,G.ty);g.lineTo(bx,by);g.stroke();ell(g,bx,by,4.6*u,4.6*u,"#f5f5f5");ell(g,bx,by-2*u,4.6*u,2.5*u,"#e03a2a")}
+ else{fly=(cp-.5)/.35;if(fly>1)fly=1;
+  if(fly<1){bx=G.tx+(tx-G.tx)*fly;by=G.ty+(ty-G.ty)*fly-Math.sin(fly*Math.PI)*64*u;
+   g.beginPath();g.moveTo(G.tx,G.ty);g.quadraticCurveTo((G.tx+bx)/2,(G.ty+by)/2-12*u,bx,by);g.stroke();
+   ell(g,bx,by,4.6*u,4.6*u,"#f5f5f5");ell(g,bx,by-2*u,4.6*u,2.5*u,"#e03a2a")}
+  else{by=ty+Math.sin(Cc.k*3)*2.2*u;splash(g,tx,ty,.9,0,Cc.k,u);
+   g.beginPath();g.moveTo(G.tx,G.ty);g.quadraticCurveTo((G.tx+tx)/2,(G.ty+ty)/2+8*u,tx,by-3*u);g.stroke();
+   ell(g,tx,by,4.6*u,4.6*u,"#f5f5f5");ell(g,tx,by-2*u,4.6*u,2.5*u,"#e03a2a")}}
+ drawRod(g,G,u)}
+function startCast(){if(V.mode==="cast")return;V.mode="cast";V.modal="";render();
+ C={phase:0,t0:performance.now(),raf:0,k:0,ans:null};castScene(C);C.raf=requestAnimationFrame(castLoop)}
+function castLoop(t){if(!C)return;var dt=Math.min(.05,Math.max(0,(t-C.t0)/1000)),o;C.t0=t;C.k+=dt;C.phase+=dt;
+ if(C.phase<CAST_T||!C.ans){castScene(C);C.raf=requestAnimationFrame(castLoop);return}
+ o=C.ans;C.raf=0;C=null;
+ if(o&&o.id&&FM[o.id])startFight(o.id,o.w,FM[o.id][3],V.lake);
+ else{toast("Nothing bit the line. Try again.");V.mode="idle";render()}}
+function castAnswer(o){if(C)C.ans=o||{}}
+
+// ---------- screens ----------
  function pill(i,t,v){return"<span>"+i+" "+t+" <b>"+v+"</b></span>"}
  function nextGoal(h){var c=[];LAKES.forEach(function(l){if(l.kg>h.kg)c.push([l.kg,l.n])});RODS.forEach(function(r){if(r.kg>h.kg)c.push([r.kg,r.n])});c.sort(function(a,b){return a[0]-b[0]});return c.length?c[0][1]+" "+c[0][0]+"kg":"Complete"}
  function infoHTML(h){var m=MILES[h.cm];return"<div class='fsInfo'>Total Catches:<br><b>"+h.kg.toFixed(2)+"KG</b><i>Next Goal:</i>"+nextGoal(h)+"<i>Unlocking Soon:</i>"+(m?"Collection "+m[0]+" fish":"Complete")+"</div>"}
  function hudHTML(){var h=H(),L=LAKES[V.lake],lk=h.kg>=L.kg,cost=lureCost(h.at+1),back="<button class='fsRound fsBack' data-a='x'>\u2190</button>",x,lab,off;
   if(V.mode==="fight"&&F)return back+"<div class='fsPill' style='color:"+(F.cat===2?"#ffd45a":"#fff")+"'>"+(F.cat===2?"\uD83D\uDC51 EMPEROR FISH":CATN[F.cat].toUpperCase()+" FISH")+" &middot; about "+F.w.toFixed(1)+" kg</div><button class='fsReel' id='fsReel' type='button'><span>Hold down to reel in</span></button>"+infoHTML(h);
-  if(V.mode==="busy")return"<div class='fsMsg'>Checking your catch...</div>";
+  if(V.mode==="cast")return back+"<div class='fsPill'>\uD83C\uDFA3 Casting the line\u2026</div>"+infoHTML(h);
+ if(V.mode==="busy")return"<div class='fsMsg'>Checking your catch...</div>";
   x=back+"<div class='fsLake'><button data-a='lk' data-d='-1'>\u25C0</button><div>"+L.i+" "+L.n+(lk?"":"<small>\uD83D\uDD12 opens at "+L.kg+" kg</small>")+"</div><button data-a='lk' data-d='1'>\u25B6</button></div>"+
    "<div class='fsLures'>\uD83D\uDC1B&nbsp;"+h.lu+"</div>"+
    "<button class='fsRound fsS1"+(nspec(h)>=(MILES[h.cm]?MILES[h.cm][0]:99)?" dot":"")+"' data-a='dex' title='Collection'>\uD83D\uDCD6</button><button class='fsRound fsS2' data-a='shop' title='Shop'>\uD83D\uDED2</button>";
