@@ -1,10 +1,10 @@
 /* ================= MAP =================
 FILE: farm/js/game/fishing-event.js
-WHAT: The FISHING FIESTA event (farm version of Archero's event). A round fishing button under the farmer badge opens a window: free daily lures, 4 lakes, a hold-to-reel fishing mini-game, the fish collection (with rewards) and an exchange shop. Caught fish are kept in the barn tab "Fish".
+WHAT: The FISHING FIESTA event (farm version of Archero 2's event). A round fishing button under the farmer badge opens a FULL-SCREEN fishing scene (4 lakes, big rod, splash, curved line-tension gauge, round hold-to-reel button). Collection, shop and results open as small windows over the scene. Caught fish are kept in the barn tab "Fish".
 DEFINES: window.fishTotal and window.fishCards (read by barn/barn-inventory.js), window.FISHEV (small test hook). Nothing else is global.
 USES: `$`, `S`, `TOKEN`, `call`, `flush`, `toast`, `paint` (core/game files). Page field `S.fh` (sent by the server, see db/farm-store.ts). Server file: actions/fishing.ts (ops fishdaily, fishcast, fishreel, fishmile, fishshop; the adapter names are farmFishDaily, farmFishCast, farmFishReel, farmFishMile, farmFishShop in farm_adapter.js).
 KEEP EQUAL WITH actions/fishing.ts: the FISH list (names are page only; ids, lake, category and weights must match), FISH_LAKES (LAKES kg), the rods (RODS kg, bonus) and the shop table (SHOP).
-SPEED: nothing runs in the farm's drawing loop. The only timer is a 20 s check for the red dot on the button. The mini-game uses requestAnimationFrame ONLY while a fight is on screen, and stops when it ends or the window closes. Fish pictures are drawn once per species and cached.
+SPEED: nothing runs in the farm's drawing loop. The only timer is a 20 s check for the red dot on the button. The scene background is painted ONCE per lake into a cached picture; the fight uses requestAnimationFrame ONLY while a fight is on screen (it copies the cached background and draws a rod, a line and a splash), and stops when it ends or the window closes. Fish pictures are drawn once per species and cached.
 LOAD: farm.html, just above game/farmer-avatar.js (after plot-tools.js).
 END MAP ================================ */
 (function(){
@@ -111,22 +111,38 @@ END MAP ================================ */
  var st=document.createElement("style");
  st.textContent=
   "#fishBtn{position:fixed;right:15px;top:calc(188px + env(safe-area-inset-top));z-index:13;width:46px;height:46px;border-radius:50%;border:2px solid #fff;background:linear-gradient(#4aa8e8,#2a74c0);color:#fff;font-size:22px;line-height:1;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}"+
-  "#fishBtn.dot::after{content:'';position:absolute;right:-3px;top:-3px;width:13px;height:13px;border-radius:50%;background:#e53935;border:2px solid #fff}"+
+  "#fishBtn.dot::after,.fsRound.dot::after{content:'';position:absolute;right:-3px;top:-3px;width:13px;height:13px;border-radius:50%;background:#e53935;border:2px solid #fff}"+
   "body.cam #fishBtn{visibility:hidden!important}"+
-  "#fsh{position:fixed;left:0;right:0;top:0;bottom:0;z-index:55;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:10px}"+
-  ".fsBox{width:min(390px,100%);max-height:92vh;overflow:auto;background:var(--card,#fff);color:var(--tx,#222);border-radius:16px;padding:12px;box-shadow:0 8px 30px rgba(0,0,0,.5);text-align:left}"+
+  "#fsh{position:fixed;left:0;right:0;top:0;bottom:0;z-index:55;display:none;background:#000}"+
+  "#fsStage{position:absolute;left:50%;top:0;bottom:0;width:min(100%,480px);transform:translateX(-50%);overflow:hidden;background:#1a1040;color:#fff;font-family:'Arial Rounded MT Bold',system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}"+
+  "#fsCv{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}"+
+  "#fsHud{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 6px rgba(0,0,0,.45)}"+
+  "#fsHud [data-a]{pointer-events:auto}"+
+  ".fsRound{position:absolute;width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,255,255,.9);background:rgba(24,16,70,.62);color:#fff;font-size:20px;line-height:1;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.45)}"+
+  ".fsBack{left:10px;top:calc(10px + env(safe-area-inset-top))}"+
+  ".fsS1{right:10px;top:calc(62px + env(safe-area-inset-top))}.fsS2{right:10px;top:calc(112px + env(safe-area-inset-top))}.fsGift{left:10px;top:calc(62px + env(safe-area-inset-top));background:rgba(229,57,53,.85);animation:fsPulse 1.2s infinite}"+
+  "@keyframes fsPulse{50%{transform:scale(1.1)}}"+
+  ".fsLures{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));height:42px;padding:0 13px;border-radius:21px;border:2px solid rgba(255,255,255,.9);background:rgba(24,16,70,.62);display:flex;align-items:center;font-size:16px;font-weight:800}"+
+  ".fsLake{position:absolute;left:58px;right:98px;top:calc(10px + env(safe-area-inset-top));height:42px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;font-weight:800;text-align:center;line-height:1.1}"+
+  ".fsLake button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(24,16,70,.62);color:#fff;font-size:13px;padding:0;flex:none}"+
+  ".fsLake small{display:block;font-size:10.5px;opacity:.9;font-weight:700}"+
+  ".fsPill{position:absolute;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));padding:6px 14px;border-radius:99px;background:rgba(24,16,70,.68);font-weight:800;font-size:13px;white-space:nowrap}"+
+  ".fsReel{position:absolute;left:50%;top:74.5%;width:min(36vw,150px);height:min(36vw,150px);transform:translate(-50%,-50%);border-radius:50%;border:0;padding:0;background:radial-gradient(circle at 50% 30%,#fff1bf,#e3b550 58%,#a8741c);box-shadow:0 5px 0 #6a4410,0 9px 16px rgba(0,0,0,.5);touch-action:none;-webkit-touch-callout:none}"+
+  ".fsReel::before{content:'';position:absolute;left:6%;top:6%;right:6%;bottom:6%;border-radius:50%;border:4px dotted #fff;opacity:.92;pointer-events:none}"+
+  ".fsReel span{position:absolute;left:17%;top:17%;right:17%;bottom:17%;border-radius:50%;background:radial-gradient(circle at 50% 28%,#ffbf55,#f08a14 62%,#c4620a);display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:900;font-size:clamp(13px,4.3vw,20px);line-height:1.05;text-shadow:0 2px 0 #8a4a08,0 0 6px rgba(0,0,0,.35);pointer-events:none;padding:4px}"+
+  ".fsReel span small{display:block;font-size:.62em;margin-top:3px}"+
+  ".fsReel:active{transform:translate(-50%,-47%);box-shadow:0 2px 0 #6a4410,0 4px 10px rgba(0,0,0,.5)}.fsReel.off{filter:grayscale(.55) brightness(.85)}"+
+  ".fsInfo{position:absolute;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));width:min(36vw,152px);padding:7px 8px;border-radius:12px;background:rgba(24,14,48,.66);text-align:center;font-size:11.5px;font-weight:800;line-height:1.25;pointer-events:none}"+
+  ".fsInfo i{display:block;font-style:normal;color:#f7a233;margin-top:3px}.fsInfo b{font-size:13px}"+
+  ".fsMsg{position:absolute;left:0;right:0;top:48%;text-align:center;font-size:19px;font-weight:800}"+
+  "#fsMod{position:absolute;left:0;top:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:10px}"+
+  ".fsBox{width:100%;max-height:88%;overflow:auto;background:var(--card,#fff);color:var(--tx,#222);border-radius:16px;padding:12px;box-shadow:0 8px 30px rgba(0,0,0,.5);text-align:left;text-shadow:none;font-family:system-ui,-apple-system,sans-serif}"+
   ".fsTop{display:flex;align-items:center;justify-content:space-between;font-size:17px;margin-bottom:8px}"+
   ".fsPills{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}.fsPills span{background:rgba(127,127,127,.16);border-radius:99px;padding:3px 9px;font-size:12.5px;font-weight:600}"+
-  ".fsTabs{display:flex;gap:6px;margin:6px 0 10px}.fsTabs .btn{flex:1}"+
-  ".fsLakes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.fsLakes .btn{font-size:13px;padding:8px 6px}.fsLakes .btn.lock{opacity:.5}"+
-  ".fsBig{width:100%;font-size:16px;padding:11px;margin-top:6px}"+
-  ".fsSm{font-size:12.5px;opacity:.8;margin:4px 0}"+
+  ".fsBig{width:100%;font-size:16px;padding:11px;margin-top:6px}.fsSm{font-size:12.5px;opacity:.8;margin:4px 0}"+
   ".fsRow{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(127,127,127,.25);font-size:13.5px}.fsRow>span:first-child{flex:1}"+
   ".fsDex{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 10px}.fsDex div{background:rgba(127,127,127,.12);border-radius:10px;padding:5px 3px;text-align:center;font-size:11px;line-height:1.25}"+
   ".fsDex img{width:54px;height:54px}.fsDex img.no{filter:brightness(0);opacity:.35}"+
-  "#fsCv{display:block;width:100%;border-radius:12px;background:#9ad;touch-action:none}"+
-  ".fsReel{width:100%;margin-top:10px;font-size:19px;font-weight:800;padding:20px 8px;border-radius:14px;border:0;background:linear-gradient(#ffb43a,#e8801a);color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 4px 0 #a85a10}"+
-  ".fsReel:active{transform:translateY(3px);box-shadow:0 1px 0 #a85a10}"+
   ".fsRes{text-align:center}.fsRes img{width:120px;height:120px}.fsRes .big{font-size:20px;font-weight:800}";
  document.head.appendChild(st);
 
@@ -137,18 +153,93 @@ END MAP ================================ */
  setInterval(dot,20000);setTimeout(dot,3000);
  ["pointerdown","touchstart","mousedown"].forEach(function(n){btn.addEventListener(n,function(e){e.stopPropagation()})});
 
- // ---------- window ----------
- var ov=null,V={mode:"home",tab:"go",lake:0,res:null,note:"",retry:null},F=null,FB=0;
- function build(){if(ov)return;ov=document.createElement("div");ov.id="fsh";ov.innerHTML="<div class='fsBox'><div class='fsTop'><b>\uD83C\uDFA3 Fishing Fiesta</b><button class='btn alt' data-a='x'>\u2715</button></div><div id='fsBody'></div></div>";
+ // ---------- the scene (canvas). Background is painted ONCE per lake and cached; a frame only copies it and draws rod, line and splash ----------
+ var CX=null,W=360,Hh=640,BGC={l:-1,c:null};
+ function G_(g,x0,y0,x1,y1,st){var gr=g.createLinearGradient(x0,y0,x1,y1);st.forEach(function(s){gr.addColorStop(s[0],s[1])});return gr}
+ function ell(g,x,y,rx,ry,f){g.fillStyle=f;g.beginPath();g.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,7);g.fill()}
+ function hill(g,x,y,rx,ry,f){g.fillStyle=f;g.beginPath();g.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,Math.PI,2*Math.PI);g.closePath();g.fill()}
+ function poly(g,pts,f){g.fillStyle=f;g.beginPath();pts.forEach(function(p,i){if(i)g.lineTo(p[0],p[1]);else g.moveTo(p[0],p[1])});g.closePath();g.fill()}
+ var SKYC=[
+  {s:[[0,"#ff9d72"],[.5,"#ffcf9c"],[1,"#fff1cc"]],w:[[0,"#64d8e8"],[.5,"#2b9bd2"],[1,"#1b5aa8"]]},
+  {s:[[0,"#58b6f4"],[1,"#e2f7ff"]],w:[[0,"#5de8ca"],[.5,"#20a99b"],[1,"#106a7a"]]},
+  {s:[[0,"#5e44a8"],[.5,"#ff866a"],[1,"#ffd47c"]],w:[[0,"#ffb98a"],[.22,"#3ac2da"],[1,"#1a58b0"]]},
+  {s:[[0,"#120a46"],[.6,"#4528a4"],[1,"#18d4e0"]],w:[[0,"#18d4e0"],[.1,"#3a64d4"],[.3,"#5a34c0"],[1,"#22126f"]]}];
+ function berg(g,x,w,h,hz){poly(g,[[x,hz+2],[x+.05*w,hz-.55*h],[x+.5*w,hz-h],[x+.95*w,hz-.6*h],[x+w,hz+2]],G_(g,0,hz-h,0,hz,[[0,"#4cb6ee"],[1,"#1b6cba"]]));
+  poly(g,[[x+.05*w,hz-.55*h],[x+.5*w,hz-h],[x+.95*w,hz-.6*h],[x+.9*w,hz-.42*h],[x+.5*w,hz-.58*h],[x+.1*w,hz-.38*h]],"#eaf5ff");
+  poly(g,[[x+.62*w,hz-.5*h],[x+.95*w,hz-.6*h],[x+w,hz+2],[x+.7*w,hz+2]],"rgba(10,50,120,.28)")}
+ function ribbon(g,rgb,xs,xe,hz,ph,u){var x,t,top,len,gr,st=5*u;for(x=xs;x<=xe;x+=st){t=(x-xs)/(xe-xs);top=hz*(.08+.2*Math.sin(t*3.1+ph)+.1*t);len=hz*(.3+.12*Math.sin(t*5+ph));
+  gr=g.createLinearGradient(0,top,0,top+len);gr.addColorStop(0,"rgba("+rgb+",0)");gr.addColorStop(.4,"rgba("+rgb+","+(.5*Math.sin(t*3.14)+.12)+")");gr.addColorStop(1,"rgba("+rgb+",0)");g.fillStyle=gr;g.fillRect(x,top,st+1,len)}}
+ function paintBG(g,lake,W_,H_){var u=W_/360,hz=H_*.4,i,x,y,sd=7,c=SKYC[lake];
+  g.fillStyle=G_(g,0,0,0,hz,c.s);g.fillRect(0,0,W_,hz+2);
+  if(lake===3){for(i=0;i<70;i++){sd=(sd*9301+49297)%233280;x=sd/233280*W_;sd=(sd*9301+49297)%233280;y=sd/233280*hz*.8;g.fillStyle="rgba(255,255,255,"+(.35+(i%4)*.15)+")";g.fillRect(x,y,(1+i%2)*u,(1+i%2)*u)}
+   ribbon(g,"255,80,210",W_*.04,W_*.62,hz,0,u);ribbon(g,"50,255,225",W_*.4,W_*.98,hz,2.2,u)}
+  if(lake===0){ell(g,W_*.7,hz-6*u,70*u,70*u,"rgba(255,246,200,.35)");ell(g,W_*.7,hz-6*u,34*u,34*u,"#fff6c8");[[.2,.12,60],[.55,.07,46],[.85,.16,52]].forEach(function(p){ell(g,W_*p[0],H_*p[1]+20*u,p[2]*u,12*u,"rgba(255,255,255,.7)");ell(g,W_*p[0]+18*u,H_*p[1]+12*u,p[2]*.6*u,12*u,"rgba(255,255,255,.7)")})}
+  if(lake===1){[[.18,.1,64],[.58,.16,54],[.88,.07,44]].forEach(function(p){ell(g,W_*p[0],H_*p[1]+16*u,p[2]*u,13*u,"rgba(255,255,255,.85)");ell(g,W_*p[0]+20*u,H_*p[1]+8*u,p[2]*.6*u,13*u,"rgba(255,255,255,.85)")})}
+  if(lake===2){ell(g,W_*.5,hz-2*u,92*u,92*u,"rgba(255,232,140,.3)");ell(g,W_*.5,hz-2*u,46*u,46*u,"#fff0a6")}
+  g.fillStyle=G_(g,0,hz,0,H_,c.w);g.fillRect(0,hz,W_,H_-hz);
+  if(lake===0){[[-.04,.34,.1],[.74,.3,.075]].forEach(function(p){hill(g,W_*(p[0]+p[1]/2),hz+2,W_*p[1]/2,H_*p[2],"#4fae62");hill(g,W_*(p[0]+p[1]/2),hz+2,W_*p[1]/2*.84,H_*p[2]*.72,"#6cc878")});
+   [[.07,.07],[.14,.055],[.84,.05],[.9,.04]].forEach(function(p){poly(g,[[W_*p[0],hz-H_*p[1]-16*u],[W_*p[0]-8*u,hz-H_*p[1]+8*u],[W_*p[0]+8*u,hz-H_*p[1]+8*u]],"#2f8a4a")});
+   g.fillStyle="rgba(255,240,180,.35)";for(i=0;i<6;i++)ell(g,W_*.7,hz+(8+i*10)*u,(34-i*4)*u,2.4*u,"rgba(255,240,180,.4)")}
+  if(lake===1){poly(g,[[0,hz+2],[0,hz-.22*H_],[.1*W_,hz-.24*H_],[.17*W_,hz-.12*H_],[.27*W_,hz+2]],"#8d6c4a");poly(g,[[.17*W_,hz-.12*H_],[.1*W_,hz-.24*H_],[.0,hz-.22*H_],[0,hz-.1*H_]],"rgba(255,255,255,.12)");ell(g,.06*W_,hz-.225*H_,.1*W_,.02*H_,"#5cb352");
+   poly(g,[[W_,hz+2],[W_,hz-.18*H_],[.88*W_,hz-.2*H_],[.8*W_,hz-.08*H_],[.74*W_,hz+2]],"#8d6c4a");ell(g,.94*W_,hz-.19*H_,.1*W_,.02*H_,"#5cb352")}
+  if(lake===2){hill(g,W_*.1,hz+2,W_*.3,H_*.012,"#e8c88a");hill(g,W_*.88,hz+3*u,W_*.13,H_*.014,"#e8c88a");g.strokeStyle="#6a4426";g.lineWidth=7*u;g.lineCap="round";g.beginPath();g.moveTo(W_*.88,hz+4*u);g.quadraticCurveTo(W_*.84,hz-.07*H_,W_*.86,hz-.15*H_);g.stroke();
+   g.strokeStyle="#2b7d3c";g.lineWidth=6*u;[[-1.2,-.1],[-.6,-.5],[0,-.7],[.7,-.45],[1.2,-.05],[-1.5,.3],[1.4,.35]].forEach(function(a){g.beginPath();g.moveTo(W_*.86,hz-.15*H_);g.quadraticCurveTo(W_*.86+a[0]*24*u,hz-.15*H_+a[1]*40*u-14*u,W_*.86+a[0]*44*u,hz-.15*H_+a[1]*30*u+16*u);g.stroke()});
+   for(i=0;i<7;i++)ell(g,W_*.5,hz+(6+i*9)*u,(44-i*5)*u,2.4*u,"rgba(255,235,150,.45)")}
+  if(lake===3){berg(g,-.05*W_,.42*W_,.14*H_,hz);berg(g,.2*W_,.27*W_,.085*H_,hz);berg(g,.8*W_,.3*W_,.13*H_,hz);
+   g.save();g.globalAlpha=.2;g.translate(0,2*hz);g.scale(1,-1);berg(g,-.05*W_,.42*W_,.14*H_,hz);berg(g,.8*W_,.3*W_,.13*H_,hz);g.restore()}
+  // boat rail at the bottom (the reel button sits on it)
+  g.fillStyle="#3c2430";g.fillRect(0,.86*H_,W_,.14*H_);
+  ell(g,W_*.5,H_*1.01,W_*.78,H_*.31,"#6e2634");ell(g,W_*.5,H_*1.01,W_*.74,H_*.275,"#9a3444");ell(g,W_*.5,H_*1.03,W_*.68,H_*.25,"#4a2e26");
+  g.strokeStyle="rgba(0,0,0,.18)";g.lineWidth=2*u;for(i=1;i<9;i++){g.beginPath();g.moveTo(W_*i/9,.8*H_);g.lineTo(W_*(.5+(i/9-.5)*1.5),H_);g.stroke()}
+  [[.9,.86],[.8,.9]].forEach(function(p){g.fillStyle="#8c5b38";g.fillRect(W_*p[0]-17*u,H_*p[1]-18*u,34*u,38*u);g.fillStyle="#5a3a22";g.fillRect(W_*p[0]-17*u,H_*p[1]-8*u,34*u,4*u);g.fillRect(W_*p[0]-17*u,H_*p[1]+8*u,34*u,4*u);ell(g,W_*p[0],H_*p[1]-18*u,17*u,5*u,"#a8744a")});
+  g.fillStyle="#f2c43a";g.fillRect(W_*.07-17*u,H_*.93-14*u,34*u,30*u);g.fillStyle="#d8342a";g.fillRect(W_*.07-3*u,H_*.93-14*u,6*u,30*u);g.fillRect(W_*.07-17*u,H_*.93-2*u,34*u,6*u)}
+ function bg(lake){if(BGC.l===lake&&BGC.c)return BGC.c;var c=document.createElement("canvas"),g;c.width=W;c.height=Hh;g=c.getContext("2d");paintBG(g,lake,W,Hh);BGC={l:lake,c:c};return c}
+ function sizeCanvas(){var stg=$("fsStage"),cv=$("fsCv");if(!stg||!cv)return;var w=stg.clientWidth||360,h=stg.clientHeight||640,s=Math.min(window.devicePixelRatio||1,1.5),nw=Math.round(w*s),nh=Math.round(h*s);
+  if(cv.width!==nw||cv.height!==nh){cv.width=nw;cv.height=nh;BGC={l:-1,c:null}}W=nw;Hh=nh;CX=cv.getContext("2d")}
+ // rod: one curved path from the bottom-left to the top, bends more when the line is tight
+ function rodGeo(tr){return{bx:.10*W,by:.80*Hh,x1:.13*W,y1:.58*Hh,x2:.31*W,y2:(.33+.03*tr)*Hh,tx:(.575-.02*tr)*W,ty:(.355+.045*tr)*Hh}}
+ function bz(G,t){var m=1-t;return[m*m*m*G.bx+3*m*m*t*G.x1+3*m*t*t*G.x2+t*t*t*G.tx,m*m*m*G.by+3*m*m*t*G.y1+3*m*t*t*G.y2+t*t*t*G.ty]}
+ function rodW(t,u){return(15-12*t)*u}
+ function drawRod(g,G,u){var n=24,i,t,p,q,pass,cols=[["#7a1a14","#a8620e"],["#c9302a","#f2a621"],["rgba(255,255,255,.35)","rgba(255,255,255,.35)"]];g.lineCap="round";
+  for(pass=0;pass<3;pass++)for(i=0;i<n;i++){t=i/n;p=bz(G,t);q=bz(G,(i+1)/n);g.strokeStyle=cols[pass][t<.42?0:1];g.lineWidth=pass===0?rodW(t,u)+3*u:pass===1?rodW(t,u):rodW(t,u)*.3;
+   g.beginPath();g.moveTo(p[0]-(pass===2?rodW(t,u)*.22:0),p[1]);g.lineTo(q[0]-(pass===2?rodW(t,u)*.22:0),q[1]);g.stroke()}
+  g.lineCap="butt";g.strokeStyle="#f6c445";[.1,.24,.4,.56,.72,.88].forEach(function(r){var a=bz(G,r-.011),b=bz(G,r+.011);g.lineWidth=rodW(r,u)+3.5*u;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()});
+  p=bz(G,0);ell(g,p[0],p[1],11*u,11*u,"#f2b92a");p=bz(G,.2);ell(g,p[0]+13*u,p[1]+3*u,12*u,12*u,"#f6c445");ell(g,p[0]+13*u,p[1]+3*u,6*u,6*u,"#a8741c");
+  g.lineCap="round";g.strokeStyle="#d8342a";g.lineWidth=6*u;g.beginPath();g.moveTo(p[0]+13*u,p[1]+3*u);g.lineTo(p[0]+36*u,p[1]+8*u);g.stroke();ell(g,p[0]+38*u,p[1]+8*u,5*u,5*u,"#f2b92a")}
+ function splash(g,x,y,ps,pull,k,u){var j,i,r,a,h,bx;
+  for(j=0;j<2;j++){r=(22+j*17+((k*28+j*9)%14))*u*ps;g.strokeStyle="rgba(255,255,255,"+(.55-j*.2)+")";g.lineWidth=2.2*u;g.beginPath();g.ellipse(x,y+4*u,r,r*.3,0,0,7);g.stroke()}
+  for(i=0;i<5;i++){h=(26+(i%2?11:0)+(pull?18:0)+6*Math.sin(k*18+i*1.7))*u*ps;bx=x+(i-2)*7*u*ps;poly(g,[[bx-3.5*u*ps,y+2*u],[bx+(i-2)*2.5*u,y-h],[bx+3.5*u*ps,y+2*u]],"#a4eaff");ell(g,bx+(i-2)*2.5*u,y-h,2.2*u,2.2*u,"#fff")}}
+ function tag(g,x,y,txt,u){g.fillStyle="#ffc22e";g.beginPath();g.moveTo(x+3*u,y);g.lineTo(x+17*u,y);g.lineTo(x+17*u,y+15*u);g.lineTo(x+3*u,y+15*u);g.lineTo(x,y+12*u);g.lineTo(x,y+3*u);g.closePath();g.fill();
+  ell(g,x+8*u,y+7.5*u,4.4*u,2.8*u,"#b8601a");poly(g,[[x+11.5*u,y+7.5*u],[x+14.5*u,y+4.5*u],[x+14.5*u,y+10.5*u]],"#b8601a");
+  g.font="800 "+Math.round(13*u)+"px sans-serif";g.textAlign="left";g.textBaseline="middle";g.lineJoin="round";g.lineWidth=3*u;g.strokeStyle="rgba(0,0,0,.65)";g.strokeText(txt,x+21*u,y+8*u);g.fillStyle="#fff";g.fillText(txt,x+21*u,y+8*u)}
+ function gauge(g,tr,k,u){var cx=.5*W,R=.2*W,cy=.595*Hh+R,a0=3.49,a1=5.93,col=tr<.6?"#ffc22e":tr<.85?"#ff8a1e":"#ff3a24",a;
+  g.lineCap="round";g.lineWidth=24*u;g.strokeStyle="rgba(18,8,60,.62)";g.beginPath();g.arc(cx,cy,R,a0,a1);g.stroke();
+  if(tr>.02){a=a0+(a1-a0)*Math.min(1,tr);g.strokeStyle=(tr>.85&&Math.sin(k*30)>0)?"#fff":col;g.lineWidth=19*u;g.beginPath();g.arc(cx,cy,R,a0,a);g.stroke()}}
+ // one picture of the scene. Fi = the running fight, or null for the waiting scene.
+ function scene(Fi){var g=CX;if(!g)return;var u=W/360,tr=Fi?Math.min(1,Fi.ten/Fi.rod.dur):0,k=Fi?Fi.k:0,G=rodGeo(tr),x,y,ps,s,i,col,pull=Fi&&Fi.pull;
+  g.clearRect(0,0,W,Hh);g.drawImage(bg(V.lake),0,0);
+  if(Fi){g.strokeStyle="rgba(255,255,255,.13)";g.lineWidth=1.6*u;for(i=0;i<4;i++){g.beginPath();for(x=0;x<=W;x+=18*u){y=Hh*(.46+i*.06)+Math.sin(k*2+x*.04+i*1.3)*2.5*u;if(x)g.lineTo(x,y);else g.moveTo(x,y)}g.stroke()}}
+  if(Fi){s=1-Fi.dist/100;x=W*(.64-.12*s)+Math.sin(k*(pull?13:4))*(pull?9:3)*u;y=Hh*(.43+.14*s);ps=.7+.7*s}else{x=.60*W;y=.47*Hh;ps=.9}
+  col=tr>.85?"#d0201a":"#1c1c1c";g.strokeStyle=col;g.lineWidth=1.6*u;g.lineCap="round";g.beginPath();g.moveTo(G.tx,G.ty);g.quadraticCurveTo((G.tx+x)/2+2*u,(G.ty+y)/2+10*u*(1-tr),x,y-4*u);g.stroke();
+  if(Fi){splash(g,x,y,ps,pull,k,u);tag(g,x+16*u*ps,y-42*u*ps,Math.round(Fi.dist)+"M",u)}
+  else{splash(g,x,y,.55,0,0,u);ell(g,x,y-3*u,5*u,5*u,"#f5f5f5");ell(g,x,y-5*u,5*u,3*u,"#e03a2a")}
+  drawRod(g,G,u);
+  if(Fi)gauge(g,tr,k,u)}
+
+ // ---------- window (full screen) ----------
+ var ov=null,V={mode:"idle",modal:"",lake:0,res:null,note:"",retry:null,why:0},F=null,FB=0;
+ function build(){if(ov)return;ov=document.createElement("div");ov.id="fsh";ov.innerHTML="<div id='fsStage'><canvas id='fsCv'></canvas><div id='fsHud'></div><div id='fsMod'></div></div>";
   document.body.appendChild(ov);
-  ov.addEventListener("click",function(ev){if(ev.target===ov){close();return}var b=ev.target.closest&&ev.target.closest("[data-a]");if(b&&!b.disabled)onAct(b)})}
- function close(){stopFight();if(ov)ov.style.display="none";V.mode="home";V.res=null;V.retry=null;dot()}
+  ov.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-a]");if(b&&!b.disabled){onAct(b);return}
+   if(ev.target.id==="fsMod"&&V.modal&&V.modal!=="result"&&V.modal!=="retry"){V.modal="";render()}});
+  window.addEventListener("resize",function(){if(ov&&ov.style.display==="flex"){sizeCanvas();if(!F||F.over)scene(null)}})}
+ function close(){stopFight();if(ov)ov.style.display="none";V.mode="idle";V.modal="";V.res=null;V.retry=null;dot()}
  function stopFight(){if(F){F.over=1;if(F.raf)cancelAnimationFrame(F.raf);F.raf=0}F=null}
  function shown(e){return!!e&&getComputedStyle(e).display!=="none"}
  function visiting(){return shown($("visit"))||shown($("lay"))}
  btn.onclick=function(){if(typeof S==="undefined"||!S||S.coins==null){toast("Your farm is still loading.");return}
   if(visiting()){toast("Leave the other farm first, then go fishing.");return}
-  build();V.mode="home";ov.style.display="flex";render()};
+  build();V.mode="idle";V.modal="";ov.style.display="flex";sizeCanvas();render()};
 
  // ---------- calls (every call first sends your waiting farm actions, then asks the server) ----------
  function act(name,args,coin,okf,badf){
@@ -159,16 +250,18 @@ END MAP ================================ */
      dot();if(okf)okf((s&&s.out)||{})},
     function(m){FB=0;toast(m);if(badf)badf(m)})})}
 
- function onAct(b){var a=b.dataset.a,h=H();
+ function onAct(b){var a=b.dataset.a,h=H(),L=LAKES[V.lake];
   if(a==="x"){close();return}
-  if(a==="tab"){V.tab=b.dataset.t;V.mode="home";render();return}
-  if(a==="lake"){V.lake=+b.dataset.l;render();return}
-  if(a==="home"){V.mode="home";V.res=null;render();return}
+  if(a==="lk"){V.lake=(V.lake+(+b.dataset.d)+LAKES.length)%LAKES.length;render();return}
+  if(a==="dex"||a==="shop"){V.modal=a;render();return}
+  if(a==="mx"||a==="home"){V.modal="";V.res=null;render();return}
   if(a==="daily"){act("farmFishDaily",[],false,function(o){toast("\uD83C\uDF81 +"+(o.got||5)+" fish lures!");render()});return}
-  if(a==="cast"){var cost=lureCost(h.at+1);if(h.lu<cost){toast("You need "+cost+" fish lure"+(cost>1?"s":"")+". Take your free lures or exchange snapped lines.");return}
+  if(a==="cast"){var cost=lureCost(h.at+1);
+   if(h.kg<L.kg){toast("This lake opens at "+L.kg+" kg of total catch.");return}
+   if(h.lu<cost){toast("You need "+cost+" fish lure"+(cost>1?"s":"")+". Take your free lures or exchange snapped lines in the Shop.");return}
    act("farmFishCast",[V.lake],false,function(o){if(!o.id){toast("Nothing bit the line. Try again.");render();return}startFight(o.id,o.w,o.cat,V.lake)});return}
   if(a==="resume"){var p=h.pn;if(p&&FM[p.id])startFight(p.id,p.w,FM[p.id][3],p.lk|0);return}
-  if(a==="retry"){if(V.retry)finish(V.retry.ok);return}
+  if(a==="retry"){if(V.retry){V.modal="";finish(V.retry.ok)}return}
   if(a==="mile"){act("farmFishMile",[],true,function(o){toast("\uD83C\uDF81 +"+(o.lu||0)+" lures and +"+num(o.co||0)+"\uD83E\uDE99");render()});return}
   if(a==="buy"){act("farmFishShop",[b.dataset.id,1],true,function(o){toast("\uD83D\uDED2 Bought! "+(o.lu?"+"+o.lu+" lures ":"")+(o.co?"+"+num(o.co)+"\uD83E\uDE99":""));render()});return}
  }
@@ -185,49 +278,31 @@ END MAP ================================ */
   if(Fi.ten<0)Fi.ten=0;
   if(Fi.ten>=r.dur)return-1;if(Fi.dist>=100)return-2;if(Fi.dist<=0)return 1;return 0}
  window.FISHEV={newFight:newFight,step:step,FISH:FISH,lureCost:lureCost,cur:function(){return F}};
- function startFight(id,w,cat,lake){F=newFight(id,w,cat,lake,H().kg);F.res0=H().kg;V.mode="fight";render();
-  var cv=$("fsCv");F.g=cv?cv.getContext("2d"):null;F.t=performance.now();F.raf=requestAnimationFrame(loop)}
- function loop(t){if(!F||F.over)return;var dt=Math.min(.05,Math.max(0,(t-F.t)/1000)),r;F.t=t;F.k+=dt;r=step(F,dt);draw();
-  if(r){F.over=1;F.raf=0;var ok=r===1,why=r;V.why=why;finish(ok);return}
+ function startFight(id,w,cat,lake){F=newFight(id,w,cat,lake,H().kg);V.mode="fight";V.modal="";render();F.t=performance.now();F.raf=requestAnimationFrame(loop)}
+ function loop(t){if(!F||F.over)return;var dt=Math.min(.05,Math.max(0,(t-F.t)/1000)),r;F.t=t;F.k+=dt;r=step(F,dt);scene(F);
+  if(r){F.over=1;F.raf=0;V.why=r;finish(r===1);return}
   F.raf=requestAnimationFrame(loop)}
- function draw(){var g=F&&F.g;if(!g)return;var W=320,Hh=180,L=LAKES[F.lake]||LAKES[0],tr=F.ten/F.rod.dur,k=F.k,x,y,i,wy,tx=44,ty=24,col;
-  g.clearRect(0,0,W,Hh);
-  var sk=g.createLinearGradient(0,0,0,56);sk.addColorStop(0,"#cfeefc");sk.addColorStop(1,"#f2fbff");g.fillStyle=sk;g.fillRect(0,0,W,56);
-  var wt=g.createLinearGradient(0,52,0,Hh);wt.addColorStop(0,L.w[0]);wt.addColorStop(1,L.w[1]);g.fillStyle=wt;g.fillRect(0,52,W,Hh-52);
-  g.strokeStyle="rgba(255,255,255,.35)";g.lineWidth=1.5;for(i=0;i<3;i++){g.beginPath();for(x=0;x<=W;x+=16){wy=60+i*26+Math.sin(k*2+x*.05+i)*2.5;if(x)g.lineTo(x,wy);else g.moveTo(x,wy)}g.stroke()}
-  g.fillStyle="#8a5a30";g.fillRect(0,50,34,10);g.fillStyle="#6a4220";g.fillRect(6,60,5,22);g.fillRect(24,60,5,22);
-  g.fillStyle="#e8c9a0";g.beginPath();g.arc(20,28,5,0,7);g.fill();g.fillStyle="#3a7ad0";g.fillRect(15,33,10,17);
-  g.strokeStyle="#5a3a1a";g.lineWidth=2.4;g.beginPath();g.moveTo(24,40);g.lineTo(tx,ty);g.stroke();
-  x=56+(F.dist/100)*(W-56-34);y=118+Math.sin(k*(F.pull?14:5))*(F.pull?7:3);
-  col=tr<.55?"#2e9b3a":tr<.8?"#e8a020":"#e03020";
-  g.strokeStyle=col;g.lineWidth=1.2+2*tr;g.beginPath();g.moveTo(tx,ty);g.quadraticCurveTo((tx+x)/2,(ty+y)/2+16*(1-tr),x-18,y);g.stroke();
-  g.drawImage(ic(F.id),x-24,y-24,48,48);
-  g.fillStyle="rgba(0,0,0,.3)";g.fillRect(96,8,210,12);g.fillStyle=col;g.fillRect(96,8,210*Math.min(1,tr),12);
-  g.fillStyle="#fff";g.font="bold 11px sans-serif";g.textAlign="left";g.fillText("LINE",58,18);
-  if(F.pull){g.fillStyle="#fff";g.font="bold 14px sans-serif";g.textAlign="center";g.fillStyle="#ffe14a";g.fillText("It pulls hard!",W/2,Hh-10)}}
  // fight over: tell the server (ok = reeled in)
  function finish(ok){var kg0=H().kg;V.mode="busy";V.retry={ok:ok};render();
   act("farmFishReel",[ok?1:0],false,function(o){var h=H(),i,n="";V.res=o;V.retry=null;
     if(o.caught){for(i=1;i<LAKES.length;i++)if(kg0<LAKES[i].kg&&h.kg>=LAKES[i].kg)n+="\uD83D\uDD13 New lake: "+LAKES[i].n+"!  ";for(i=1;i<RODS.length;i++)if(kg0<RODS[i].kg&&h.kg>=RODS[i].kg)n+="\uD83C\uDFA3 New rod: "+RODS[i].n+"!  "}
-    V.note=n;V.mode="result";F=null;render()},
-   function(){V.mode="retry";F=null;render()})}
+    V.note=n;V.mode="idle";V.modal="result";F=null;render()},
+   function(){V.mode="idle";V.modal="retry";F=null;render()})}
 
  // ---------- screens ----------
  function pill(i,t,v){return"<span>"+i+" "+t+" <b>"+v+"</b></span>"}
- function homeHTML(){var h=H(),rod=rodOf(h.kg),nx=nextRod(h.kg),cost=lureCost(h.at+1),i,x;
-  if(!LAKES[V.lake]||h.kg<LAKES[V.lake].kg)V.lake=0;
-  x="<div class='fsPills'>"+pill("\uD83D\uDC1B","Lures",h.lu)+pill("\u2696\uFE0F","Total",h.kg.toFixed(1)+" kg")+pill("\u2B50","Points",num(h.pt))+pill("\uD83D\uDC51","Scales",h.sc)+pill("\uD83E\uDDF5","Lines",h.br)+"</div>"+
-   "<div class='fsTabs'><button class='btn' data-a='tab' data-t='go'>\uD83C\uDFA3 Fish</button><button class='btn alt' data-a='tab' data-t='dex'>\uD83D\uDCD6 Collection</button><button class='btn alt' data-a='tab' data-t='shop'>\uD83D\uDED2 Shop</button></div>";
-  x=x.replace("data-t='"+V.tab+"'","data-t='"+V.tab+"' style='outline:3px solid #2a74c0'");
-  if(V.tab==="dex")return x+dexHTML(h);
-  if(V.tab==="shop")return x+shopHTML(h);
-  x+="<div class='fsSm'>\uD83C\uDFA3 <b>"+rod.n+"</b> (+"+rod.b+"% fish weight)"+(nx?" &middot; next rod at "+nx.kg+" kg":" &middot; best free rod")+"</div>";
-  if(h.ld!==today())x+="<button class='btn ok fsBig' data-a='daily'>\uD83C\uDF81 Take today's free lures (+5)</button>";
-  else x+="<div class='fsSm'>\u2705 Free lures taken today. New ones tomorrow!</div>";
-  if(h.pn&&FM[h.pn.id])return x+"<button class='btn ok fsBig' data-a='resume'>\uD83D\uDC1F A fish is still on your line! Reel it in</button>";
-  x+="<div class='fsLakes'>";for(i=0;i<LAKES.length;i++){var lk=h.kg>=LAKES[i].kg;x+="<button class='btn "+(V.lake===i&&lk?"":"alt")+(lk?"":" lock")+"' "+(lk?"data-a='lake' data-l='"+i+"'":"disabled")+">"+(lk?LAKES[i].i:"\uD83D\uDD12")+" "+LAKES[i].n+(lk?"":"<br><small>opens at "+LAKES[i].kg+" kg</small>")+"</button>"}x+="</div>";
-  x+="<button class='btn ok fsBig' data-a='cast'"+(h.lu<cost?" style='opacity:.55'":"")+">\uD83C\uDFA3 Cast the line (\uD83D\uDC1B "+cost+")</button><div class='fsSm'>The cost goes up the more you fish. Attempt number "+(h.at+1)+".</div>";
-  return x}
+ function nextGoal(h){var c=[];LAKES.forEach(function(l){if(l.kg>h.kg)c.push([l.kg,l.n])});RODS.forEach(function(r){if(r.kg>h.kg)c.push([r.kg,r.n])});c.sort(function(a,b){return a[0]-b[0]});return c.length?c[0][1]+" "+c[0][0]+"kg":"Complete"}
+ function infoHTML(h){var m=MILES[h.cm];return"<div class='fsInfo'>Total Catches:<br><b>"+h.kg.toFixed(2)+"KG</b><i>Next Goal:</i>"+nextGoal(h)+"<i>Unlocking Soon:</i>"+(m?"Collection "+m[0]+" fish":"Complete")+"</div>"}
+ function hudHTML(){var h=H(),L=LAKES[V.lake],lk=h.kg>=L.kg,cost=lureCost(h.at+1),back="<button class='fsRound fsBack' data-a='x'>\u2190</button>",x,lab,off;
+  if(V.mode==="fight"&&F)return back+"<div class='fsPill' style='color:"+(F.cat===2?"#ffd45a":"#fff")+"'>"+(F.cat===2?"\uD83D\uDC51 EMPEROR FISH":CATN[F.cat].toUpperCase()+" FISH")+" &middot; about "+F.w.toFixed(1)+" kg</div><button class='fsReel' id='fsReel' type='button'><span>Hold down to reel in</span></button>"+infoHTML(h);
+  if(V.mode==="busy")return"<div class='fsMsg'>Checking your catch...</div>";
+  x=back+"<div class='fsLake'><button data-a='lk' data-d='-1'>\u25C0</button><div>"+L.i+" "+L.n+(lk?"":"<small>\uD83D\uDD12 opens at "+L.kg+" kg</small>")+"</div><button data-a='lk' data-d='1'>\u25B6</button></div>"+
+   "<div class='fsLures'>\uD83D\uDC1B&nbsp;"+h.lu+"</div>"+
+   "<button class='fsRound fsS1"+(nspec(h)>=(MILES[h.cm]?MILES[h.cm][0]:99)?" dot":"")+"' data-a='dex' title='Collection'>\uD83D\uDCD6</button><button class='fsRound fsS2' data-a='shop' title='Shop'>\uD83D\uDED2</button>";
+  if(h.ld!==today())x+="<button class='fsRound fsGift' data-a='daily' title='Free lures'>\uD83C\uDF81</button>";
+  if(h.pn&&FM[h.pn.id])lab="Reel it in!";else if(!lk)lab="Locked<small>"+L.kg+" kg</small>";else lab="Cast<small>\uD83D\uDC1B "+cost+(h.lu<cost?" needed":"")+"</small>";
+  off=!(h.pn&&FM[h.pn.id])&&(!lk||h.lu<cost);
+  return x+"<button class='fsReel"+(off?" off":"")+"' id='fsCast' type='button' data-a='"+(h.pn&&FM[h.pn.id]?"resume":"cast")+"'><span>"+lab+"</span></button>"+infoHTML(h)}
  function dexHTML(h){var x="",l,i,f,got,n=nspec(h),nm=MILES[h.cm],ready=nm&&n>=nm[0];
   x+="<div class='fsSm'><b>Discovered "+n+" / "+FISH.length+"</b>"+(nm?" &middot; next reward at "+nm[0]+" species: \uD83D\uDC1B"+nm[1]+" + \uD83E\uDE99"+num(nm[2]):" &middot; all rewards claimed")+"</div>";
   if(ready)x+="<button class='btn ok fsBig' data-a='mile'>\uD83C\uDF81 Claim collection reward</button>";
@@ -236,13 +311,10 @@ END MAP ================================ */
     x+="<div><img class='"+(got?"":"no")+"' src='"+iconURL(f[0])+"'><br><b style='color:"+CATC[f[3]]+"'>"+(got?f[1]:"???")+"</b><br>"+(got?"\u00D7"+(h.f[f[0]]|0)+" &middot; best "+(+h.bw[f[0]]||0).toFixed(2)+" kg":f[4].toFixed(1)+"-"+f[5].toFixed(1)+" kg")+"</div>"}
    x+="</div>"}
   return x}
- function shopHTML(h){var x="<div class='fsSm'>Snapped lines come from fish that got away. Points come from the weight of your catches. Emperor scales come from Emperor fish.</div>",i,s,have,used;
+ function shopHTML(h){var x="<div class='fsPills'>"+pill("\u2B50","Points",num(h.pt))+pill("\uD83D\uDC51","Scales",h.sc)+pill("\uD83E\uDDF5","Lines",h.br)+"</div><div class='fsSm'>Snapped lines come from fish that got away. Points come from the weight of your catches. Emperor scales come from Emperor fish.</div>",i,s,have,used;
   for(i=0;i<SHOP.length;i++){s=SHOP[i];have=h[s[2]]|0;used=h.ex[s[0]]|0;
    x+="<div class='fsRow'><span>"+s[1]+"<br><small>"+CUR[s[2]][0]+" "+num(s[3])+" "+CUR[s[2]][1]+" &middot; bought "+used+"/"+s[4]+"</small></span><button class='btn "+(have>=s[3]&&used<s[4]?"ok":"alt")+"' data-a='buy' data-id='"+s[0]+"'"+(have>=s[3]&&used<s[4]?"":" disabled")+">Buy</button></div>"}
   return x}
- function fightHTML(){var c=CATN[F.cat];
-  return"<div style='text-align:center;margin-bottom:6px'><b style='color:"+CATC[F.cat]+"'>"+(F.cat===2?"\uD83D\uDC51 EMPEROR FISH! ":"A "+c.toLowerCase()+" fish! ")+"</b>about "+F.w.toFixed(2)+" kg</div>"+
-   "<canvas id='fsCv' width='320' height='180'></canvas><button class='fsReel' id='fsReel' type='button'>HOLD TO REEL IN</button><div class='fsSm' style='text-align:center'>Hold to pull the fish in. Let go when the LINE bar turns red, or the line snaps!</div>"}
  function resultHTML(){var o=V.res||{},f,x;
   if(!o.caught)return"<div class='fsRes'><div style='font-size:46px'>"+(V.why===-1?"\uD83D\uDCA5":"\uD83D\uDCA8")+"</div><div class='big'>"+(V.why===-1?"The line snapped!":"The fish got away!")+"</div><div class='fsSm'>+1 \uD83E\uDDF5 snapped line. Exchange it for a fish lure in the Shop.</div><button class='btn ok fsBig' data-a='home'>\uD83C\uDFA3 Try again</button></div>";
   f=FM[o.id]||FISH[0];
@@ -252,14 +324,17 @@ END MAP ================================ */
    (V.note?"<div class='fsSm'><b>"+V.note+"</b></div>":"")+
    "<div class='fsSm'>The fish was put in your barn (tab \"Fish\").</div><button class='btn ok fsBig' data-a='home'>\uD83C\uDFA3 Fish again</button></div>";
   return x}
- function render(){var b=$("fsBody");if(!b)return;
-  if(V.mode==="fight"&&F){b.innerHTML=fightHTML();var cv=$("fsCv"),rb=$("fsReel");F.g=cv.getContext("2d");
-   var dn=function(e){if(e.cancelable)e.preventDefault();if(F)F.hold=1},up=function(){if(F)F.hold=0};
+ function modalHTML(){var h=H(),t,c;
+  if(V.modal==="result")return"<div class='fsBox'>"+resultHTML()+"</div>";
+  if(V.modal==="retry")return"<div class='fsBox'><div class='fsRes'><div class='fsSm'>The result could not be saved. Check your connection.</div><button class='btn ok fsBig' data-a='retry'>Try again</button></div></div>";
+  if(V.modal==="dex"){t="\uD83D\uDCD6 Collection";c=dexHTML(h)}else if(V.modal==="shop"){t="\uD83D\uDED2 Shop";c=shopHTML(h)}else return"";
+  return"<div class='fsBox'><div class='fsTop'><b>"+t+"</b><button class='btn alt' data-a='mx'>\u2715</button></div>"+c+"</div>"}
+ function render(){var hud=$("fsHud"),mod=$("fsMod"),mh,rb,dn,up;if(!hud||!mod)return;
+  hud.innerHTML=hudHTML();
+  if(V.mode==="fight"&&F){rb=$("fsReel");
+   dn=function(e){if(e.cancelable)e.preventDefault();if(F)F.hold=1};up=function(){if(F)F.hold=0};
    ["pointerdown","touchstart","mousedown"].forEach(function(n){rb.addEventListener(n,dn)});
-   ["pointerup","pointercancel","pointerleave","touchend","touchcancel","mouseup","mouseleave"].forEach(function(n){rb.addEventListener(n,up)});
-   draw();return}
-  if(V.mode==="busy"){b.innerHTML="<div class='fsRes'><div style='font-size:40px'>\uD83C\uDFA3</div><div class='fsSm'>Checking your catch...</div></div>";return}
-  if(V.mode==="retry"){b.innerHTML="<div class='fsRes'><div class='fsSm'>The result could not be saved. Check your connection.</div><button class='btn ok fsBig' data-a='retry'>Try again</button></div>";return}
-  if(V.mode==="result"){b.innerHTML=resultHTML();return}
-  b.innerHTML=homeHTML()}
+   ["pointerup","pointercancel","pointerleave","touchend","touchcancel","mouseup","mouseleave"].forEach(function(n){rb.addEventListener(n,up)})}
+  mh=modalHTML();mod.style.display=mh?"flex":"none";mod.innerHTML=mh;
+  if(!F||F.over||V.mode!=="fight")scene(null);else scene(F)}
 })();
