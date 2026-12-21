@@ -131,14 +131,14 @@ function renderInv(){var p=$("barnP"),box=$("barnInv"),ks,tot,h="",g;
    if(b.dataset.sa){var z2=invAnimals().G[b.dataset.sa];z2=z2&&z2.filter(sellable);if(z2&&z2.length)sellStoredDlg(b.dataset.sa,z2);return}
    d=b.dataset.s;if(d){d=d.split("|");invSell(d[0],d[1])}}}
  ks=Object.keys(S.inv||{}).filter(function(k){return(S.inv[k]|0)>0&&invInfo(k)});
- var an=invAnimals(),cn={c:0,f:0,p:0,a:0,tr:0,ho:0,de:0,fe:0,fl:0,fg:0,ve:0,sh:0,ou:0,pt:0};
+ var an=invAnimals(),cn={c:0,f:0,p:0,a:0,s:(typeof fishTotal==="function"?fishTotal():0),tr:0,ho:0,de:0,fe:0,fl:0,fg:0,ve:0,sh:0,ou:0,pt:0};
  ks.forEach(function(k){cn[invTab(k)]+=S.inv[k]|0});an.ks.forEach(function(k){cn.a+=an.G[k].length});
  stored().forEach(function(s){var c=barnCat(gkey(s));if(c!=="a")cn[c]++});Object.keys(S.ft||{}).forEach(function(id){cn.fl+=S.ft[id]|0});
  ks=ks.filter(function(k){return invTab(k)===INVTAB});
  ks.sort(function(a,b){var x=invInfo(a),y=invInfo(b);return x.g-y.g||x.n.localeCompare(y.n)});
- h="<div class='ivt'>"+[["c","Crops"],["f","Fruits"],["p","Products"],["a","Animals"],["tr","Trees"],["ho","Housing"],["de","Decor"],["fe","Fences"],["fl","Floor"],["fg","Flags"],["ve","Vehicle"],["sh","Sheds"],["ou","Outside"],["pt","Plots"]].map(function(t){return"<button class='btn "+(INVTAB===t[0]?"on":"alt")+"' data-t='"+t[0]+"'>"+t[1]+" ("+cn[t[0]]+")</button>"}).join("")+"</div>"+
+ h="<div class='ivt'>"+[["c","Crops"],["f","Fruits"],["p","Products"],["a","Animals"],["s","Fish"],["tr","Trees"],["ho","Housing"],["de","Decor"],["fe","Fences"],["fl","Floor"],["fg","Flags"],["ve","Vehicle"],["sh","Sheds"],["ou","Outside"],["pt","Plots"]].map(function(t){return"<button class='btn "+(INVTAB===t[0]?"on":"alt")+"' data-t='"+t[0]+"'>"+t[1]+" ("+cn[t[0]]+")</button>"}).join("")+"</div>"+
   "<div class='ivh'><b>\uD83E\uDDFA Harvest storage</b><span>Total \uD83E\uDE99 "+invTotal()+"</span><button class='btn bsell' id='invSellAll'>\uD83D\uDCB0 Sell all harvest</button></div><div class='ivg'>";
- if(INVTAB==="a"){
+ if(INVTAB==="s"){h+=(typeof fishCards==="function"?fishCards():"")}else if(INVTAB==="a"){
   an.ks.forEach(function(k){var d={name:an.N[k]},n=an.G[k].length,sl=an.G[k].filter(sellable);
    h+="<div class='ivc'><img style='width:76px;height:76px' src='"+invAniURL(k.indexOf('w|')===0?k.split('|')[1]:k,an.P[k])+"'><b>"+esc(d.name)+"</b>\u00D7"+n+"<br><button class='btn pl' data-pl='"+k+"'>Place</button>"+(sl.length?"<button class='btn bsell' data-sa='"+k+"'>Sell</button>":"")+"</div>"});
   if(!an.ks.length)h+="<div class='small' style='color:#fff;grid-column:1/-1'>No grown animals in the barn yet. Use Harvest &gt; Move animals to barn.</div>"}
@@ -147,7 +147,7 @@ function renderInv(){var p=$("barnP"),box=$("barnInv"),ks,tot,h="",g;
    h+="<div class='ivc'><img src='"+invIconURL(k)+"'><b>"+esc(i.n)+"</b>\u00D7"+S.inv[k]+" &middot; \uD83E\uDE99 "+invUP(k)+" each<br><button class='btn' data-s='"+k+"|1'>Sell 1</button><button class='btn bsell' data-s='"+k+"|all'>Sell all</button></div>"});
   if(!ks.length)h+="<div class='small' style='color:#fff;grid-column:1/-1'>Nothing here yet. Harvested items are kept here.</div>"}
  var sl=box.querySelector(".ivt"),sx=sl?sl.scrollLeft:0;box.innerHTML=h+"</div>";sl=box.querySelector(".ivt");if(sl)sl.scrollLeft=sx;$("edBarn").textContent="\uD83C\uDFE1 Barn ("+barnTotal()+")";
-if(INVTAB.length>1){var hd=box.querySelector(".ivh"),gd=box.querySelector(".ivg");if(hd)hd.style.display="none";if(gd)gd.style.display="none"}}
+if(INVTAB==="s"){var hf=box.querySelector(".ivh");if(hf)hf.style.display="none"}if(INVTAB.length>1){var hd=box.querySelector(".ivh"),gd=box.querySelector(".ivg");if(hd)hd.style.display="none";if(gd)gd.style.display="none"}}
 var _rb0=renderBarn;
 renderBarn=function(){
  var p=$("barnP"),n,tl=0;
