@@ -1,10 +1,10 @@
 /* ================= MAP =================
 FILE: farm/js/game/fishing-event.js
-WHAT: The FISHING FIESTA event (farm version of Archero 2's event). A round fishing button under the farmer badge opens a FULL-SCREEN fishing scene (4 lakes, big rod, splash, curved line-tension gauge, round hold-to-reel button). Collection, shop and results open as small windows over the scene. Caught fish are kept in the barn tab "Fish".
+WHAT: The FISHING FIESTA event (farm version of Archero 2's event). A round fishing button under the farmer badge opens a FULL-SCREEN fishing scene (4 lakes, big bending rod, cast / reel / catch animations, zoned line-tension gauge, round hold-to-reel button). Collection, shop and results open as small windows over the scene. Caught fish are kept in the barn tab "Fish".
 DEFINES: window.fishTotal and window.fishCards (read by barn/barn-inventory.js), window.FISHEV (small test hook). Nothing else is global.
 USES: `$`, `S`, `TOKEN`, `call`, `flush`, `toast`, `paint` (core/game files). Page field `S.fh` (sent by the server, see db/farm-store.ts). Server file: actions/fishing.ts (ops fishdaily, fishcast, fishreel, fishmile, fishshop; the adapter names are farmFishDaily, farmFishCast, farmFishReel, farmFishMile, farmFishShop in farm_adapter.js).
 KEEP EQUAL WITH actions/fishing.ts: the FISH list (names are page only; ids, lake, category and weights must match), FISH_LAKES (LAKES kg), the rods (RODS kg, bonus) and the shop table (SHOP).
-SPEED: nothing runs in the farm's drawing loop. The only timer is a 20 s check for the red dot on the button. The scene background is painted ONCE per lake into a cached picture; the cast and the fight use requestAnimationFrame ONLY while they are on screen (they copy the cached background and draw the rod, line and splash), and stop when they end or the window closes. Fish pictures are drawn once per species and cached.
+SPEED: nothing runs in the farm's drawing loop. The only timer is a 20 s check for the red dot on the button. The scene background is painted ONCE per lake into a cached picture; the fight uses requestAnimationFrame ONLY while a fight is on screen (it copies the cached background and draws a rod, a line and a splash), and stops when it ends or the window closes. Fish pictures are drawn once per species and cached.
 LOAD: farm.html, just above game/farmer-avatar.js (after plot-tools.js).
 END MAP ================================ */
 (function(){
@@ -127,13 +127,13 @@ END MAP ================================ */
   ".fsLake button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(24,16,70,.62);color:#fff;font-size:13px;padding:0;flex:none}"+
   ".fsLake small{display:block;font-size:10.5px;opacity:.9;font-weight:700}"+
   ".fsPill{position:absolute;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));padding:6px 14px;border-radius:99px;background:rgba(24,16,70,.68);font-weight:800;font-size:13px;white-space:nowrap}"+
-  ".fsReel{position:absolute;left:50%;top:74.5%;width:min(36vw,150px);height:min(36vw,150px);transform:translate(-50%,-50%);border-radius:50%;border:0;padding:0;background:radial-gradient(circle at 50% 30%,#fff1bf,#e3b550 58%,#a8741c);box-shadow:0 5px 0 #6a4410,0 9px 16px rgba(0,0,0,.5);touch-action:none;-webkit-touch-callout:none;pointer-events:auto}"+
+  ".fsReel{position:absolute;left:50%;top:74.5%;width:min(36vw,150px);height:min(36vw,150px);transform:translate(-50%,-50%);border-radius:50%;border:0;padding:0;background:radial-gradient(circle at 50% 30%,#fff1bf,#e3b550 58%,#a8741c);box-shadow:0 5px 0 #6a4410,0 9px 16px rgba(0,0,0,.5);touch-action:none;-webkit-touch-callout:none}"+
   ".fsReel::before{content:'';position:absolute;left:6%;top:6%;right:6%;bottom:6%;border-radius:50%;border:4px dotted #fff;opacity:.92;pointer-events:none}"+
   ".fsReel span{position:absolute;left:17%;top:17%;right:17%;bottom:17%;border-radius:50%;background:radial-gradient(circle at 50% 28%,#ffbf55,#f08a14 62%,#c4620a);display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:900;font-size:clamp(13px,4.3vw,20px);line-height:1.05;text-shadow:0 2px 0 #8a4a08,0 0 6px rgba(0,0,0,.35);pointer-events:none;padding:4px}"+
   ".fsReel span small{display:block;font-size:.62em;margin-top:3px}"+
   ".fsReel:active{transform:translate(-50%,-47%);box-shadow:0 2px 0 #6a4410,0 4px 10px rgba(0,0,0,.5)}.fsReel.off{filter:grayscale(.55) brightness(.85)}"+
- ".fsReel.pulling{box-shadow:0 5px 0 #6a4410,0 0 0 5px rgba(255,90,74,.6),0 9px 16px rgba(0,0,0,.5)}.fsReel.pulling span{background:radial-gradient(circle at 50% 28%,#ffb0a0,#e8482a 62%,#a02a10);animation:fsPull .5s infinite}"+
- "@keyframes fsPull{50%{transform:scale(1.06)}}"+
+  "#fsHud .fsReel{pointer-events:auto}"+
+  ".fsReel.warm{box-shadow:0 5px 0 #6a4410,0 0 18px 6px rgba(255,194,46,.65)}.fsReel.hot{box-shadow:0 5px 0 #6a4410,0 0 24px 10px rgba(255,58,36,.85)}.fsReel.hot span{background:radial-gradient(circle at 50% 28%,#ff9a86,#e03a24 62%,#a8200f)}"+
   ".fsInfo{position:absolute;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));width:min(36vw,152px);padding:7px 8px;border-radius:12px;background:rgba(24,14,48,.66);text-align:center;font-size:11.5px;font-weight:800;line-height:1.25;pointer-events:none}"+
   ".fsInfo i{display:block;font-style:normal;color:#f7a233;margin-top:3px}.fsInfo b{font-size:13px}"+
   ".fsMsg{position:absolute;left:0;right:0;top:48%;text-align:center;font-size:19px;font-weight:800}"+
@@ -198,61 +198,118 @@ END MAP ================================ */
  function bg(lake){if(BGC.l===lake&&BGC.c)return BGC.c;var c=document.createElement("canvas"),g;c.width=W;c.height=Hh;g=c.getContext("2d");paintBG(g,lake,W,Hh);BGC={l:lake,c:c};return c}
  function sizeCanvas(){var stg=$("fsStage"),cv=$("fsCv");if(!stg||!cv)return;var w=stg.clientWidth||360,h=stg.clientHeight||640,s=Math.min(window.devicePixelRatio||1,1.5),nw=Math.round(w*s),nh=Math.round(h*s);
   if(cv.width!==nw||cv.height!==nh){cv.width=nw;cv.height=nh;BGC={l:-1,c:null}}W=nw;Hh=nh;CX=cv.getContext("2d")}
- // rod: one curved path from the bottom-left to the top, bends more when the line is tight
- function rodGeo(tr,pl){var b=tr+(pl?.42:0);return{bx:.10*W,by:.80*Hh,x1:.13*W,y1:.58*Hh,x2:.31*W,y2:(.33+.055*b)*Hh,tx:(.575-.04*b)*W,ty:(.355+.08*b)*Hh}}
+ // ---------- rod, line, splash, gauge and the animations ----------
+ // ONE animation loop (requestAnimationFrame) runs only while a cast / fight / ending is on screen. A = the running animation, VW = the shared look (rod bend, swing, reel spin, water drops).
+ var RAF=0,A=null,VW={k:0,bend:0,sw:0,vib:0,crank:0,drops:[],zone:0};
+ function ease(p){return p<=0?0:p>=1?1:p*p*(3-2*p)}
+ function rest(){return[.586*W,.523*Hh]}                       // where the float rests = where a fight starts
+ function fishPos(Fi){var s=1-Fi.dist/100,u=W/360;return[W*(.64-.12*s)+Math.sin(VW.k*(Fi.pull?13:4))*(Fi.pull?9:3)*u,Hh*(.46+.14*s),.7+.7*s]}
+ // rod: one curved path from the bottom-left to the top. bd = bend (0 straight, 1 deeply bent), sw = swing for casting (-1 back, +1 forward), vb = shaking of the tip
+ function rodGeo(bd,sw,vb){return{bx:.10*W,by:.80*Hh,x1:(.13+.02*sw)*W,y1:.58*Hh,x2:(.31+.05*bd+.10*sw)*W,y2:(.33+.12*bd-.02*sw)*Hh,tx:(.575+.085*bd+.17*sw)*W,ty:(.355+.135*bd+.04*sw)*Hh+vb}}
  function bz(G,t){var m=1-t;return[m*m*m*G.bx+3*m*m*t*G.x1+3*m*t*t*G.x2+t*t*t*G.tx,m*m*m*G.by+3*m*m*t*G.y1+3*m*t*t*G.y2+t*t*t*G.ty]}
  function rodW(t,u){return(15-12*t)*u}
- function drawRod(g,G,u){var n=24,i,t,p,q,pass,cols=[["#7a1a14","#a8620e"],["#c9302a","#f2a621"],["rgba(255,255,255,.35)","rgba(255,255,255,.35)"]];g.lineCap="round";
+ function drawRod(g,G,u,cr){var n=24,i,t,p,q,pass,cols=[["#7a1a14","#a8620e"],["#c9302a","#f2a621"],["rgba(255,255,255,.35)","rgba(255,255,255,.35)"]],cx,cy;g.lineCap="round";
   for(pass=0;pass<3;pass++)for(i=0;i<n;i++){t=i/n;p=bz(G,t);q=bz(G,(i+1)/n);g.strokeStyle=cols[pass][t<.42?0:1];g.lineWidth=pass===0?rodW(t,u)+3*u:pass===1?rodW(t,u):rodW(t,u)*.3;
    g.beginPath();g.moveTo(p[0]-(pass===2?rodW(t,u)*.22:0),p[1]);g.lineTo(q[0]-(pass===2?rodW(t,u)*.22:0),q[1]);g.stroke()}
   g.lineCap="butt";g.strokeStyle="#f6c445";[.1,.24,.4,.56,.72,.88].forEach(function(r){var a=bz(G,r-.011),b=bz(G,r+.011);g.lineWidth=rodW(r,u)+3.5*u;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()});
-  p=bz(G,0);ell(g,p[0],p[1],11*u,11*u,"#f2b92a");p=bz(G,.2);ell(g,p[0]+13*u,p[1]+3*u,12*u,12*u,"#f6c445");ell(g,p[0]+13*u,p[1]+3*u,6*u,6*u,"#a8741c");
-  g.lineCap="round";g.strokeStyle="#d8342a";g.lineWidth=6*u;g.beginPath();g.moveTo(p[0]+13*u,p[1]+3*u);g.lineTo(p[0]+36*u,p[1]+8*u);g.stroke();ell(g,p[0]+38*u,p[1]+8*u,5*u,5*u,"#f2b92a")}
- function splash(g,x,y,ps,pull,k,u){var j,i,r,a,h,bx;
+  p=bz(G,0);ell(g,p[0],p[1],11*u,11*u,"#f2b92a");p=bz(G,.2);cx=p[0]+13*u;cy=p[1]+3*u;ell(g,cx,cy,12*u,12*u,"#f6c445");ell(g,cx,cy,8*u,8*u,"#8a5a12");
+  g.strokeStyle="#c8c8c8";g.lineWidth=1.4*u;g.lineCap="round";for(i=0;i<3;i++){g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(cr+i*2.09)*8*u,cy+Math.sin(cr+i*2.09)*8*u);g.stroke()} // the spool spins
+  g.strokeStyle="#d8342a";g.lineWidth=6*u;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(cr)*17*u,cy+Math.sin(cr)*17*u);g.stroke();ell(g,cx+Math.cos(cr)*19*u,cy+Math.sin(cr)*19*u,5*u,5*u,"#f2b92a")}
+ // the fishing line from the rod tip. It shakes a little when it is tight
+ function ln(g,G,x,y,tr,u,jit){var mx=(G.tx+x)/2+2*u,my=(G.ty+y)/2+12*u*(1-tr),i,t,m,px,py,nx,ny,d,o;g.strokeStyle=tr>.8?"#d0201a":"#1c1c1c";g.lineWidth=1.6*u;g.lineCap="round";g.beginPath();g.moveTo(G.tx,G.ty);
+  if(jit>0){for(i=1;i<=10;i++){t=i/10;m=1-t;px=m*m*G.tx+2*m*t*mx+t*t*x;py=m*m*G.ty+2*m*t*my+t*t*y;nx=-(y-G.ty);ny=(x-G.tx);d=Math.sqrt(nx*nx+ny*ny)||1;o=Math.sin(VW.k*55+i*1.7)*jit*u*Math.sin(t*3.14)*(i<10?1:0);g.lineTo(px+nx/d*o,py+ny/d*o)}}
+  else g.quadraticCurveTo(mx,my,x,y);g.stroke()}
+ function lure(g,x,y,u,rot){g.save();g.translate(x,y);g.rotate(rot||0);ell(g,0,0,5*u,5*u,"#fff");g.fillStyle="#e03a2a";g.beginPath();g.arc(0,0,5*u,Math.PI,0);g.fill();g.restore()}
+ function shadow(g,x,y,ps,w,pull,k,u){var L=(12+Math.min(24,w*2.4))*u*ps,wg=Math.sin(k*(pull?22:8))*L*.14,yy=y+6*u*ps;g.fillStyle="rgba(10,20,60,"+(pull?.34:.24)+")";g.beginPath();g.ellipse(x,yy,L,L*.34,0,0,7);g.fill();poly(g,[[x-L+2*u,yy],[x-L*1.55,yy-L*.3+wg],[x-L*1.55,yy+L*.3+wg]],"rgba(10,20,60,"+(pull?.34:.24)+")")}
+ function splash(g,x,y,ps,pull,k,u){var j,i,r,h,bx;
   for(j=0;j<2;j++){r=(22+j*17+((k*28+j*9)%14))*u*ps;g.strokeStyle="rgba(255,255,255,"+(.55-j*.2)+")";g.lineWidth=2.2*u;g.beginPath();g.ellipse(x,y+4*u,r,r*.3,0,0,7);g.stroke()}
   for(i=0;i<5;i++){h=(26+(i%2?11:0)+(pull?18:0)+6*Math.sin(k*18+i*1.7))*u*ps;bx=x+(i-2)*7*u*ps;poly(g,[[bx-3.5*u*ps,y+2*u],[bx+(i-2)*2.5*u,y-h],[bx+3.5*u*ps,y+2*u]],"#a4eaff");ell(g,bx+(i-2)*2.5*u,y-h,2.2*u,2.2*u,"#fff")}}
+ function rings(g,x,y,tl,u){var j,r,a;for(j=0;j<3;j++){r=(tl*60-j*14)*u;if(r<=0||r>60*u)continue;a=.6*(1-r/(60*u));g.strokeStyle="rgba(255,255,255,"+a+")";g.lineWidth=2*u;g.beginPath();g.ellipse(x,y+3*u,r,r*.3,0,0,7);g.stroke()}}
  function tag(g,x,y,txt,u){g.fillStyle="#ffc22e";g.beginPath();g.moveTo(x+3*u,y);g.lineTo(x+17*u,y);g.lineTo(x+17*u,y+15*u);g.lineTo(x+3*u,y+15*u);g.lineTo(x,y+12*u);g.lineTo(x,y+3*u);g.closePath();g.fill();
   ell(g,x+8*u,y+7.5*u,4.4*u,2.8*u,"#b8601a");poly(g,[[x+11.5*u,y+7.5*u],[x+14.5*u,y+4.5*u],[x+14.5*u,y+10.5*u]],"#b8601a");
   g.font="800 "+Math.round(13*u)+"px sans-serif";g.textAlign="left";g.textBaseline="middle";g.lineJoin="round";g.lineWidth=3*u;g.strokeStyle="rgba(0,0,0,.65)";g.strokeText(txt,x+21*u,y+8*u);g.fillStyle="#fff";g.fillText(txt,x+21*u,y+8*u)}
- function gauge(g,tr,k,u){var cx=.5*W,R=.2*W,cy=.595*Hh+R,a0=3.49,a1=5.93,span=a1-a0,safe=.8,d0=a0+span*safe,col=tr<.6?"#ffc22e":tr<.85?"#ff8a1e":"#ff3a24",a,ka,kx,ky;
-  g.lineCap="round";
-  g.lineWidth=24*u;g.strokeStyle="rgba(18,8,60,.62)";g.beginPath();g.arc(cx,cy,R,a0,a1);g.stroke();
-  g.lineWidth=24*u;g.strokeStyle="rgba(190,40,34,.55)";g.beginPath();g.arc(cx,cy,R,d0,a1);g.stroke();
-  g.lineWidth=2.6*u;g.strokeStyle="rgba(255,255,255,.75)";g.beginPath();g.moveTo(cx+Math.cos(d0)*(R-13*u),cy+Math.sin(d0)*(R-13*u));g.lineTo(cx+Math.cos(d0)*(R+13*u),cy+Math.sin(d0)*(R+13*u));g.stroke();
-  if(tr>.02){a=a0+span*Math.min(1,tr);g.lineWidth=19*u;g.strokeStyle=(tr>safe&&Math.sin(k*26)>0)?"#fff":col;g.beginPath();g.arc(cx,cy,R,a0,a);g.stroke()}
-  ka=a0+span*Math.min(1,tr);kx=cx+Math.cos(ka)*R;ky=cy+Math.sin(ka)*R;
-  ell(g,kx,ky,6.5*u,6.5*u,"#fff");ell(g,kx,ky,3.2*u,3.2*u,col);
-  g.font="800 "+Math.round(13*u)+"px system-ui,-apple-system,sans-serif";g.textAlign="center";g.textBaseline="middle";g.lineWidth=3*u;g.strokeStyle="rgba(0,0,0,.55)";
-  g.strokeText("TENSION",cx,cy-R-7*u);g.fillStyle="rgba(255,255,255,.85)";g.fillText("TENSION",cx,cy-R-7*u)}
- // one picture of the scene. Fi = the running fight, or null for the waiting scene.
- function scene(Fi){var g=CX;if(!g)return;var u=W/360,pull=Fi&&Fi.pull,tr=Fi?Math.min(1,Fi.ten/Fi.rod.dur):0,k=Fi?Fi.k:0,G=rodGeo(tr,pull),x,y,ps,s,i,col;
+ function banner(g,txt,col,p,u){var sc=1+.3*Math.sin(Math.min(1,p*4)*3.14),al=p>.75?1-(p-.75)*4:1;g.save();g.globalAlpha=Math.max(0,al);g.font="900 "+Math.round(34*u*sc)+"px sans-serif";g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";g.lineWidth=7*u;g.strokeStyle="rgba(20,8,50,.9)";g.strokeText(txt,W/2,.42*Hh);g.fillStyle=col;g.fillText(txt,W/2,.42*Hh);g.restore()}
+ // the line-tension gauge: green = keep reeling, yellow = get ready to let go, red = LET GO. White needle = how tight the line is right now.
+ function gauge(g,tr,k,u,hold){var cx=.5*W,R=.2*W,cy=.595*Hh+R,a0=3.49,a1=5.93,Z=[[0,.55,"#3fd05a"],[.55,.8,"#ffc22e"],[.8,1,"#ff3a24"]],i,z,e,txt,col,sc,na,nx,ny,mx,my;
+  function ang(v){return a0+(a1-a0)*v}
+  g.lineCap="round";g.lineWidth=27*u;g.strokeStyle="rgba(18,8,60,.72)";g.beginPath();g.arc(cx,cy,R,a0-.012,a1+.012);g.stroke();
+  g.lineCap="butt";
+  for(i=0;i<3;i++){z=Z[i];g.lineWidth=20*u;g.strokeStyle=z[2];g.globalAlpha=.3;g.beginPath();g.arc(cx,cy,R,ang(z[0]),ang(z[1]));g.stroke();
+   if(tr>z[0]){e=Math.min(tr,z[1]);g.globalAlpha=1;g.beginPath();g.arc(cx,cy,R,ang(z[0]),ang(e));g.stroke()}}
+  g.globalAlpha=1;
+  na=ang(Math.min(1,tr));nx=cx+Math.cos(na)*(R+17*u);ny=cy+Math.sin(na)*(R+17*u);mx=cx+Math.cos(na)*(R-17*u);my=cy+Math.sin(na)*(R-17*u);
+  g.strokeStyle="rgba(20,8,50,.8)";g.lineWidth=7*u;g.lineCap="round";g.beginPath();g.moveTo(mx,my);g.lineTo(nx,ny);g.stroke();g.strokeStyle="#fff";g.lineWidth=4*u;g.beginPath();g.moveTo(mx,my);g.lineTo(nx,ny);g.stroke();
+  if(tr>=.8){txt="RELEASE!";col=Math.sin(k*28)>0?"#ff4a30":"#ffd0c8";sc=1.25}else if(tr>=.55){txt="EASE OFF...";col="#ffc22e";sc=1}else{txt=hold?"KEEP REELING!":"HOLD!";col="#5af070";sc=1}
+  g.font="900 "+Math.round(21*u*sc)+"px sans-serif";g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";g.lineWidth=5*u;g.strokeStyle="rgba(20,8,50,.88)";g.strokeText(txt,cx,cy-R-34*u);g.fillStyle=col;g.fillText(txt,cx,cy-R-34*u)}
+ function spawnDrops(x,y,u,n){var i;for(i=0;i<n&&VW.drops.length<24;i++)VW.drops.push({x:x+(Math.random()-.5)*14*u,y:y,vx:(Math.random()-.5)*90*u,vy:-(80+Math.random()*120)*u,l:.7})}
+ function moveDrops(dt,u){var d=VW.drops,i;for(i=d.length-1;i>=0;i--){d[i].vy+=520*u*dt;d[i].x+=d[i].vx*dt;d[i].y+=d[i].vy*dt;d[i].l-=dt;if(d[i].l<=0){d[i]=d[d.length-1];d.pop()}}}
+ // ONE picture of the scene (copies the cached background, then draws only the moving parts)
+ function scene(){var g=CX;if(!g)return;var u=W/360,Fi=A&&A.type==="fight"?F:null,E=A&&A.type==="end"?A:null,C=A&&A.type==="cast"?A:null,k=VW.k,G=A?rodGeo(VW.bend,VW.sw,VW.vib*u):rodGeo(0,0,0),tr=Fi?Math.min(1,Fi.ten/Fi.rod.dur):E?E.tr:0,rp=rest(),x,y,ps,i,p,t,fp,d;
   g.clearRect(0,0,W,Hh);g.drawImage(bg(V.lake),0,0);
-  if(Fi){g.strokeStyle="rgba(255,255,255,.13)";g.lineWidth=1.6*u;for(i=0;i<4;i++){g.beginPath();for(x=0;x<=W;x+=18*u){y=Hh*(.46+i*.06)+Math.sin(k*2+x*.04+i*1.3)*2.5*u;if(x)g.lineTo(x,y);else g.moveTo(x,y)}g.stroke()}}
-  if(Fi){s=1-Fi.dist/100;x=W*(.64-.12*s)+Math.sin(k*(pull?13:4))*(pull?9:3)*u;y=Hh*(.43+.14*s);ps=.7+.7*s}else{x=.60*W;y=.47*Hh;ps=.9}
-  col=tr>.8?"#d0201a":"#1c1c1c";g.strokeStyle=col;g.lineWidth=1.6*u;g.lineCap="round";g.beginPath();g.moveTo(G.tx,G.ty);g.quadraticCurveTo((G.tx+x)/2+2*u,(G.ty+y)/2+10*u*(1-tr),x,y-4*u);g.stroke();
-  if(Fi){splash(g,x,y,ps,pull,k,u);tag(g,x+16*u*ps,y-42*u*ps,Math.round(Fi.dist)+"M",u)}
-  else{splash(g,x,y,.55,0,0,u);ell(g,x,y-3*u,5*u,5*u,"#f5f5f5");ell(g,x,y-5*u,5*u,3*u,"#e03a2a")}
-  drawRod(g,G,u);
-  if(Fi){gauge(g,tr,k,u);hintText(g,pull,u)}}
-// HOLD or RELEASE cue, drawn on the canvas (no DOM work per frame)
-function hintText(g,pull,u){g.font="900 "+Math.round(21*u)+"px system-ui,-apple-system,sans-serif";g.textAlign="center";g.textBaseline="middle";g.lineWidth=4.5*u;g.strokeStyle="rgba(0,0,0,.6)";
-  var t=pull?"\u25B2 RELEASE!":"HOLD \u25BC";g.strokeText(t,.5*W,.30*Hh);g.fillStyle=pull?"#ff6a58":"#7dffa2";g.fillText(t,.5*W,.30*Hh)}
+  if(A){g.strokeStyle="rgba(255,255,255,.13)";g.lineWidth=1.6*u;for(i=0;i<4;i++){g.beginPath();for(x=0;x<=W;x+=18*u){y=Hh*(.46+i*.06)+Math.sin(k*2+x*.04+i*1.3)*2.5*u;if(x)g.lineTo(x,y);else g.moveTo(x,y)}g.stroke()}}
+  if(C){t=C.t;
+   if(t<.46){x=G.tx-VW.sw*10*u+Math.sin(k*9)*1.5*u;y=G.ty+(42-12*Math.abs(VW.sw))*u;ln(g,G,x,y,.5,u,0);lure(g,x,y,u,VW.sw)}
+   else if(t<1.06){p=(t-.46)/.6;x=C.sx+(rp[0]-C.sx)*p;y=C.sy+(rp[1]-C.sy)*p-.2*Hh*4*p*(1-p);ln(g,G,x,y,.3+.5*p,u,0);lure(g,x,y,u,k*14)}
+   else{p=t-1.06;rings(g,rp[0],rp[1],p,u);if(p<.3)splash(g,rp[0],rp[1],.8,1,k,u);else{rings(g,rp[0],rp[1],p+.4+Math.sin(k*3)*.05,u)}ln(g,G,rp[0],rp[1]-4*u,.2,u,0);lure(g,rp[0],rp[1]-3*u+Math.sin(k*4)*1.2*u,u,0)}}
+  else if(Fi){fp=fishPos(Fi);x=fp[0];y=fp[1];ps=fp[2];shadow(g,x,y,ps,Fi.w,Fi.pull,k,u);ln(g,G,x,y-4*u,tr,u,tr>.45||Fi.pull?Math.min(3.2,.8+tr*2.4):0);splash(g,x,y,ps,Fi.pull,k,u);tag(g,x+16*u*ps,y-42*u*ps,Math.round(Fi.dist)+"M",u)}
+  else if(E){t=E.t;p=Math.min(1,t/E.dur);
+   if(E.ok){x=E.x+(.5*W-E.x)*ease(p);y=E.y+(.30*Hh-E.y)*ease(p)-Math.sin(p*3.14)*.13*Hh;var sz=(36+94*Math.pow(p,.8))*u;
+    if(t<.45)splash(g,E.x,E.y,E.ps,1,k,u);
+    ln(g,G,x,y+sz*.3,.3,u,0);
+    if(E.cat===2){var rg=g.createRadialGradient(x,y,0,x,y,sz*.85);rg.addColorStop(0,"rgba(255,214,90,"+(.6*p)+")");rg.addColorStop(1,"rgba(255,214,90,0)");g.fillStyle=rg;g.fillRect(x-sz,y-sz,sz*2,sz*2)}
+    g.save();g.translate(x,y);g.rotate(Math.sin(p*9)*.28*(1-p));g.drawImage(ic(E.id),-sz/2,-sz/2,sz,sz);g.restore();banner(g,"CAUGHT!","#ffd45a",p,u)}
+   else if(E.why===-1){g.strokeStyle="#1c1c1c";g.lineWidth=1.6*u;g.lineCap="round";g.beginPath();g.moveTo(G.tx,G.ty);g.lineTo(G.tx+22*u*t,G.ty+(26+170*t*t)*u);g.stroke();
+    g.beginPath();g.moveTo(E.x,E.y-4*u);g.lineTo(E.x+30*u*t,E.y-4*u+10*u*t);g.stroke();if(t<.5)splash(g,E.x,E.y,E.ps,1,k,u);banner(g,"SNAP!","#ff5a40",p,u)}
+   else{ln(g,G,E.x,E.y+t*26*u,0,u,0);if(t<.55)splash(g,E.x,E.y,E.ps,1,k,u);else rings(g,E.x,E.y,t-.5,u);banner(g,"IT GOT AWAY!","#9fe0ff",p,u)}}
+  else{rings(g,rp[0],rp[1],.35,u);lure(g,rp[0],rp[1]-3*u,u,0);ln(g,G,rp[0],rp[1]-4*u,.2,u,0)}
+  drawRod(g,G,u,VW.crank);
+  d=VW.drops;if(d.length){for(i=0;i<d.length;i++){g.fillStyle="rgba(200,240,255,"+Math.min(1,d[i].l*1.6)+")";g.beginPath();g.arc(d[i].x,d[i].y,2.2*u,0,7);g.fill()}}
+  if(Fi)gauge(g,tr,k,u,Fi.hold)}
+ function go(a){if(A&&A.type==="end"&&A!==a)A.dead=1;A=a;A.t0=0;if(!RAF)RAF=requestAnimationFrame(tick)}
+ function halt(){if(A)A.dead=1;A=null;if(RAF){cancelAnimationFrame(RAF);RAF=0}}
+ function tick(t){RAF=0;if(!A)return;var dt=A.t0?Math.min(.05,Math.max(0,(t-A.t0)/1000)):0;A.t0=t;VW.k+=dt;
+  if(A.type==="cast")upCast(dt);else if(A.type==="fight")upFight(dt);else if(A.type==="end")upEnd(dt);
+  scene();if(A&&!RAF&&!(A.type==="end"&&A.done))RAF=requestAnimationFrame(tick)}
+ // cast: the rod swings back, whips forward, the float flies in an arc and lands with a splash (the server is asked at the same time, so there is no waiting)
+ function upCast(dt){var c=A,t,g0,o;c.t+=dt;t=c.t;
+  if(t<.30)VW.sw=-ease(t/.30);else if(t<.48)VW.sw=-1+2*ease((t-.30)/.18);else if(t<.95)VW.sw=1-ease((t-.48)/.47);else VW.sw=0;
+  VW.bend=0;VW.vib=0;
+  if(!c.sx&&t>=.46){g0=rodGeo(0,VW.sw,0);c.sx=g0.tx;c.sy=g0.ty}
+  if(t>=1.3&&c.o){o=c.o;startFight(o.id,o.w,o.cat,V.lake)}}
+ // fight: the rod bends with the line tension, the reel spins, drops fly when the fish pulls
+ function upFight(dt){var Fi=F,r,tr,tgt,z,fp,b,u=W/360;if(!Fi)return;
+  r=step(Fi,dt);tr=Math.min(1,Fi.ten/Fi.rod.dur);
+  tgt=Fi.hold?.35+.65*tr:.12+.4*tr;if(Fi.pull)tgt=Math.min(1,tgt+.18);
+  VW.bend+=(tgt-VW.bend)*Math.min(1,dt*10);VW.sw=0;VW.vib=Fi.pull?Math.sin(VW.k*50)*(1.2+2.2*tr):Math.sin(VW.k*30)*tr*1.2;
+  VW.crank+=(Fi.hold?15:Fi.pull?-9:-1)*dt;
+  if(Fi.pull&&!Fi.wp){fp=fishPos(Fi);spawnDrops(fp[0],fp[1],u,8)}Fi.wp=Fi.pull;moveDrops(dt,u);
+  z=tr>=.8?2:tr>=.55?1:0;
+  if(z!==VW.zone){VW.zone=z;b=$("fsReel");if(b)b.className="fsReel"+(z===2?" hot":z===1?" warm":"");if(z===2){try{if(navigator.vibrate)navigator.vibrate(25)}catch(e){}}}
+  if(r)endFight(r)}
+ function endFight(r){var ok=r===1,fp=fishPos(F),E={type:"end",ok:ok,why:r,t:0,dur:ok?1.05:.95,x:fp[0],y:fp[1],ps:fp[2],id:F.id,cat:F.cat,w:F.w,tr:Math.min(1,F.ten/F.rod.dur),b0:VW.bend,done:0,R:null};
+  F.over=1;F.hold=0;F=null;V.why=r;V.mode="end";V.modal="";VW.zone=0;render();go(E);finish(ok,E)}
+ function upEnd(dt){var E=A,t;E.t+=dt;t=E.t;
+  if(E.ok)VW.bend*=Math.max(0,1-dt*8);else if(E.why===-1)VW.bend=E.b0*Math.cos(t*22)*Math.exp(-t*4.5);else VW.bend=E.b0*Math.exp(-t*6);
+  VW.vib=0;VW.sw=0;moveDrops(dt,W/360);
+  if(t>=E.dur&&!E.done){E.done=1;tryShow(E)}}
 
  // ---------- window (full screen) ----------
- var ov=null,V={mode:"idle",modal:"",lake:0,res:null,note:"",retry:null,why:0},F=null,FB=0,C=null;
+ var ov=null,V={mode:"idle",modal:"",lake:0,res:null,note:"",retry:null,why:0},F=null,FB=0;
  function build(){if(ov)return;ov=document.createElement("div");ov.id="fsh";ov.innerHTML="<div id='fsStage'><canvas id='fsCv'></canvas><div id='fsHud'></div><div id='fsMod'></div></div>";
   document.body.appendChild(ov);
   ov.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-a]");if(b&&!b.disabled){onAct(b);return}
    if(ev.target.id==="fsMod"&&V.modal&&V.modal!=="result"&&V.modal!=="retry"){V.modal="";render()}});
-  window.addEventListener("resize",function(){if(ov&&ov.style.display==="flex"){sizeCanvas();if(!F||F.over)scene(null)}})}
- function close(){stopFight();stopCast();if(ov)ov.style.display="none";V.mode="idle";V.modal="";V.res=null;V.retry=null;dot()}
- function stopFight(){if(F){F.over=1;if(F.raf)cancelAnimationFrame(F.raf);F.raf=0}F=null}
- function stopCast(){if(C){if(C.raf)cancelAnimationFrame(C.raf);C.raf=0}C=null}
+  // letting go ANYWHERE on the screen releases the reel (so a finger that slides off the circle can never leave it stuck)
+  var up=function(e){if(F&&F.hold){if(e&&e.type&&e.type.indexOf("touch")===0&&e.touches&&e.touches.length)return;F.hold=0}};
+  ["pointerup","pointercancel","touchend","touchcancel","mouseup"].forEach(function(n){window.addEventListener(n,up)});
+  window.addEventListener("blur",function(){if(F)F.hold=0});
+  window.addEventListener("resize",function(){if(ov&&ov.style.display==="flex"){sizeCanvas();scene()}})}
+ function close(){halt();F=null;VW.bend=0;VW.sw=0;VW.vib=0;VW.drops=[];VW.zone=0;if(ov)ov.style.display="none";V.mode="idle";V.modal="";V.res=null;V.retry=null;dot()}
  function shown(e){return!!e&&getComputedStyle(e).display!=="none"}
  function visiting(){return shown($("visit"))||shown($("lay"))}
  btn.onclick=function(){if(typeof S==="undefined"||!S||S.coins==null){toast("Your farm is still loading.");return}
   if(visiting()){toast("Leave the other farm first, then go fishing.");return}
-  build();V.mode="idle";V.modal="";ov.style.display="flex";sizeCanvas();render()};
+  build();halt();F=null;V.mode="idle";V.modal="";ov.style.display="flex";sizeCanvas();render()};
 
  // ---------- calls (every call first sends your waiting farm actions, then asks the server) ----------
  function act(name,args,coin,okf,badf){
@@ -263,26 +320,30 @@ function hintText(g,pull,u){g.font="900 "+Math.round(21*u)+"px system-ui,-apple-
      dot();if(okf)okf((s&&s.out)||{})},
     function(m){FB=0;toast(m);if(badf)badf(m)})})}
 
- function onAct(b){var a=b.dataset.a,h=H(),L=LAKES[V.lake];
+ function onAct(b){var a=b.dataset.a,h=H(),L=LAKES[V.lake],c;
   if(a==="x"){close();return}
   if(a==="lk"){V.lake=(V.lake+(+b.dataset.d)+LAKES.length)%LAKES.length;render();return}
   if(a==="dex"||a==="shop"){V.modal=a;render();return}
   if(a==="mx"||a==="home"){V.modal="";V.res=null;render();return}
   if(a==="daily"){act("farmFishDaily",[],false,function(o){toast("\uD83C\uDF81 +"+(o.got||5)+" fish lures!");render()});return}
   if(a==="cast"){var cost=lureCost(h.at+1);
+   if(FB)return;
    if(h.kg<L.kg){toast("This lake opens at "+L.kg+" kg of total catch.");return}
    if(h.lu<cost){toast("You need "+cost+" fish lure"+(cost>1?"s":"")+". Take your free lures or exchange snapped lines in the Shop.");return}
-   startCast();
-   act("farmFishCast",[V.lake],false,function(o){castAnswer(o)},function(){stopCast();V.mode="idle";render()});return}
+   // the cast animation starts at once and the server is asked at the same time
+   c={type:"cast",t:0,o:null};V.mode="cast";V.modal="";VW.bend=0;VW.sw=0;render();go(c);
+   act("farmFishCast",[V.lake],false,
+    function(o){if(A!==c)return;if(!o.id){halt();VW.sw=0;V.mode="idle";render();toast("Nothing bit the line. Try again.")}else c.o=o},
+    function(){if(A!==c)return;halt();VW.sw=0;V.mode="idle";render()});return}
   if(a==="resume"){var p=h.pn;if(p&&FM[p.id])startFight(p.id,p.w,FM[p.id][3],p.lk|0);return}
-  if(a==="retry"){if(V.retry){V.modal="";finish(V.retry.ok)}return}
+  if(a==="retry"){if(V.retry){var ok0=V.retry.ok;V.modal="";V.mode="busy";render();finish(ok0,{done:1,R:null})}return}
   if(a==="mile"){act("farmFishMile",[],true,function(o){toast("\uD83C\uDF81 +"+(o.lu||0)+" lures and +"+num(o.co||0)+"\uD83E\uDE99");render()});return}
   if(a==="buy"){act("farmFishShop",[b.dataset.id,1],true,function(o){toast("\uD83D\uDED2 Bought! "+(o.lu?"+"+o.lu+" lures ":"")+(o.co?"+"+num(o.co)+"\uD83E\uDE99":""));render()});return}
  }
 
  // ---------- the fishing mini-game (hold = reel in, release = let the line cool down) ----------
  function newFight(id,w,cat,lake,kg){var rod=rodOf(kg||0);
-  return{id:id,w:w,cat:cat,lake:lake,rod:rod,dist:55,ten:0,hold:0,pull:0,bt:.6,over:0,raf:0,t:0,rl:11.19*Math.pow(rod.reel/1000,.3),pw:(5.13+cat*2.31+Math.min(4.67,w*.59))*Math.pow(1000/rod.str,.71),hard:Math.min(3,w/5),k:0,rb:0,pp:-1}}
+  return{id:id,w:w,cat:cat,lake:lake,rod:rod,dist:55,ten:0,hold:0,pull:0,bt:.6,over:0,raf:0,t:0,rl:11.19*Math.pow(rod.reel/1000,.3),pw:(5.13+cat*2.31+Math.min(4.67,w*.59))*Math.pow(1000/rod.str,.71),hard:Math.min(3,w/5),k:0}}
  // returns 0 = go on, 1 = caught, -1 = line snapped, -2 = fish got away
  function step(Fi,dt){var r=Fi.rod,pl;
   Fi.bt-=dt;if(Fi.bt<=0){Fi.pull=Fi.pull?0:1;Fi.bt=Fi.pull?.5+Math.random()*.8:.7+Math.random()*1.4}
@@ -291,56 +352,25 @@ function hintText(g,pull,u){g.font="900 "+Math.round(21*u)+"px system-ui,-apple-
   else{Fi.ten-=28.9*dt;Fi.dist+=pl*1.1*dt}
   if(Fi.ten<0)Fi.ten=0;
   if(Fi.ten>=r.dur)return-1;if(Fi.dist>=100)return-2;if(Fi.dist<=0)return 1;return 0}
- window.FISHEV={newFight:newFight,step:step,FISH:FISH,lureCost:lureCost,cur:function(){return F}};
- function startFight(id,w,cat,lake){F=newFight(id,w,cat,lake,H().kg);V.mode="fight";V.modal="";render();F.rb=$("fsReel");F.t=performance.now();F.raf=requestAnimationFrame(loop)}
- function loop(t){if(!F||F.over)return;var dt=Math.min(.05,Math.max(0,(t-F.t)/1000)),r;F.t=t;F.k+=dt;r=step(F,dt);
-  if(F.rb&&F.pull!==F.pp){F.pp=F.pull;F.rb.classList.toggle("pulling",!!F.pull)}
-  scene(F);
-  if(r){F.over=1;F.raf=0;V.why=r;finish(r===1);return}
-  F.raf=requestAnimationFrame(loop)}
- // fight over: tell the server (ok = reeled in)
- function finish(ok){var kg0=H().kg;V.mode="busy";V.retry={ok:ok};render();
+ window.FISHEV={newFight:newFight,step:step,FISH:FISH,lureCost:lureCost,cur:function(){return F},anim:function(){return A},vw:function(){return VW},mode:function(){return V}};
+ function startFight(id,w,cat,lake){V.lake=lake|0;F=newFight(id,w,cat,lake,H().kg);F.wp=0;VW.bend=0;VW.sw=0;VW.zone=0;VW.drops=[];V.mode="fight";V.modal="";render();go({type:"fight"})}
+ // fight over: tell the server (ok = reeled in). The result window opens when BOTH the ending animation and the server answer are done.
+ function finish(ok,E){var kg0=H().kg;V.retry={ok:ok};
   act("farmFishReel",[ok?1:0],false,function(o){var h=H(),i,n="";V.res=o;V.retry=null;
     if(o.caught){for(i=1;i<LAKES.length;i++)if(kg0<LAKES[i].kg&&h.kg>=LAKES[i].kg)n+="\uD83D\uDD13 New lake: "+LAKES[i].n+"!  ";for(i=1;i<RODS.length;i++)if(kg0<RODS[i].kg&&h.kg>=RODS[i].kg)n+="\uD83C\uDFA3 New rod: "+RODS[i].n+"!  "}
-    V.note=n;V.mode="idle";V.modal="result";F=null;render()},
-   function(){V.mode="idle";V.modal="retry";F=null;render()})}
+    V.note=n;E.R="ok";tryShow(E)},
+   function(){E.R="bad";tryShow(E)})}
+ function tryShow(E){if(E.dead||!E.done||!E.R)return;halt();F=null;VW.bend=0;VW.sw=0;VW.vib=0;V.mode="idle";V.modal=E.R==="ok"?"result":"retry";render()}
 
- // ---------- cast animation (runs ONLY while the line is being thrown) ----------
-var CAST_T=.85;
-function ease(t){if(t<0)t=0;else if(t>1)t=1;return t*t*(3-2*t)}
-function castGeo(sw){var f=Math.max(0,sw),b=Math.max(0,-sw);
- return{bx:.10*W,by:.80*Hh,x1:.13*W,y1:.58*Hh,x2:(.31-.05*b+.02*f)*W,y2:(.33-.03*b+.06*f)*Hh,tx:(.575-.075*b+.055*f)*W,ty:(.355-.075*b+.09*f)*Hh}}
-function castScene(Cc){var g=CX;if(!g)return;var u=W/360,cp=Cc.phase/CAST_T,sw,fly,tx=.60*W,ty=.47*Hh,bx,by,G;
- g.clearRect(0,0,W,Hh);g.drawImage(bg(V.lake),0,0);
- if(cp<.38)sw=-1.35*ease(cp/.38);else if(cp<.62)sw=-1.35+2.95*ease((cp-.38)/.24);else sw=1.6-1.15*ease((cp-.62)/.6);
- G=castGeo(sw);
- g.strokeStyle="rgba(255,255,255,.55)";g.lineWidth=1.4*u;g.lineCap="round";
- if(cp<.5){bx=G.tx+6*u;by=G.ty+18*u;g.beginPath();g.moveTo(G.tx,G.ty);g.lineTo(bx,by);g.stroke();ell(g,bx,by,4.6*u,4.6*u,"#f5f5f5");ell(g,bx,by-2*u,4.6*u,2.5*u,"#e03a2a")}
- else{fly=(cp-.5)/.35;if(fly>1)fly=1;
-  if(fly<1){bx=G.tx+(tx-G.tx)*fly;by=G.ty+(ty-G.ty)*fly-Math.sin(fly*Math.PI)*64*u;
-   g.beginPath();g.moveTo(G.tx,G.ty);g.quadraticCurveTo((G.tx+bx)/2,(G.ty+by)/2-12*u,bx,by);g.stroke();
-   ell(g,bx,by,4.6*u,4.6*u,"#f5f5f5");ell(g,bx,by-2*u,4.6*u,2.5*u,"#e03a2a")}
-  else{by=ty+Math.sin(Cc.k*3)*2.2*u;splash(g,tx,ty,.9,0,Cc.k,u);
-   g.beginPath();g.moveTo(G.tx,G.ty);g.quadraticCurveTo((G.tx+tx)/2,(G.ty+ty)/2+8*u,tx,by-3*u);g.stroke();
-   ell(g,tx,by,4.6*u,4.6*u,"#f5f5f5");ell(g,tx,by-2*u,4.6*u,2.5*u,"#e03a2a")}}
- drawRod(g,G,u)}
-function startCast(){if(V.mode==="cast")return;V.mode="cast";V.modal="";render();
- C={phase:0,t0:performance.now(),raf:0,k:0,ans:null};castScene(C);C.raf=requestAnimationFrame(castLoop)}
-function castLoop(t){if(!C)return;var dt=Math.min(.05,Math.max(0,(t-C.t0)/1000)),o;C.t0=t;C.k+=dt;C.phase+=dt;
- if(C.phase<CAST_T||!C.ans){castScene(C);C.raf=requestAnimationFrame(castLoop);return}
- o=C.ans;C.raf=0;C=null;
- if(o&&o.id&&FM[o.id])startFight(o.id,o.w,FM[o.id][3],V.lake);
- else{toast("Nothing bit the line. Try again.");V.mode="idle";render()}}
-function castAnswer(o){if(C)C.ans=o||{}}
-
-// ---------- screens ----------
+ // ---------- screens ----------
  function pill(i,t,v){return"<span>"+i+" "+t+" <b>"+v+"</b></span>"}
  function nextGoal(h){var c=[];LAKES.forEach(function(l){if(l.kg>h.kg)c.push([l.kg,l.n])});RODS.forEach(function(r){if(r.kg>h.kg)c.push([r.kg,r.n])});c.sort(function(a,b){return a[0]-b[0]});return c.length?c[0][1]+" "+c[0][0]+"kg":"Complete"}
  function infoHTML(h){var m=MILES[h.cm];return"<div class='fsInfo'>Total Catches:<br><b>"+h.kg.toFixed(2)+"KG</b><i>Next Goal:</i>"+nextGoal(h)+"<i>Unlocking Soon:</i>"+(m?"Collection "+m[0]+" fish":"Complete")+"</div>"}
  function hudHTML(){var h=H(),L=LAKES[V.lake],lk=h.kg>=L.kg,cost=lureCost(h.at+1),back="<button class='fsRound fsBack' data-a='x'>\u2190</button>",x,lab,off;
   if(V.mode==="fight"&&F)return back+"<div class='fsPill' style='color:"+(F.cat===2?"#ffd45a":"#fff")+"'>"+(F.cat===2?"\uD83D\uDC51 EMPEROR FISH":CATN[F.cat].toUpperCase()+" FISH")+" &middot; about "+F.w.toFixed(1)+" kg</div><button class='fsReel' id='fsReel' type='button'><span>Hold down to reel in</span></button>"+infoHTML(h);
-  if(V.mode==="cast")return back+"<div class='fsPill'>\uD83C\uDFA3 Casting the line\u2026</div>"+infoHTML(h);
- if(V.mode==="busy")return"<div class='fsMsg'>Checking your catch...</div>";
+  if(V.mode==="cast")return back+"<div class='fsPill'>\uD83C\uDFA3 Casting...</div>";
+  if(V.mode==="end")return back;
+  if(V.mode==="busy")return"<div class='fsMsg'>Checking your catch...</div>";
   x=back+"<div class='fsLake'><button data-a='lk' data-d='-1'>\u25C0</button><div>"+L.i+" "+L.n+(lk?"":"<small>\uD83D\uDD12 opens at "+L.kg+" kg</small>")+"</div><button data-a='lk' data-d='1'>\u25B6</button></div>"+
    "<div class='fsLures'>\uD83D\uDC1B&nbsp;"+h.lu+"</div>"+
    "<button class='fsRound fsS1"+(nspec(h)>=(MILES[h.cm]?MILES[h.cm][0]:99)?" dot":"")+"' data-a='dex' title='Collection'>\uD83D\uDCD6</button><button class='fsRound fsS2' data-a='shop' title='Shop'>\uD83D\uDED2</button>";
@@ -374,12 +404,9 @@ function castAnswer(o){if(C)C.ans=o||{}}
   if(V.modal==="retry")return"<div class='fsBox'><div class='fsRes'><div class='fsSm'>The result could not be saved. Check your connection.</div><button class='btn ok fsBig' data-a='retry'>Try again</button></div></div>";
   if(V.modal==="dex"){t="\uD83D\uDCD6 Collection";c=dexHTML(h)}else if(V.modal==="shop"){t="\uD83D\uDED2 Shop";c=shopHTML(h)}else return"";
   return"<div class='fsBox'><div class='fsTop'><b>"+t+"</b><button class='btn alt' data-a='mx'>\u2715</button></div>"+c+"</div>"}
- function render(){var hud=$("fsHud"),mod=$("fsMod"),mh,rb,dn,up;if(!hud||!mod)return;
+ function render(){var hud=$("fsHud"),mod=$("fsMod"),mh,rb,dn;if(!hud||!mod)return;
   hud.innerHTML=hudHTML();
-  if(V.mode==="fight"&&F){rb=$("fsReel");
-   dn=function(e){if(e.cancelable)e.preventDefault();if(F)F.hold=1};up=function(){if(F)F.hold=0};
-   ["pointerdown","touchstart","mousedown"].forEach(function(n){rb.addEventListener(n,dn)});
-   ["pointerup","pointercancel","pointerleave","touchend","touchcancel","mouseup","mouseleave"].forEach(function(n){rb.addEventListener(n,up)})}
-  mh=modalHTML();mod.style.display=mh?"flex":"none";mod.innerHTML=mh;
-  if(!F||F.over||V.mode!=="fight")scene(null);else scene(F)}
+  if(V.mode==="fight"&&F){rb=$("fsReel");dn=function(e){if(e.cancelable)e.preventDefault();if(F)F.hold=1};
+   ["pointerdown","touchstart","mousedown"].forEach(function(n){rb.addEventListener(n,dn)})}
+  mh=modalHTML();mod.style.display=mh?"flex":"none";mod.innerHTML=mh;scene()}
 })();
