@@ -28,8 +28,8 @@ END MAP ================================ */
  ];
  var FM={};FISH.forEach(function(f){FM[f[0]]=f});
  // exchange shop: [id, text, currency, cost, limit]
- var SHOP=[["lure","\uD83D\uDC1B 1 Fish Lure","br",1,50],["p1","\uD83E\uDE99 10,000 coins","pt",200,50],["p2","\uD83D\uDC1B 3 Fish Lures","pt",300,30],["e1","\uD83E\uDE99 50,000 coins","sc",1,60],["e2","\uD83D\uDC1B 10 Fish Lures","sc",2,30]];
- var CUR={br:["\uD83E\uDDF5","snapped line"],pt:["\u2B50","points"],sc:["\uD83D\uDC51","scale"]};
+ var SHOP=[["wf1","\uD83D\uDC1B 1 Fish Lure","wf",5,9999],["lure","\uD83D\uDC1B 1 Fish Lure","br",1,50],["p1","\uD83E\uDE99 10,000 coins","pt",200,50],["p2","\uD83D\uDC1B 3 Fish Lures","pt",300,30],["e1","\uD83E\uDE99 50,000 coins","sc",1,60],["e2","\uD83D\uDC1B 10 Fish Lures","sc",2,30]];
+ var CUR={wf:["\u26AA","white fruits"],br:["\uD83E\uDDF5","snapped line"],pt:["\u2B50","points"],sc:["\uD83D\uDC51","scale"]};
  var MILES=[[2,2,500],[4,4,1000],[6,6,1500],[10,8,2000],[15,10,2500],[20,15,3000]]; // species, lures, coins (same as the server)
 
  // ---------- small helpers ----------
@@ -122,7 +122,7 @@ END MAP ================================ */
   ".fsBack{left:10px;top:calc(10px + env(safe-area-inset-top))}"+
   ".fsS1{right:10px;top:calc(62px + env(safe-area-inset-top))}.fsS2{right:10px;top:calc(112px + env(safe-area-inset-top))}.fsGift{left:10px;top:calc(62px + env(safe-area-inset-top));background:rgba(229,57,53,.85);animation:fsPulse 1.2s infinite}"+
   "@keyframes fsPulse{50%{transform:scale(1.1)}}"+
-  ".fsLures{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));height:42px;padding:0 13px;border-radius:21px;border:2px solid rgba(255,255,255,.9);background:rgba(24,16,70,.62);display:flex;align-items:center;font-size:16px;font-weight:800}"+
+  ".fsLures{color:#fff;font-family:inherit;position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));height:42px;padding:0 13px;border-radius:21px;border:2px solid rgba(255,255,255,.9);background:rgba(24,16,70,.62);display:flex;align-items:center;font-size:16px;font-weight:800}"+
   ".fsLake{position:absolute;left:58px;right:98px;top:calc(10px + env(safe-area-inset-top));height:42px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;font-weight:800;text-align:center;line-height:1.1}"+
   ".fsLake button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(24,16,70,.62);color:#fff;font-size:13px;padding:0;flex:none}"+
   ".fsLake small{display:block;font-size:10.5px;opacity:.9;font-weight:700}"+
@@ -294,7 +294,7 @@ END MAP ================================ */
   if(t>=E.dur&&!E.done){E.done=1;tryShow(E)}}
 
  // ---------- window (full screen) ----------
- var ov=null,V={mode:"idle",modal:"",lake:0,res:null,note:"",retry:null,why:0},F=null,FB=0;
+ var ov=null,V={mode:"idle",modal:"",lake:0,res:null,note:"",retry:null,why:0,cf:null},F=null,FB=0;
  function build(){if(ov)return;ov=document.createElement("div");ov.id="fsh";ov.innerHTML="<div id='fsStage'><canvas id='fsCv'></canvas><div id='fsHud'></div><div id='fsMod'></div></div>";
   document.body.appendChild(ov);
   ov.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-a]");if(b&&!b.disabled){onAct(b);return}
@@ -316,7 +316,7 @@ END MAP ================================ */
   if(FB)return;FB=1;
   flush(function(){
    call(name,[TOKEN].concat(args),function(s){FB=0;if(s&&s.fh)S.fh=s.fh;
-     if(coin&&s&&typeof s.coins==="number"){S.coins=s.coins;try{paint()}catch(e){}}
+     if(coin&&s&&typeof s.coins==="number"){S.coins=s.coins;if(typeof s.wf==="number"){S.wf=s.wf;S.tok=String(s.wf)}try{paint()}catch(e){}}
      dot();if(okf)okf((s&&s.out)||{})},
     function(m){FB=0;toast(m);if(badf)badf(m)})})}
 
@@ -338,7 +338,10 @@ END MAP ================================ */
   if(a==="resume"){var p=h.pn;if(p&&FM[p.id])startFight(p.id,p.w,FM[p.id][3],p.lk|0);return}
   if(a==="retry"){if(V.retry){var ok0=V.retry.ok;V.modal="";V.mode="busy";render();finish(ok0,{done:1,R:null})}return}
   if(a==="mile"){act("farmFishMile",[],true,function(o){toast("\uD83C\uDF81 +"+(o.lu||0)+" lures and +"+num(o.co||0)+"\uD83E\uDE99");render()});return}
-  if(a==="buy"){act("farmFishShop",[b.dataset.id,1],true,function(o){toast("\uD83D\uDED2 Bought! "+(o.lu?"+"+o.lu+" lures ":"")+(o.co?"+"+num(o.co)+"\uD83E\uDE99":""));render()});return}
+  if(a==="buy"){var bid=b.dataset.id;
+   if(bid==="wf1"&&!(V.cf&&V.cf.id===bid&&Date.now()-V.cf.t<5000)){V.cf={id:bid,t:Date.now()};render();toast("Tap Confirm to spend 5 \u26AA white fruits on 1 fish lure.");return}
+   V.cf=null;
+   act("farmFishShop",[bid,1],true,function(o){toast("\uD83D\uDED2 Bought! "+(o.lu?"+"+o.lu+" lures ":"")+(o.co?"+"+num(o.co)+"\uD83E\uDE99":""));render()});return}
  }
 
  // ---------- the fishing mini-game (hold = reel in, release = let the line cool down) ----------
@@ -372,7 +375,7 @@ END MAP ================================ */
   if(V.mode==="end")return back;
   if(V.mode==="busy")return"<div class='fsMsg'>Checking your catch...</div>";
   x=back+"<div class='fsLake'><button data-a='lk' data-d='-1'>\u25C0</button><div>"+L.i+" "+L.n+(lk?"":"<small>\uD83D\uDD12 opens at "+L.kg+" kg</small>")+"</div><button data-a='lk' data-d='1'>\u25B6</button></div>"+
-   "<div class='fsLures'>\uD83D\uDC1B&nbsp;"+h.lu+"</div>"+
+   "<button class='fsLures' data-a='shop' title='Buy lures'>\uD83D\uDC1B&nbsp;"+h.lu+"&nbsp;<span style='color:#7dff8a'>+</span></button>"+
    "<button class='fsRound fsS1"+(nspec(h)>=(MILES[h.cm]?MILES[h.cm][0]:99)?" dot":"")+"' data-a='dex' title='Collection'>\uD83D\uDCD6</button><button class='fsRound fsS2' data-a='shop' title='Shop'>\uD83D\uDED2</button>";
   if(h.ld!==today())x+="<button class='fsRound fsGift' data-a='daily' title='Free lures'>\uD83C\uDF81</button>";
   if(h.pn&&FM[h.pn.id])lab="Reel it in!";else if(!lk)lab="Locked<small>"+L.kg+" kg</small>";else lab="Cast<small>\uD83D\uDC1B "+cost+(h.lu<cost?" needed":"")+"</small>";
@@ -386,9 +389,9 @@ END MAP ================================ */
     x+="<div><img class='"+(got?"":"no")+"' src='"+iconURL(f[0])+"'><br><b style='color:"+CATC[f[3]]+"'>"+(got?f[1]:"???")+"</b><br>"+(got?"\u00D7"+(h.f[f[0]]|0)+" &middot; best "+(+h.bw[f[0]]||0).toFixed(2)+" kg":f[4].toFixed(1)+"-"+f[5].toFixed(1)+" kg")+"</div>"}
    x+="</div>"}
   return x}
- function shopHTML(h){var x="<div class='fsPills'>"+pill("\u2B50","Points",num(h.pt))+pill("\uD83D\uDC51","Scales",h.sc)+pill("\uD83E\uDDF5","Lines",h.br)+"</div><div class='fsSm'>Snapped lines come from fish that got away. Points come from the weight of your catches. Emperor scales come from Emperor fish.</div>",i,s,have,used;
-  for(i=0;i<SHOP.length;i++){s=SHOP[i];have=h[s[2]]|0;used=h.ex[s[0]]|0;
-   x+="<div class='fsRow'><span>"+s[1]+"<br><small>"+CUR[s[2]][0]+" "+num(s[3])+" "+CUR[s[2]][1]+" &middot; bought "+used+"/"+s[4]+"</small></span><button class='btn "+(have>=s[3]&&used<s[4]?"ok":"alt")+"' data-a='buy' data-id='"+s[0]+"'"+(have>=s[3]&&used<s[4]?"":" disabled")+">Buy</button></div>"}
+ function shopHTML(h){var x="<div class='fsPills'>"+pill("\u26AA","White fruits",num(S.wf|0))+pill("\u2B50","Points",num(h.pt))+pill("\uD83D\uDC51","Scales",h.sc)+pill("\uD83E\uDDF5","Lines",h.br)+"</div><div class='fsSm'>Snapped lines come from fish that got away. Points come from the weight of your catches. Emperor scales come from Emperor fish.</div>",i,s,have,used;
+  for(i=0;i<SHOP.length;i++){s=SHOP[i];have=s[2]==="wf"?(S.wf|0):(h[s[2]]|0);used=h.ex[s[0]]|0;
+   x+="<div class='fsRow'><span>"+s[1]+"<br><small>"+CUR[s[2]][0]+" "+num(s[3])+" "+CUR[s[2]][1]+(s[2]==="wf"?"":" &middot; bought "+used+"/"+s[4])+"</small></span><button class='btn "+(have>=s[3]&&used<s[4]?"ok":"alt")+"' data-a='buy' data-id='"+s[0]+"'"+(have>=s[3]&&used<s[4]?"":" disabled")+">"+(V.cf&&V.cf.id===s[0]&&Date.now()-V.cf.t<5000?"Confirm?":"Buy")+"</button></div>"}
   return x}
  function resultHTML(){var o=V.res||{},f,x;
   if(!o.caught)return"<div class='fsRes'><div style='font-size:46px'>"+(V.why===-1?"\uD83D\uDCA5":"\uD83D\uDCA8")+"</div><div class='big'>"+(V.why===-1?"The line snapped!":"The fish got away!")+"</div><div class='fsSm'>+1 \uD83E\uDDF5 snapped line. Exchange it for a fish lure in the Shop.</div><button class='btn ok fsBig' data-a='home'>\uD83C\uDFA3 Try again</button></div>";
