@@ -8,13 +8,16 @@ var PIC_TREE_H = 60;       // tree picture height on the field (tune here)
 
 // Clear the caches that already baked in a code-drawn picture, then repaint.
 // Runs once per picture that finishes loading (NOT every frame).
-function picFlush() {
+var PIC_QUIET = false;          // true while the loading bar preloads pictures
+var PIC_HOLD = [];              // keeps the preloaded fish and farmer pictures in memory
+function picFlush(noDraw) {
+  if (PIC_QUIET) return;        // no cache clearing while preloading (one clear at the end)
   if (window.CSPR) { CSPR = {}; CSPRN = 0; }   // field crop sprites (plantS)
   if (window.SPR) { SPR = {}; SPRN = 0; }      // field item/tree sprites
   if (window.MTH) MTH = {};                    // market thumbnails
   if (window.INVC) INVC = {};                  // barn thumbnails
   if (window.CI) CI = {};                      // seed-chip icons
-  if (window.drawAll) drawAll();
+  if (!noDraw && window.drawAll) drawAll();
 }
 
 function picGet(id) {
@@ -115,3 +118,41 @@ function picIcon(c) {
     return _oldTree.apply(this, arguments);
   };
 })();
+// ===== PRELOAD (runs under the loading bar, before the farm is shown) =====
+// Loads all plant PNGs, fish PNGs and farmer pictures, so the market, barn and
+// field draw pictures from the first frame. onStep(0..1) moves the bar.
+// done() runs when everything has loaded, or after 8 seconds at most.
+function picPreloadAll(onStep, done) {
+  var ids = Object.keys(PIC_SET), extra = [], i, total, got = 0, fin = false, tm;
+  function finish() {
+    if (fin) return;
+    fin = true; clearTimeout(tm);
+    PIC_QUIET = false;
+    picFlush(true);             // clear the caches once; the page is drawn next
+    done();
+  }
+  function step() {
+    if (fin) return;
+    got++;
+    if (onStep) onStep(got / total);
+    if (got >= total) finish();
+  }
+  function wait(im) {
+    if (!im || im.complete) { step(); return; }
+    im.addEventListener("load", step);
+    im.addEventListener("error", step);
+  }
+  for (i = 1; i <= 74; i++) extra.push("farm/img/fish/f" + (i < 10 ? "0" : "") + i + ".png");
+  extra.push("farm/img/farmer_m.png", "farm/img/farmer_f.png",
+             "farm/img/farmer_m_avatar.png", "farm/img/farmer_f_avatar.png");
+  total = ids.length + extra.length;
+  tm = setTimeout(finish, 8000);
+  PIC_QUIET = true;
+  ids.forEach(function (id) { wait(picGet(id)); });      // plants (cached by picGet)
+  extra.forEach(function (u) {                            // fish and farmer pictures
+    var im = new Image();
+    PIC_HOLD.push(im);
+    im.src = u;
+    wait(im);
+  });
+}
