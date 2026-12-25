@@ -197,16 +197,16 @@ function wkey(c,r){if(!CR)return flKey(c,r);var t=utile(c,r);return flKey(t[0],t
 // ===== FLOOR MAP: the whole floor as 1 pixel per tile, drawn with ONE call while you drag or zoom =====
 var FMAP=null,FLN=0,FRGB={};
 function flRGB(id){var h=FLC[id]||"#888888",v=FRGB[id];if(v)return v;v=[parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];return FRGB[id]=v}
-function floorMap(F){var fm=FMAP,keys,k,n,c,r,id,key,minc=1e9,maxc=-1e9,minr=1e9,maxr=-1e9,w,h,cv,cx,im,d,o,v,W=[],L=[];
+function floorMap(F){var fm=FMAP,keys,k,n,c,r,id,key,minc=1e9,maxc=-1e9,minr=1e9,maxr=-1e9,w,h,cv,cx,im,d,o,v,W=[],L=[],HC=[];
  if(fm&&fm.F===F&&fm.n===FLN)return fm;
  keys=Object.keys(F);n=keys.length;
  for(k=0;k<n;k++){id=F[keys[k]];if(!id)continue;key=+keys[k];c=Math.floor(key/4096)-2048;r=key%4096-2048;
-  if(id==="wt"){W.push(c,r);continue}if(id==="hc")continue;
+  if(id==="wt"){W.push(c,r);continue}if(id==="hc"){HC.push(c,r);continue}
   L.push(c,r,id);if(c<minc)minc=c;if(c>maxc)maxc=c;if(r<minr)minr=r;if(r>maxr)maxr=r}
- if(!L.length)return FMAP={F:F,n:FLN,cv:null,W:W};
+ if(!L.length)return FMAP={F:F,n:FLN,cv:null,W:W,HC:HC};
  w=maxc-minc+1;h=maxr-minr+1;cv=document.createElement("canvas");cv.width=w;cv.height=h;cx=cv.getContext("2d");im=cx.createImageData(w,h);d=im.data;
  for(k=0;k<L.length;k+=3){o=((L[k+1]-minr)*w+(L[k]-minc))*4;v=flRGB(L[k+2]);d[o]=v[0];d[o+1]=v[1];d[o+2]=v[2];d[o+3]=255}
- cx.putImageData(im,0,0);return FMAP={F:F,n:FLN,cv:cv,minc:minc,minr:minr,w:w,h:h,W:W}}
+ cx.putImageData(im,0,0);return FMAP={F:F,n:FLN,cv:cv,minc:minc,minr:minr,w:w,h:h,W:W,HC:HC}}
 // ===== TEXTURED FLOOR WHILE MOVING: the floor is baked in blocks of 16x16 tiles (half size) and each block is drawn with ONE call =====
 var FCH={F:null,ver:"",m:{},q:[]},FCHN=16,FCHS=.5;
 function bakeChunk(F,i,j,hw,hh){var CH=FCHN,sc=FCHS,c0=i*CH,r0=j*CH,lc,lr,id,cnt=0,cv,cx,w,h,px,py,FRm=frOf(X.canvas)||{};
@@ -231,6 +231,7 @@ function drawFloors(cv){var F=flOf(cv),c,r,id,x0,y0,t=Date.now(),W=[],k,P,p,hw,h
   if(flat&&!CR){var fm=floorMap(F),wp=[],pe2,S3;
    if(fm.cv){X.save();X.imageSmoothingEnabled=false;X.transform(hw,hh,-hw,hh,G.ox,G.oy);X.drawImage(fm.cv,fm.minc,fm.minr,fm.w,fm.h);X.restore()}
    chunkDraw(F,hw,hh);
+   for(k=0;k<fm.HC.length;k+=2){c=fm.HC[k];r=fm.HC[k+1];if(c>=VTF.c0&&c<=VTF.c1&&r>=VTF.r0&&r<=VTF.r1)X.drawImage(ftileR("hc",CSD,FRm[flKey(c,r)]|0),G.ox+(c-r)*hw-57,G.oy+(c+r)*hh-1,114,58)}
    for(k=0;k<fm.W.length;k+=2)if(fm.W[k]>=VTF.c0&&fm.W[k]<=VTF.c1&&fm.W[k+1]>=VTF.r0&&fm.W[k+1]<=VTF.r1)wp.push(fm.W[k],fm.W[k+1]);
    if(wp.length)drawWaterBody(F,wp,t,waterExt(wp));
    return}
