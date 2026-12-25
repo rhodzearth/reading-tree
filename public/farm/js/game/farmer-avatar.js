@@ -14,8 +14,8 @@ END MAP ================================ */
  // ---- style (injected, so base.css and panels.css stay untouched) ----
  var st=document.createElement("style");
  st.textContent=
-  "#farmer{position:fixed;right:8px;top:calc(118px + env(safe-area-inset-top));z-index:13;display:flex;flex-direction:row-reverse;align-items:flex-start;gap:9px;pointer-events:none}"+
-  "#farmer.talk{z-index:60}"+
+  "#farmer{position:fixed;right:8px;top:calc(118px + env(safe-area-inset-top));z-index:100;display:none;flex-direction:row-reverse;align-items:flex-start;gap:9px;pointer-events:none}"+
+  "#farmer.talk{display:flex}"+
   "#fmAv{width:60px;height:60px;flex:none;border-radius:50%;pointer-events:auto;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}"+
   "#fmBub{display:none;position:relative;max-width:min(230px,calc(100vw - 96px));margin-top:8px;background:var(--card);color:var(--tx);border:2px solid var(--gr);border-radius:16px;padding:8px 12px;font-size:13px;font-weight:600;line-height:1.3;text-align:left;box-shadow:0 3px 10px rgba(0,0,0,.3)}"+
   "#fmBub::after{content:'';position:absolute;right:-10px;top:14px;border-style:solid;border-width:7px 0 7px 9px;border-color:transparent transparent transparent var(--gr)}"+

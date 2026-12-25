@@ -69,13 +69,13 @@ END MAP ================================ */
  window.fishTotal=function(){var f=H().f,n=0,k;for(k in f)n+=f[k]|0;return n};
  window.fishCards=function(){var h=H(),ids=Object.keys(h.f).filter(function(k){return h.f[k]>0&&FM[k]}),x="";ids.sort();
   ids.forEach(function(k){var f=FM[k];x+="<div class='ivc'><img style='width:76px;height:76px' src='"+iconURL(k)+"'><b>"+f[1]+"</b>\u00D7"+h.f[k]+"<br><span class='small'>"+CATN[f[3]]+" &middot; best "+(+h.bw[k]||0).toFixed(2)+" kg</span></div>"});
-  x+=ids.length?"<div class='small' style='color:#fff;grid-column:1/-1'>Your fish are kept safe in the barn. They are not sold by \"Sell all\".</div>":"<div class='small' style='color:#fff;grid-column:1/-1'>No fish yet. Tap the \uD83C\uDFA3 button under your farmer to go fishing.</div>";
+  x+=ids.length?"<div class='small' style='color:#fff;grid-column:1/-1'>Your fish are kept safe in the barn. They are not sold by \"Sell all\".</div>":"<div class='small' style='color:#fff;grid-column:1/-1'>No fish yet. Tap the \uD83C\uDFA3 button at the bottom to go fishing.</div>";
   return x};
 
  // ---------- style (injected, so base.css and panels.css stay untouched) ----------
  var st=document.createElement("style");
  st.textContent=
-  "#fishBtn{position:fixed;right:15px;top:calc(188px + env(safe-area-inset-top));z-index:13;width:46px;height:46px;border-radius:50%;border:2px solid #fff;background:linear-gradient(#4aa8e8,#2a74c0);color:#fff;font-size:22px;line-height:1;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}"+
+  "#fishBtn{position:relative}"+
   "#fishBtn.dot::after,.fsRound.dot::after{content:'';position:absolute;right:-3px;top:-3px;width:13px;height:13px;border-radius:50%;background:#e53935;border:2px solid #fff}"+
   "body.cam #fishBtn{visibility:hidden!important}"+
   "#fsh{position:fixed;left:0;right:0;top:0;bottom:0;z-index:55;display:none;background:#000}"+
@@ -115,7 +115,8 @@ END MAP ================================ */
 
  // ---------- the button under the farmer badge ----------
  var btn=document.createElement("button");btn.id="fishBtn";btn.type="button";btn.title="Fishing Fiesta";btn.textContent="\uD83C\uDFA3";
- main.appendChild(btn);
+ var mkB=$("mkBtn");
+ if(mkB){btn.className="btn alt";mkB.parentNode.insertBefore(btn,mkB.nextSibling)}else main.appendChild(btn);
  function dot(){var h=H(),ok=typeof S!=="undefined"&&S&&S.coins!=null;btn.classList.toggle("dot",!!ok&&(h.ld!==today()||!!h.pn||nspec(h)>=(MILES[h.cm]?MILES[h.cm][0]:99)))}
  setInterval(dot,20000);setTimeout(dot,3000);
  ["pointerdown","touchstart","mousedown"].forEach(function(n){btn.addEventListener(n,function(e){e.stopPropagation()})});
