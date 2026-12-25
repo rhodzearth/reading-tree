@@ -102,6 +102,13 @@ function picIcon(c) {
   ftree = function (p, s, k, stage) {
     if (picReady(k)) {
       var H = PIC_TREE_H * (s / 32);
+            // soft shadow to the bottom-right on the ground (field only, cached with the sprite)
+      if (typeof SHC !== "undefined" && SHC) {
+        var rx1 = H * 0.42, ry1 = H * 0.2;    // outer soft part
+        var rx2 = H * 0.28, ry2 = H * 0.13;   // darker core
+        SHC.push([130 + H * 0.22 - rx1 * 0.35, 170 + H * 0.06, rx1, ry1, 0.10]);
+        SHC.push([130 + H * 0.22 - rx2 * 0.35, 170 + H * 0.06, rx2, ry2, 0.22]);
+      }
       X.drawImage(PIC_CACHE[k], p[0] - H / 2, p[1] - H * 0.9, H, H);
       return;
     }
