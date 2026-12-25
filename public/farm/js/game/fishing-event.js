@@ -1,10 +1,10 @@
 /* ================= MAP =================
 FILE: farm/js/game/fishing-event.js
-WHAT: The FISHING FIESTA event (farm version of Archero 2's event). A round fishing button under the farmer badge opens a FULL-SCREEN fishing scene (4 lakes, big bending rod, cast / reel / catch animations, zoned line-tension gauge, round hold-to-reel button). Collection, shop and results open as small windows over the scene. Caught fish are kept in the barn tab "Fish".
+WHAT: The FISHING FIESTA event (farm version of Archero 2's event). A round fishing button under the farmer badge opens a FULL-SCREEN fishing scene (fresh water and salt water, big bending rod, cast / reel / catch animations, zoned line-tension gauge, round hold-to-reel button). Collection, shop and results open as small windows over the scene. Caught fish are kept in the barn tab "Fish".
 DEFINES: window.fishTotal and window.fishCards (read by barn/barn-inventory.js), window.FISHEV (small test hook). Nothing else is global.
 USES: `$`, `S`, `TOKEN`, `call`, `flush`, `toast`, `paint` (core/game files). Page field `S.fh` (sent by the server, see db/farm-store.ts). Server file: actions/fishing.ts (ops fishdaily, fishcast, fishreel, fishmile, fishshop; the adapter names are farmFishDaily, farmFishCast, farmFishReel, farmFishMile, farmFishShop in farm_adapter.js).
 KEEP EQUAL WITH actions/fishing.ts: the FISH list (names are page only; ids, lake, category and weights must match), FISH_LAKES (LAKES kg), the rods (RODS kg, bonus) and the shop table (SHOP).
-SPEED: nothing runs in the farm's drawing loop. The only timer is a 20 s check for the red dot on the button. The scene background is painted ONCE per lake into a cached picture; the fight uses requestAnimationFrame ONLY while a fight is on screen (it copies the cached background and draws a rod, a line and a splash), and stops when it ends or the window closes. Fish pictures are drawn once per species and cached.
+SPEED: nothing runs in the farm's drawing loop. The only timer is a 20 s check for the red dot on the button. The scene background is painted ONCE per lake into a cached picture; the fight uses requestAnimationFrame ONLY while a fight is on screen (it copies the cached background and draws a rod, a line and a splash), and stops when it ends or the window closes. Fish pictures are PNG files (farm/img/fish/<id>.png), loaded once when first shown.
 LOAD: farm.html, just above game/farmer-avatar.js (after plot-tools.js).
 END MAP ================================ */
 (function(){
@@ -12,19 +12,37 @@ END MAP ================================ */
  if(!main||!document.createElement("canvas").getContext)return;
 
  // ---------- data (same ids / lakes / weights as actions/fishing.ts) ----------
- var LAKES=[{n:"Serenity Lake",kg:0,i:"\uD83C\uDFDE\uFE0F",w:["#7fd0f0","#2f86c8"]},{n:"Limpid River",kg:25,i:"\uD83C\uDF0A",w:["#7fe0c8","#2a9a86"]},{n:"Brilliant Beach",kg:60,i:"\uD83C\uDFD6\uFE0F",w:["#78d8ee","#1f78b4"]},{n:"Mysterious Depths",kg:100,i:"\uD83C\uDF0C",w:["#4a5aa8","#161c48"]}];
+ var LAKES=[{n:"Fresh Water",kg:0,i:"\uD83C\uDFDE\uFE0F",w:["#7fd0f0","#2f86c8"]},{n:"Salt Water",kg:0,i:"\uD83C\uDFD6\uFE0F",w:["#78d8ee","#1f78b4"]}];
  var RODS=[{n:"Great Rod",kg:0,b:0,dur:100,str:1000,reel:1000},{n:"Rare Rod",kg:15,b:10,dur:120,str:1150,reel:1500},{n:"Epic Rod",kg:40,b:20,dur:145,str:1300,reel:2000}];
  var CATN=["Common","Valuable","Emperor"],CATC=["#5a8a5a","#2a78c8","#c8921a"];
- // [id, name, lake, category (0 common, 1 valuable, 2 emperor), min kg, max kg, picture type, body color, fin color]
+ // [id, name, water (0 fresh, 1 salt), category (0 common, 1 valuable, 2 emperor), min kg, max kg]
  var FISH=[
-  ["f01","Illusive Violet Zipfish",0,0,.225,.375,"fish","#9a7be0","#5a3fa8"],["f02","Pink-Robed Carp",0,0,.3375,.5625,"fish","#f2a0b8","#c9607e"],["f03","Amber Flying Fish",0,0,.675,1.125,"wing","#f0b04a","#a8681a"],
-  ["f04","Speckled Beaker",0,1,.675,1.125,"spot","#8fb86a","#4d7a32"],["f05","Garfish",0,1,1.6875,2.8125,"long","#7fb2c8","#3f7a94"],["f06","Koi",0,2,3.375,5.625,"koi","#f4f0e8","#e8602a"],
-  ["f07","Jadeblue Fate Crab",1,0,.315,.525,"crab","#3fb8a0","#1f7a68"],["f08","Emerald Phantafin",1,0,.4725,.7875,"fish","#3fbf7a","#1f8a4a"],["f09","Violet Starlight Fish",1,0,.945,1.575,"fish","#a05ae0","#6a2ea8"],
-  ["f10","Crystal Jade Fish",1,1,.945,1.575,"fish","#7fe0c8","#3aa890"],["f11","Mauveshade Billower",1,1,2.3625,3.9375,"round","#b07ab0","#7a4a7a"],["f12","Starry Goldfin",1,2,5.4,9,"fish","#f5c542","#c88a10"],
-  ["f13","Pearl Pincer Crab",2,0,.42,.7,"crab","#f0d8e4","#c890a8"],["f14","Yellowgown Starfish",2,0,.63,1.05,"star","#f5d442","#c89a10"],["f15","Amber Mystfish",2,0,1.26,2.1,"fish","#e8a050","#a8641a"],
-  ["f16","Bluetide Brave",2,1,1.26,2.1,"fish","#4a8ae0","#2a54a8"],["f17","Dreamy Bluetailed Fairy",2,1,3.15,5.25,"wing","#e07ac8","#4a6ae0"],["f18","Ribbon Eel",2,2,8.1,13.5,"eel","#e84a6a","#a02a44"],
-  ["f19","Amber Sunfish",3,0,.9,1.5,"round","#f5a030","#c06a10"],["f20","Violetine Lampfish",3,0,1.35,2.25,"fish","#7a5ae0","#4a2ea8"],["f21","Squid",3,0,2.7,4.5,"squid","#e87a7a","#b44a4a"],
-  ["f22","Netherblue Crystail",3,1,2.7,4.5,"fish","#3a5ae0","#1f34a8"],["f23","Jasper Wandering Turtle",3,1,6.75,11.25,"turtle","#c0603a","#7a3a1e"],["f24","Azurean Warlord Shark",3,2,16.2,27,"shark","#3a7ac8","#1f4a88"]
+  ["f01","Rainbow Trout",0,0,.6,1.4],["f03","Largemouth Bass",0,0,1.2,2.4],["f08","Bluegill",0,0,.25,.7],
+  ["f13","Yellow Perch",0,0,.25,.7],["f15","Channel Catfish",0,0,1.2,2.4],["f05","Northern Pike",0,1,1.8,4.5],
+  ["f19","Common Carp",0,0,1.2,2.4],["f20","Black Crappie",0,0,.25,.7],["f25","Brown Trout",0,0,.6,1.4],
+  ["f27","Brook Trout",0,0,.6,1.4],["f11","Walleye",0,1,1.8,4.5],["f30","Smallmouth Bass",0,0,.6,1.4],
+  ["f12","Muskellunge",0,2,8,18],["f32","White Bass",0,0,.6,1.4],["f33","Alligator Gar",0,2,8,18],
+  ["f17","Paddlefish",0,1,1.8,4.5],["f34","Pumpkinseed",0,0,.25,.7],["f35","White Crappie",0,0,.25,.7],
+  ["f37","Lake Sturgeon",0,2,8,18],["f39","Bullhead Catfish",0,0,.6,1.4],["f41","Sauger",0,0,.6,1.4],
+  ["f43","Bowfin",0,0,1.2,2.4],["f45","Freshwater Drum",0,0,1.2,2.4],["f47","Burbot",0,0,1.2,2.4],
+  ["f49","Roanoke Bass",0,1,1.8,4.5],["f51","Arapaima",0,2,8,18],["f53","Golden Trout",0,1,1.8,4.5],
+  ["f55","Chinook Salmon",0,1,1.8,4.5],["f57","Tiger Muskie",0,1,1.8,4.5],["f59","Rock Bass",0,0,.25,.7],
+  ["f61","Fathead Minnow",0,0,.25,.7],["f63","Golden Shiner",0,0,.25,.7],["f65","Giant Lake Trout",0,1,1.8,4.5],
+  ["f67","Darter",0,0,.25,.7],["f69","Stickleback",0,0,.25,.7],["f71","Freshwater Eel",0,1,1.8,4.5],
+  ["f73","Kokanee",0,1,1.8,4.5],
+  ["f02","Clownfish",1,0,.25,.7],["f07","Blue Tang",1,0,.25,.7],["f09","Red Snapper",1,0,.6,1.4],
+  ["f14","Atlantic Cod",1,0,1.2,2.4],["f04","Mahi-Mahi",1,1,1.8,4.5],["f06","Yellowfin Tuna",1,2,8,18],
+  ["f10","Great Barracuda",1,1,1.8,4.5],["f21","Black Sea Bass",1,0,.6,1.4],["f26","Striped Bass",1,0,1.2,2.4],
+  ["f28","Summer Flounder",1,0,.6,1.4],["f29","Bluefish",1,0,1.2,2.4],["f31","Bonefish",1,0,.6,1.4],
+  ["f18","Sailfish",1,2,8,18],["f24","Swordfish",1,2,8,18],["f16","Wahoo",1,1,1.8,4.5],
+  ["f22","Halibut",1,1,1.8,4.5],["f23","Tarpon",1,1,1.8,4.5],["f36","Roosterfish",1,1,1.8,4.5],
+  ["f38","Nassau Grouper",1,1,1.8,4.5],["f40","Queen Angelfish",1,0,.6,1.4],["f42","Spanish Mackerel",1,0,.6,1.4],
+  ["f44","Sheepshead",1,0,.6,1.4],["f46","Cobia",1,1,1.8,4.5],["f48","Lingcod",1,0,1.2,2.4],
+  ["f50","Lionfish",1,0,.6,1.4],["f52","Triggerfish",1,0,.6,1.4],["f54","Permit",1,0,1.2,2.4],
+  ["f56","Yellowtail Amberjack",1,1,1.8,4.5],["f58","Chinook Salmon",1,1,1.8,4.5],["f60","Red Drum",1,0,1.2,2.4],
+  ["f62","Flying Fish",1,0,.25,.7],["f64","Seahorse",1,0,.25,.7],["f66","Moray Eel",1,1,1.8,4.5],
+  ["f68","Mola Mola",1,2,8,18],["f70","Pufferfish",1,0,.25,.7],["f72","Squirrelfish",1,0,.25,.7],
+  ["f74","Goatfish",1,0,.25,.7]
  ];
  var FM={};FISH.forEach(function(f){FM[f[0]]=f});
  // exchange shop: [id, text, currency, cost, limit]
@@ -42,63 +60,10 @@ END MAP ================================ */
  function sh(c,k){var n=parseInt(c.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return"rgb("+Math.min(255,Math.round(r*k))+","+Math.min(255,Math.round(g*k))+","+Math.min(255,Math.round(b*k))+")"}
  function num(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",")}
 
- // ---------- fish pictures: each species is drawn ONCE into a 96 x 96 canvas and cached ----------
- var IC={},IU={};
- function eye(g,x,y,r){g.fillStyle="#fff";g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle="#111";g.beginPath();g.arc(x+r*.25,y,r*.5,0,7);g.fill()}
- function fishD(g,f,o){o=o||{};var rx=o.rx||29,ry=o.ry||17,cx=50,cy=50,c=f[7],d=f[8],gr,i;
-  g.fillStyle=d;g.beginPath();g.moveTo(cx-rx+4,cy);g.lineTo(cx-rx-(o.tl||14),cy-ry*.9);g.quadraticCurveTo(cx-rx-6,cy,cx-rx-(o.tl||14),cy+ry*.9);g.closePath();g.fill();
-  if(!o.long){g.beginPath();g.moveTo(cx-8,cy-ry+3);g.quadraticCurveTo(cx+4,cy-ry-14,cx+16,cy-ry+3);g.closePath();g.fill();
-   g.beginPath();g.moveTo(cx-4,cy+ry-3);g.quadraticCurveTo(cx+4,cy+ry+10,cx+10,cy+ry-3);g.closePath();g.fill()}
-  else{g.beginPath();g.moveTo(cx-18,cy-ry+2);g.lineTo(cx-8,cy-ry-8);g.lineTo(cx-2,cy-ry+2);g.closePath();g.fill()}
-  if(o.wing){g.fillStyle=sh(d,1.2);g.beginPath();g.moveTo(cx-2,cy-4);g.quadraticCurveTo(cx+4,cy-ry-26,cx-20,cy-ry-10);g.quadraticCurveTo(cx-10,cy-ry+2,cx-2,cy-4);g.fill()}
-  gr=g.createLinearGradient(0,cy-ry,0,cy+ry);gr.addColorStop(0,sh(c,1.12));gr.addColorStop(.6,c);gr.addColorStop(1,sh(c,.78));
-  g.fillStyle=gr;g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,7);g.fill();
-  if(o.patch){g.fillStyle=o.patch;g.beginPath();g.ellipse(cx-8,cy-6,10,6,.2,0,7);g.fill();g.beginPath();g.ellipse(cx+10,cy+4,7,5,0,0,7);g.fill();g.beginPath();g.ellipse(cx-18,cy+5,5,4,0,0,7);g.fill()}
-  if(o.spots){g.fillStyle=o.spots;for(i=0;i<9;i++){g.beginPath();g.arc(cx-16+(i*7)%34,cy-8+(i*5)%16,1.8+(i%3)*.5,0,7);g.fill()}}
-  g.fillStyle="rgba(255,255,255,.28)";g.beginPath();g.ellipse(cx+2,cy+ry*.38,rx*.78,ry*.32,0,0,7);g.fill();
-  g.strokeStyle="rgba(0,0,0,.25)";g.lineWidth=1.6;g.beginPath();g.arc(cx+rx*.38,cy,ry*.7,1.9,4.4);g.stroke();
-  eye(g,cx+rx*.62,cy-ry*.22,Math.max(3.2,ry*.24))}
- var DR={
-  fish:function(g,f){fishD(g,f)},
-  round:function(g,f){fishD(g,f,{rx:25,ry:25})},
-  long:function(g,f){fishD(g,f,{rx:38,ry:9,long:1,tl:10})},
-  koi:function(g,f){fishD(g,f,{patch:f[8]})},
-  wing:function(g,f){fishD(g,f,{wing:1})},
-  spot:function(g,f){fishD(g,f,{spots:f[8]})},
-  crab:function(g,f){var c=f[7],d=f[8],s,i,gr;g.lineCap="round";g.strokeStyle=d;g.lineWidth=4;
-   [-1,1].forEach(function(s){for(i=0;i<3;i++){g.beginPath();g.moveTo(48+s*14,58+i*5);g.lineTo(48+s*32,60+i*7);g.lineTo(48+s*38,72+i*5);g.stroke()}
-    g.beginPath();g.moveTo(48+s*20,48);g.lineTo(48+s*32,36);g.stroke();g.fillStyle=c;g.beginPath();g.arc(48+s*34,30,10,0,7);g.fill();g.fillStyle=d;g.beginPath();g.moveTo(48+s*34,20);g.lineTo(48+s*40,30);g.lineTo(48+s*34,32);g.closePath();g.fill()});
-   gr=g.createLinearGradient(0,40,0,76);gr.addColorStop(0,sh(c,1.15));gr.addColorStop(1,sh(c,.75));g.fillStyle=gr;g.beginPath();g.ellipse(48,58,26,18,0,0,7);g.fill();
-   g.strokeStyle=d;g.lineWidth=2.4;g.beginPath();g.moveTo(40,44);g.lineTo(40,34);g.moveTo(56,44);g.lineTo(56,34);g.stroke();eye(g,40,32,4);eye(g,56,32,4)},
-  star:function(g,f){var c=f[7],d=f[8],i,a,r,gr;g.beginPath();for(i=0;i<10;i++){a=-Math.PI/2+i*Math.PI/5;r=i%2?15:38;g.lineTo(48+Math.cos(a)*r,52+Math.sin(a)*r)}g.closePath();
-   gr=g.createRadialGradient(44,46,3,48,52,40);gr.addColorStop(0,sh(c,1.2));gr.addColorStop(1,sh(c,.8));g.fillStyle=gr;g.fill();g.strokeStyle=d;g.lineWidth=2;g.lineJoin="round";g.stroke();
-   g.fillStyle=d;for(i=0;i<5;i++){a=-Math.PI/2+i*2*Math.PI/5;g.beginPath();g.arc(48+Math.cos(a)*24,52+Math.sin(a)*24,2.4,0,7);g.fill();g.beginPath();g.arc(48+Math.cos(a)*14,52+Math.sin(a)*14,2,0,7);g.fill()}},
-  eel:function(g,f){var c=f[7],d=f[8],p=function(){g.beginPath();g.moveTo(8,72);g.bezierCurveTo(24,28,40,92,56,54);g.bezierCurveTo(66,32,78,40,84,46)};
-   g.lineCap="round";p();g.strokeStyle=d;g.lineWidth=18;g.stroke();p();g.strokeStyle=c;g.lineWidth=13;g.stroke();
-   p();g.strokeStyle="rgba(255,255,255,.5)";g.lineWidth=4;g.setLineDash([2,9]);g.stroke();g.setLineDash([]);
-   g.fillStyle=c;g.beginPath();g.ellipse(84,45,9,7,-.3,0,7);g.fill();eye(g,86,42,3.2)},
-  squid:function(g,f){var c=f[7],d=f[8],i,x;g.fillStyle=d;g.beginPath();g.moveTo(40,18);g.lineTo(18,32);g.lineTo(37,36);g.closePath();g.fill();g.beginPath();g.moveTo(56,18);g.lineTo(78,32);g.lineTo(59,36);g.closePath();g.fill();
-   g.fillStyle=c;g.beginPath();g.moveTo(48,6);g.bezierCurveTo(70,18,66,50,60,56);g.lineTo(36,56);g.bezierCurveTo(30,50,26,18,48,6);g.fill();
-   g.fillStyle="rgba(255,255,255,.3)";g.beginPath();g.ellipse(42,26,4,12,.2,0,7);g.fill();
-   g.strokeStyle=c;g.lineWidth=4;g.lineCap="round";for(i=0;i<6;i++){x=34+i*5.6;g.beginPath();g.moveTo(x,60);g.quadraticCurveTo(x+(i%2?8:-8),76,x+(i-2.5)*3,90);g.stroke()}
-   g.fillStyle=c;g.beginPath();g.ellipse(48,58,15,9,0,0,7);g.fill();eye(g,41,58,4);eye(g,55,58,4)},
-  turtle:function(g,f){var c=f[7],d=f[8],gr,i,a;g.fillStyle=d;[[22,34],[74,34],[22,68],[74,68]].forEach(function(p){g.beginPath();g.ellipse(p[0],p[1],11,6,p[0]<48?-.5:.5,0,7);g.fill()});
-   g.beginPath();g.moveTo(8,50);g.lineTo(0,46);g.lineTo(0,54);g.closePath();g.fill();g.fillStyle=sh(d,1.4);g.beginPath();g.ellipse(86,51,9,8,0,0,7);g.fill();eye(g,89,48,2.6);
-   gr=g.createRadialGradient(42,42,4,48,52,34);gr.addColorStop(0,sh(c,1.2));gr.addColorStop(1,sh(c,.78));g.fillStyle=gr;g.beginPath();g.ellipse(46,51,31,24,0,0,7);g.fill();
-   g.strokeStyle=d;g.lineWidth=2.2;g.beginPath();for(i=0;i<6;i++){a=i*Math.PI/3;g.lineTo(46+Math.cos(a)*11,51+Math.sin(a)*9)}g.closePath();g.stroke();
-   for(i=0;i<6;i++){a=i*Math.PI/3;g.beginPath();g.moveTo(46+Math.cos(a)*11,51+Math.sin(a)*9);g.lineTo(46+Math.cos(a)*30,51+Math.sin(a)*23);g.stroke()}},
-  shark:function(g,f){var c=f[7],d=f[8],gr;g.fillStyle=d;g.beginPath();g.moveTo(16,54);g.lineTo(2,32);g.lineTo(20,50);g.lineTo(4,76);g.closePath();g.fill();
-   g.beginPath();g.moveTo(40,42);g.lineTo(52,12);g.lineTo(64,44);g.closePath();g.fill();g.beginPath();g.moveTo(46,62);g.lineTo(40,78);g.lineTo(58,64);g.closePath();g.fill();
-   gr=g.createLinearGradient(0,34,0,70);gr.addColorStop(0,sh(c,1.1));gr.addColorStop(.55,c);gr.addColorStop(.56,"#e8f0f4");gr.addColorStop(1,"#cfdde6");
-   g.fillStyle=gr;g.beginPath();g.moveTo(10,56);g.quadraticCurveTo(40,28,92,52);g.quadraticCurveTo(60,72,10,56);g.fill();
-   g.strokeStyle="rgba(0,0,0,.3)";g.lineWidth=1.6;g.beginPath();for(var i=0;i<3;i++){g.moveTo(62+i*4,46+i*.5);g.lineTo(60+i*4,56)}g.stroke();
-   eye(g,76,48,3.4);g.strokeStyle="rgba(0,0,0,.4)";g.beginPath();g.moveTo(84,56);g.quadraticCurveTo(76,60,70,57);g.stroke()}
- };
- function ic(id){if(IC[id])return IC[id];var c=document.createElement("canvas"),g,f=FM[id];c.width=c.height=96;g=c.getContext("2d");
-  try{DR[f[6]](g,f)}catch(e){g.clearRect(0,0,96,96);g.font="44px serif";g.textAlign="center";g.fillText("\uD83D\uDC1F",48,62)}
-  if(f[3]===2){g.beginPath();var i,a,r;for(i=0;i<10;i++){a=-Math.PI/2+i*Math.PI/5;r=i%2?5:11;g.lineTo(80+Math.cos(a)*r,16+Math.sin(a)*r)}g.closePath();g.fillStyle="#ffc83a";g.fill();g.strokeStyle="#8a5a10";g.lineWidth=1.4;g.stroke()}
-  return IC[id]=c}
- function iconURL(id){return IU[id]||(IU[id]=ic(id).toDataURL())}
+ // ---------- fish pictures: one PNG per species in farm/img/fish/, loaded only when first shown ----------
+ var IC={};
+ function iconURL(id){return"farm/img/fish/"+id+".png"}
+ function ic(id){var m=IC[id];if(!m){m=IC[id]=new Image();m.src=iconURL(id)}return m}
 
  // ---------- barn tab "Fish" (called by barn/barn-inventory.js) ----------
  window.fishTotal=function(){var f=H().f,n=0,k;for(k in f)n+=f[k]|0;return n};
@@ -171,7 +136,7 @@ END MAP ================================ */
   poly(g,[[x+.62*w,hz-.5*h],[x+.95*w,hz-.6*h],[x+w,hz+2],[x+.7*w,hz+2]],"rgba(10,50,120,.28)")}
  function ribbon(g,rgb,xs,xe,hz,ph,u){var x,t,top,len,gr,st=5*u;for(x=xs;x<=xe;x+=st){t=(x-xs)/(xe-xs);top=hz*(.08+.2*Math.sin(t*3.1+ph)+.1*t);len=hz*(.3+.12*Math.sin(t*5+ph));
   gr=g.createLinearGradient(0,top,0,top+len);gr.addColorStop(0,"rgba("+rgb+",0)");gr.addColorStop(.4,"rgba("+rgb+","+(.5*Math.sin(t*3.14)+.12)+")");gr.addColorStop(1,"rgba("+rgb+",0)");g.fillStyle=gr;g.fillRect(x,top,st+1,len)}}
- function paintBG(g,lake,W_,H_){var u=W_/360,hz=H_*.4,i,x,y,sd=7,c=SKYC[lake];
+ function paintBG(g,lake,W_,H_){lake=lake?2:0;var u=W_/360,hz=H_*.4,i,x,y,sd=7,c=SKYC[lake];
   g.fillStyle=G_(g,0,0,0,hz,c.s);g.fillRect(0,0,W_,hz+2);
   if(lake===3){for(i=0;i<70;i++){sd=(sd*9301+49297)%233280;x=sd/233280*W_;sd=(sd*9301+49297)%233280;y=sd/233280*hz*.8;g.fillStyle="rgba(255,255,255,"+(.35+(i%4)*.15)+")";g.fillRect(x,y,(1+i%2)*u,(1+i%2)*u)}
    ribbon(g,"255,80,210",W_*.04,W_*.62,hz,0,u);ribbon(g,"50,255,225",W_*.4,W_*.98,hz,2.2,u)}
@@ -257,7 +222,7 @@ END MAP ================================ */
     if(t<.45)splash(g,E.x,E.y,E.ps,1,k,u);
     ln(g,G,x,y+sz*.3,.3,u,0);
     if(E.cat===2){var rg=g.createRadialGradient(x,y,0,x,y,sz*.85);rg.addColorStop(0,"rgba(255,214,90,"+(.6*p)+")");rg.addColorStop(1,"rgba(255,214,90,0)");g.fillStyle=rg;g.fillRect(x-sz,y-sz,sz*2,sz*2)}
-    g.save();g.translate(x,y);g.rotate(Math.sin(p*9)*.28*(1-p));g.drawImage(ic(E.id),-sz/2,-sz/2,sz,sz);g.restore();banner(g,"CAUGHT!","#ffd45a",p,u)}
+    g.save();g.translate(x,y);g.rotate(Math.sin(p*9)*.28*(1-p));var im=ic(E.id);if(im.complete&&im.naturalWidth)g.drawImage(im,-sz/2,-sz/2,sz,sz);g.restore();banner(g,"CAUGHT!","#ffd45a",p,u)}
    else if(E.why===-1){g.strokeStyle="#1c1c1c";g.lineWidth=1.6*u;g.lineCap="round";g.beginPath();g.moveTo(G.tx,G.ty);g.lineTo(G.tx+22*u*t,G.ty+(26+170*t*t)*u);g.stroke();
     g.beginPath();g.moveTo(E.x,E.y-4*u);g.lineTo(E.x+30*u*t,E.y-4*u+10*u*t);g.stroke();if(t<.5)splash(g,E.x,E.y,E.ps,1,k,u);banner(g,"SNAP!","#ff5a40",p,u)}
    else{ln(g,G,E.x,E.y+t*26*u,0,u,0);if(t<.55)splash(g,E.x,E.y,E.ps,1,k,u);else rings(g,E.x,E.y,t-.5,u);banner(g,"IT GOT AWAY!","#9fe0ff",p,u)}}
@@ -356,7 +321,7 @@ END MAP ================================ */
   if(Fi.ten<0)Fi.ten=0;
   if(Fi.ten>=r.dur)return-1;if(Fi.dist>=100)return-2;if(Fi.dist<=0)return 1;return 0}
  window.FISHEV={newFight:newFight,step:step,FISH:FISH,lureCost:lureCost,cur:function(){return F},anim:function(){return A},vw:function(){return VW},mode:function(){return V}};
- function startFight(id,w,cat,lake){V.lake=lake|0;F=newFight(id,w,cat,lake,H().kg);F.wp=0;VW.bend=0;VW.sw=0;VW.zone=0;VW.drops=[];V.mode="fight";V.modal="";render();go({type:"fight"})}
+ function startFight(id,w,cat,lake){lake=FM[id]?FM[id][2]:0;V.lake=lake;ic(id);F=newFight(id,w,cat,lake,H().kg);F.wp=0;VW.bend=0;VW.sw=0;VW.zone=0;VW.drops=[];V.mode="fight";V.modal="";render();go({type:"fight"})}
  // fight over: tell the server (ok = reeled in). The result window opens when BOTH the ending animation and the server answer are done.
  function finish(ok,E){var kg0=H().kg;V.retry={ok:ok};
   act("farmFishReel",[ok?1:0],false,function(o){var h=H(),i,n="";V.res=o;V.retry=null;
