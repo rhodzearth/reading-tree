@@ -175,7 +175,6 @@
     var night = $("night");
     if (!night || !night.parentNode) return;
 
-    var box = $("rtext");
     var bar = document.createElement("div");
     bar.id = "audioBar";
 
@@ -191,7 +190,7 @@
 
     bar.appendChild(playBtn);
     bar.appendChild(voiceBtn);
-    box.parentNode.insertBefore(bar, box.nextSibling); // its own strip, right under the text
+    $("fruitbar").appendChild(bar); // right after the Harvest button
     setPlayIcon();
     setVoiceIcon();
     syncAudioAvailability();
