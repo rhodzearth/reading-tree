@@ -118,7 +118,7 @@
   function setPlayIcon() {
     if (!playBtn) return;
     playBtn.textContent = playing ? "\u23F8" : "\uD83D\uDD0A";
-    playBtn.title = !playing ? "Listen to this chapter" : (awaitScroll ? "Scroll the text     playBtn.textContent = playing ? "\u23F8" : "\uD83D\uDD0A";down to read on (tap to stop)" : "Pause reading");
+    playBtn.title = !playing ? "Listen to this chapter" : (awaitScroll ? "Scroll the text down to read on (tap to stop)" : "Pause reading");
     playBtn.setAttribute("aria-label", playBtn.title);
   }
   function setVoiceIcon() {
@@ -132,7 +132,7 @@
     var ok = LANG === "eng";
     if (playBtn) playBtn.style.display = ok ? "" : "none";
     if (voiceBtn) voiceBtn.style.display = ok ? "" : "none";
-        var bar = $("audioBar");
+    var bar = $("audioBar");
     if (bar) bar.style.display = ok ? "" : "none";
     if (!ok && playing) stopAudio();
   }
