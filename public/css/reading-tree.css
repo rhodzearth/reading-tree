@@ -618,3 +618,8 @@ body.night .jn-kicker,body.night .jn-meta,body.night .jn-count,body.night .jn-it
 body.night .jn-confirm-card{background:linear-gradient(180deg,#1b2620,#131c17);color:#e4ece6}
 body.night .jn-confirm-icon{background:#3a2326}
 body.night .jn-confirm-text{color:#a9bcae}
+/* ===== INBOX DELETE ===== */
+.ibDel{border:0;background:transparent;color:#8a9a8f;font-size:14px;cursor:pointer;padding:2px 6px;border-radius:8px;margin-left:6px;flex-shrink:0;line-height:1}
+.ibDel:hover,.ibDel:focus-visible{background:#fbe9e7;color:#b23b3b;outline:none}
+.ib-confirm{position:fixed;inset:0;z-index:9800;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(18,32,24,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:jnFade .18s ease-out}
+body.night .ibDel{color:#93b09b}

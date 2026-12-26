@@ -1,5 +1,29 @@
 // ===== INBOX: bell badge, inbox modal, admin "Send announcement" =====
 var IB = { timer: 0, open: false, openIds: {} };
+var IBC = null; // styled delete warning (built once, the first time it is needed)
+function ibAskDelete(onYes) {
+  if (!IBC) {
+    IBC = document.createElement("div"); IBC.className = "ib-confirm"; IBC.style.display = "none";
+    IBC.innerHTML = '<div class="jn-confirm-card">' +
+      '<div class="jn-confirm-icon">\uD83D\uDDD1\uFE0F</div>' +
+      '<h3 class="jn-confirm-title">Delete this message?</h3>' +
+      '<p class="jn-confirm-text">It will be removed from your inbox. This cannot be undone.</p>' +
+      '<div class="jn-confirm-row">' +
+      '<button type="button" class="jn-btn ghost" id="ibcNo">Keep it</button>' +
+      '<button type="button" class="jn-btn danger-solid" id="ibcYes">Yes, delete</button>' +
+      '</div></div>';
+    document.body.appendChild(IBC);
+    IBC.querySelector("#ibcNo").onclick = function () { IBC.style.display = "none"; };
+    IBC.querySelector("#ibcYes").onclick = function () { IBC.style.display = "none"; if (IBC.onYes) IBC.onYes(); };
+    IBC.onclick = function (e) { if (e.target === IBC) IBC.style.display = "none"; }; // tap outside the box = keep it
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && IBC.style.display !== "none") { e.stopPropagation(); IBC.style.display = "none"; }
+    });
+  }
+  IBC.onYes = onYes;
+  IBC.style.display = "flex";
+  IBC.querySelector("#ibcYes").focus();
+}
 function ibBadge(n) {
   ["inboxBadge", "miniBadge"].forEach(function (id) {
     var b = $(id); b.textContent = n > 99 ? "99+" : n; b.style.display = n > 0 ? "block" : "none";
@@ -28,7 +52,10 @@ function ibLoad() {
       var dot = document.createElement("span"); dot.className = "ibDot";
       var t = document.createElement("span"); t.className = "ibTitle"; t.textContent = (m.kind === "gift" ? "\uD83C\uDF81 " : "") + m.title;
       var d = document.createElement("span"); d.className = "ibDate"; d.textContent = new Date(m.created_at).toLocaleDateString();
-      h.appendChild(dot); h.appendChild(t); h.appendChild(d);
+      var del = document.createElement("button"); del.type = "button"; del.className = "ibDel";
+      del.title = "Delete"; del.setAttribute("aria-label", "Delete message"); del.textContent = "\u2715";
+      del.onclick = function (e) { e.stopPropagation(); ibAskDelete(function () { ibDeleteOne(m.id, it); }); };
+      h.appendChild(dot); h.appendChild(t); h.appendChild(d); h.appendChild(del);
       var b = document.createElement("div"); b.className = "ibBody"; b.textContent = m.body || "";
       it.appendChild(h); it.appendChild(b);
       it.onclick = function () {
@@ -42,6 +69,14 @@ function ibLoad() {
       box.appendChild(it);
     });
   }, function (m) { $("ibList").textContent = m; if (/log in/i.test(m)) { ibClose(); logout(); } });
+}
+function ibDeleteOne(id, it) { // removes one message from this reader's inbox only
+  it.style.opacity = ".4";
+  call("inboxDelete", [TOKEN, id], function () {
+    delete IB.openIds[id];
+    it.remove();
+    ibRefresh(); // updates the badge count, and shows "No messages yet." if the list is now empty
+  }, function (m) { it.style.opacity = ""; toast(m); });
 }
 function ibOpen() { IB.open = true; IB.openIds = {}; $("ibList").textContent = "Loading..."; $("inboxModal").style.display = "flex"; ibLoad(); }
 function ibClose() { IB.open = false; $("inboxModal").style.display = "none"; ibRefresh(); }

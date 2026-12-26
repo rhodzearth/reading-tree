@@ -110,6 +110,7 @@
     inboxList: function () { return rpc("inbox_list"); },
     inboxRead: function (t, id) { return rpc("inbox_mark_read", { p_id: id }); },
     inboxReadAll: function () { return rpc("inbox_mark_all_read"); },
+    inboxDelete: function (t, id) { return rpc("inbox_delete", { p_id: id }); },
     adminSend: function (t, title, body, to) { return rpc("admin_send_announcement", { p_title: title, p_body: body, p_to: to || "" }); },
 
     getCountries: function () { return rpc("get_countries"); },
