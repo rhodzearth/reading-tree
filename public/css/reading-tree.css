@@ -623,3 +623,14 @@ body.night .jn-confirm-text{color:#a9bcae}
 .ibDel:hover,.ibDel:focus-visible{background:#fbe9e7;color:#b23b3b;outline:none}
 .ib-confirm{position:fixed;inset:0;z-index:9800;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(18,32,24,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:jnFade .18s ease-out}
 body.night .ibDel{color:#93b09b}
+/* ---- PHONE: streak + basket + Harvest on one line ---- */
+@media (max-width: 800px) {
+  #ui { column-gap: 4px; }
+  #lbl { order: 0; flex-basis: 100%; text-align: center; }
+  #streak { order: 1; white-space: nowrap; font-size: clamp(9.5px, 3.1vw, 13px); }
+  #fruitbar { flex-wrap: nowrap; white-space: nowrap; gap: 4px; }
+  #basket, #ui #harvest { font-size: clamp(9.5px, 3.1vw, 13px); }
+  #basket { padding: 3px 8px; }
+  #ui #harvest { padding: 6px 9px; }
+  #streak .zap { margin-left: 3px; }
+}
