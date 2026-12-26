@@ -7,7 +7,7 @@
 // ============================================================
 (function () {
   var entries = [], loaded = false, current = null, busy = false, searchTimer = 0;
-  var m, list, count, search, tools, ed, edMeta, edTitle, edBody, status, saveBtn, delBtn;
+  var m, list, count, search, tools, ed, edMeta, edTitle, edBody, status, saveBtn, delBtn, confirmBox, confirmYes;
 
   function node(tag, cls, text) {
     var x = document.createElement(tag);
@@ -98,9 +98,14 @@
     });
   }
 
-  function remove() {
+  function remove() { // opens the styled confirmation box instead of the browser popup
     if (!current || busy) return;
-    if (!window.confirm("Delete this journal entry? This cannot be undone.")) return;
+    confirmBox.style.display = "flex";
+    confirmYes.focus();
+  }
+  function doDelete() { // runs only when the reader presses "Yes, delete"
+    confirmBox.style.display = "none";
+    if (!current || busy) return;
     busy = true; setStatus("Deleting...");
     call("journalDelete", [TOKEN, current.id], function () {
       busy = false;
@@ -117,6 +122,7 @@
     if (!loaded) loadEntries();
   }
   function closeJournal() {
+    if (confirmBox) confirmBox.style.display = "none";
     m.style.display = "none";
     current = null;
   }
@@ -178,11 +184,28 @@
     card.appendChild(head); card.appendChild(tools); card.appendChild(count);
     card.appendChild(list); card.appendChild(ed);
     m.appendChild(card);
+
+    // styled delete confirmation
+    confirmBox = node("div", "jn-confirm"); confirmBox.style.display = "none";
+    var cdlg = node("div", "jn-confirm-card");
+    var ico = node("div", "jn-confirm-icon", "\uD83D\uDDD1\uFE0F");
+    var ct = node("h3", "jn-confirm-title", "Delete this entry?");
+    var cp = node("p", "jn-confirm-text", "This journal entry will be permanently removed. You can\u2019t undo this.");
+    var crow = node("div", "jn-confirm-row");
+    var cNo = node("button", "jn-btn ghost", "Keep it");
+    cNo.type = "button"; cNo.onclick = function () { confirmBox.style.display = "none"; };
+    confirmYes = node("button", "jn-btn danger-solid", "Yes, delete");
+    confirmYes.type = "button"; confirmYes.onclick = doDelete;
+    crow.appendChild(cNo); crow.appendChild(confirmYes);
+    cdlg.appendChild(ico); cdlg.appendChild(ct); cdlg.appendChild(cp); cdlg.appendChild(crow);
+    confirmBox.appendChild(cdlg);
+    m.appendChild(confirmBox);
     document.body.appendChild(m);
 
     // Escape: editor -> back to the list, list -> close
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape" || m.style.display === "none") return;
+      if (confirmBox.style.display !== "none") { confirmBox.style.display = "none"; return; } // Escape closes the warning first
       if (ed.style.display !== "none") showList(); else closeJournal();
     });
   }
