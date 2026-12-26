@@ -433,7 +433,7 @@ function jgDraw(it){
  var p=Pp(it.c,it.r),s=it.s,sp,im,H,w;
  // fruit tree picture: only for trees, only once the picture is loaded
  if(JG_TREE_TYPES[it.t]&&typeof picGet==="function"&&JSIZE[it.t]){
-  im=picGet(jgFruitId(it));
+  im=picGetE(jgFruitId(it));
   if(im&&im.complete&&im.naturalWidth>0){
    H=JG_FRUIT_H*JG_FRUIT_SCALE*s;
    w=H*im.naturalWidth/im.naturalHeight;
