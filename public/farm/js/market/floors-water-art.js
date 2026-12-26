@@ -201,7 +201,7 @@ function floorMap(F){var fm=FMAP,keys,k,n,c,r,id,key,minc=1e9,maxc=-1e9,minr=1e9
  if(fm&&fm.F===F&&fm.n===FLN)return fm;
  keys=Object.keys(F);n=keys.length;
  for(k=0;k<n;k++){id=F[keys[k]];if(!id)continue;key=+keys[k];c=Math.floor(key/4096)-2048;r=key%4096-2048;
-  if(id==="wt"){W.push(c,r);continue}if(id==="hc"){HC.push(c,r);continue}
+  if(id==="wt"){W.push(c,r);continue}if(id==="hw"||id==="hc"||id==="ix"||id==="iq"||id==="pc"){HC.push(c,r,id);continue}
   L.push(c,r,id);if(c<minc)minc=c;if(c>maxc)maxc=c;if(r<minr)minr=r;if(r>maxr)maxr=r}
  if(!L.length)return FMAP={F:F,n:FLN,cv:null,W:W,HC:HC};
  w=maxc-minc+1;h=maxr-minr+1;cv=document.createElement("canvas");cv.width=w;cv.height=h;cx=cv.getContext("2d");im=cx.createImageData(w,h);d=im.data;
@@ -231,7 +231,7 @@ function drawFloors(cv){var F=flOf(cv),c,r,id,x0,y0,t=Date.now(),W=[],k,P,p,hw,h
   if(flat&&!CR){var fm=floorMap(F),wp=[],pe2,S3;
    if(fm.cv){X.save();X.imageSmoothingEnabled=false;X.transform(hw,hh,-hw,hh,G.ox,G.oy);X.drawImage(fm.cv,fm.minc,fm.minr,fm.w,fm.h);X.restore()}
    chunkDraw(F,hw,hh);
-   for(k=0;k<fm.HC.length;k+=2){c=fm.HC[k];r=fm.HC[k+1];if(c>=VTF.c0&&c<=VTF.c1&&r>=VTF.r0&&r<=VTF.r1)X.drawImage(ftileR("hc",CSD,FRm[flKey(c,r)]|0),G.ox+(c-r)*hw-57,G.oy+(c+r)*hh-1,114,58)}
+   for(k=0;k<fm.HC.length;k+=3){c=fm.HC[k];r=fm.HC[k+1];if(c>=VTF.c0&&c<=VTF.c1&&r>=VTF.r0&&r<=VTF.r1)X.drawImage(ftileR(fm.HC[k+2],CSD,FRm[flKey(c,r)]|0),G.ox+(c-r)*hw-57,G.oy+(c+r)*hh-1,114,58)}
    for(k=0;k<fm.W.length;k+=2)if(fm.W[k]>=VTF.c0&&fm.W[k]<=VTF.c1&&fm.W[k+1]>=VTF.r0&&fm.W[k+1]<=VTF.r1)wp.push(fm.W[k],fm.W[k+1]);
    if(wp.length)drawWaterBody(F,wp,t,waterExt(wp));
    return}
