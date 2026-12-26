@@ -5,7 +5,9 @@
 var PIC_CACHE = {};        // id -> Image (made once, then reused), or null
 var PIC_CACHE_E = {};      // id -> Image of a FRUITLESS tree (growing stage), or null
 var PIC_FIELD_H = 30;      // crop picture height on the field (tune here)
-var PIC_TREE_H = 60;       // tree picture height on the field (tune here)
+var PIC_TREE_H = 190;      // tree height on the FARM FIELD and in the JUNGLE, about barn height (tune here)
+var PIC_TREE_CARD_H = 60;  // tree height inside market/barn CARDS (thumbnails) - keep the small look
+var PIC_TREE_CARD = false; // true only while a market/barn card bake runs (set by the sprite wrapper below)
 
 // the 50 fruit trees: each has <id>.png (with fruit) and <id>_empty.png (no fruit yet)
 var PIC_TREE = {"apple":1,"orange":1,"lemon":1,"cherry":1,"pear":1,"peach":1,"plum":1,"mango":1,"banana":1,"calamansi":1,"guava":1,"papaya":1,"avocado":1,"pomegranate":1,"lychee":1,"fig":1,"coconut":1,"jackfruit":1,"rambutan":1,"durian":1,"kumquat":1,"lime":1,"tangerine":1,"grapefruit":1,"mulberry":1,"apricot":1,"nectarine":1,"loquat":1,"persimmon":1,"acerola":1,"kamias":1,"quince":1,"pomelo":1,"jujube":1,"santol":1,"crabapple":1,"starfruit":1,"longan":1,"tamarind":1,"chico":1,"olive":1,"atis":1,"soursop":1,"mangosteen":1,"date":1,"almond":1,"walnut":1,"cashew":1,"chestnut":1,"breadfruit":1};
@@ -131,7 +133,8 @@ function picIcon(c) {
   ftree = function (p, s, k, stage) {
     var im = treeImg(k, stage);
     if (im) {
-      var H = PIC_TREE_H * (s / 32);
+      // Big on the farm field and in the jungle; small inside market/barn CARDS.
+      var H = (PIC_TREE_CARD ? PIC_TREE_CARD_H : PIC_TREE_H) * (s / 32);
             // soft shadow to the bottom-right on the ground (field only, cached with the sprite)
       if (typeof SHC !== "undefined" && SHC) {
         var rx1 = H * 0.42, ry1 = H * 0.2;    // outer soft part
@@ -143,6 +146,20 @@ function picIcon(c) {
       return;
     }
     return _oldTree.apply(this, arguments);
+  };
+})();
+// The market and barn CARDS bake the tree through sprite(...,nc=1); the farm
+// field uses sprite(...,nc undefined). Flip PIC_TREE_CARD around the card bake
+// so only the field/jungle gets the big tree, the cards keep the small look.
+(function () {
+  if (typeof sprite !== "function") return;
+  var _oldSprite = sprite;
+  sprite = function (kind, dpr, stage, nc) {
+    if (!nc) return _oldSprite(kind, dpr, stage, nc);
+    var was = PIC_TREE_CARD;
+    PIC_TREE_CARD = true;
+    try { return _oldSprite(kind, dpr, stage, nc); }
+    finally { PIC_TREE_CARD = was; }
   };
 })();
 // ===== PRELOAD (runs under the loading bar, before the farm is shown) =====

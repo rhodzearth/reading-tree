@@ -417,7 +417,7 @@ function jgSprite(t,k){
 // Only the tree types below use fruit tree pictures. Bushes, ferns, orchids
 // and vines keep the old code drawing.
 var JG_TREE_TYPES={oak:1,broad:1,tall:1,sapling:1,palm:1,palmY:1};
-var JG_FRUIT_H=60;         // picture height on screen = the farm tree height (PIC_TREE_H)
+var JG_FRUIT_H=190;        // picture height on screen = the farm tree height (PIC_TREE_H), about barn height
 var JG_FRUIT_SCALE=1;      // picture height = JG_FRUIT_H x this x the tree's own s (tune here)
 var JG_FRUIT_IDS=null;     // list of the fruit tree ids (made on first use)
 // picks a fruit tree id for one jungle tree; the same tree always gets the same id
