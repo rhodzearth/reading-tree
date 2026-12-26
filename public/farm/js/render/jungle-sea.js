@@ -417,7 +417,8 @@ function jgSprite(t,k){
 // Only the tree types below use fruit tree pictures. Bushes, ferns, orchids
 // and vines keep the old code drawing.
 var JG_TREE_TYPES={oak:1,broad:1,tall:1,sapling:1,palm:1,palmY:1};
-var JG_FRUIT_SCALE=1;      // picture height = the old tree's height x this (tune here)
+var JG_FRUIT_H=60;         // picture height on screen = the farm tree height (PIC_TREE_H)
+var JG_FRUIT_SCALE=1;      // picture height = JG_FRUIT_H x this x the tree's own s (tune here)
 var JG_FRUIT_IDS=null;     // list of the fruit tree ids (made on first use)
 // picks a fruit tree id for one jungle tree; the same tree always gets the same id
 function jgFruitId(it){
@@ -429,12 +430,12 @@ function jgFruitId(it){
  return JG_FRUIT_IDS[Math.floor(h*n)]}
 
 function jgDraw(it){
- var p=Pp(it.c,it.r),s=it.s,sp,im,sz,H,w;
+ var p=Pp(it.c,it.r),s=it.s,sp,im,H,w;
  // fruit tree picture: only for trees, only once the picture is loaded
- if(JG_TREE_TYPES[it.t]&&typeof picGet==="function"&&(sz=JSIZE[it.t])){
+ if(JG_TREE_TYPES[it.t]&&typeof picGet==="function"&&JSIZE[it.t]){
   im=picGet(jgFruitId(it));
   if(im&&im.complete&&im.naturalWidth>0){
-   H=sz[1]*JG_FRUIT_SCALE*s;
+   H=JG_FRUIT_H*JG_FRUIT_SCALE*s;
    w=H*im.naturalWidth/im.naturalHeight;
    jgShadow(p[0]+w*.08,p[1],w*.38,H*.11,.35);     // soft ground shadow
    X.save();X.translate(p[0],p[1]);if(it.f)X.scale(-1,1);
