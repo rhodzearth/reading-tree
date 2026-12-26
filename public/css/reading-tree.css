@@ -623,19 +623,24 @@ body.night .jn-confirm-text{color:#a9bcae}
 .ibDel:hover,.ibDel:focus-visible{background:#fbe9e7;color:#b23b3b;outline:none}
 .ib-confirm{position:fixed;inset:0;z-index:9800;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(18,32,24,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:jnFade .18s ease-out}
 body.night .ibDel{color:#93b09b}
-/* ---- PHONE: streak + basket + Harvest on one line ---- */
+
+/* ---- PHONE BOTTOM ROW: streak, basket, Harvest, audio on one line ---- */
+#audioBar { display: flex; flex: none; align-items: center; gap: 3px; }
+#ui #audioBar button { width: 28px; height: 28px; margin: 0; padding: 0; border-radius: 50%; border: 1px solid var(--rt-ctlbd, #b9ad88); background: var(--rt-ctl, #fff); color: var(--rt-ctlfg, #2b2416); font-size: 14px; line-height: 1; cursor: pointer; }
+#ui #audioBar #audioVoice { width: 24px; height: 24px; font-size: 13px; }
+body.night:not([data-rt]) #ui #audioBar button { background: #263036; color: #e4e8dc; border-color: #3a464c; }
 @media (max-width: 800px) {
-  #ui { column-gap: 4px; }
+  #ui { column-gap: 3px; padding-left: 6px; padding-right: 6px; }
   #lbl { order: 0; flex-basis: 100%; text-align: center; }
-  #streak { order: 1; white-space: nowrap; font-size: clamp(9.5px, 3.1vw, 13px); }
-  #fruitbar { flex-wrap: nowrap; white-space: nowrap; gap: 4px; }
-  #basket, #ui #harvest { font-size: clamp(9.5px, 3.1vw, 13px); }
-  #basket { padding: 3px 8px; }
-  #ui #harvest { padding: 6px 9px; }
-  #streak .zap { margin-left: 3px; }
+  #streak { order: 1; white-space: nowrap; }
+  #fruitbar { flex-wrap: nowrap; white-space: nowrap; gap: 3px; }
+  #streak, #basket, #ui #harvest { font-size: clamp(9px, 2.7vw, 13px); }
+  #streak .zap { margin-left: 2px; }
+  #basket { padding: 3px 6px; }
+  #ui #harvest { padding: 6px 7px; }
 }
-/* ---- AUDIO buttons: bottom left, under the reading text ---- */
-#audioBar { display: flex; flex: none; align-items: center; gap: 8px; padding: 3px 10px; }
-#audioBar button { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 1px solid var(--rt-ctlbd, #b9ad88); background: var(--rt-ctl, #fff); color: var(--rt-ctlfg, #2b2416); font-size: 18px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
-#audioBar #audioVoice { width: 30px; height: 30px; font-size: 15px; }
-body.night:not([data-rt]) #audioBar button { background: #263036; color: #e4e8dc; border-color: #3a464c; }
+@media (max-width: 359px) {
+  #ui #audioBar button, #ui #audioBar #audioVoice { width: 22px; height: 22px; font-size: 12px; }
+  #ui #harvest { padding: 6px 5px; }
+  #basket { padding: 3px 4px; }
+}
