@@ -1,0 +1,188 @@
+// ============================================================
+// AUDIO: reads the open chapter aloud (free, uses the browser voices)
+// Loads AFTER reader.js and state.js, and BEFORE start.js.
+// Wraps only loadReader() and logout() to stop the voice; behaviour is otherwise unchanged.
+// Reads ONE verse at a time: after a verse finishes it pauses and waits for the reader
+// to scroll the text before it reads the next verse.
+// English only (the buttons hide for other languages) and the last verse read is remembered,
+// so a page refresh carries on from the same place the reading panel restores to.
+// ============================================================
+(function () {
+  var synth = window.speechSynthesis, Ut = window.SpeechSynthesisUtterance;
+  if (!synth || !Ut) return; // this browser cannot speak: no audio buttons are shown
+
+  var voices = [], gender = "female", playing = false, awaitScroll = false, waitAt = 0;
+  var paras = [], pos = 0, audioChap = -1, gen = 0, hl = null;
+  var playBtn = null, voiceBtn = null;
+
+  try { gender = localStorage.getItem("treeVoice") === "male" ? "male" : "female"; } catch (e) {}
+
+  function loadVoices() { voices = synth.getVoices() || []; }
+  loadVoices();
+  synth.onvoiceschanged = loadVoices;
+
+  var FEMALE_RE = /female|aria|jenny|michelle|\bana\b|sara|emma|\bava\b|samantha|zira|hazel|libby|sonia|natasha|clara/i;
+  var MALE_RE = /\bmale\b|guy|davis|andrew|brian|christopher|eric|roger|steffan|ryan|david|\bmark\b/i;
+  function isFemale(n) { return FEMALE_RE.test(n); }
+  function isMale(n) { return !FEMALE_RE.test(n) && MALE_RE.test(n); }
+
+  // Picks the most natural free English voice: Edge "Natural" and "Online" voices first, then Google voices.
+  function pickVoice() {
+    var best = null, bestScore = -1;
+    voices.forEach(function (v) {
+      if (!/^en/i.test(v.lang || "")) return;
+      var n = v.name || "", s = 0;
+      if (/natural/i.test(n)) s += 6;
+      if (/online/i.test(n)) s += 3;
+      if (/google/i.test(n)) s += 2;
+      if (gender === "male" ? isMale(n) : isFemale(n)) s += 5;
+      if (s > bestScore) { best = v; bestScore = s; }
+    });
+    return best;
+  }
+
+  function mark() {
+    if (hl) hl.style.background = "";
+    hl = paras[pos] || null;
+    if (hl) hl.style.background = "rgba(212,175,55,.22)";
+  }
+
+  // ---------- remembering where the voice was (so a refresh carries on) ----------
+  function savePos() {
+    try { localStorage.setItem("treeAudio", JSON.stringify({ c: audioChap, p: pos })); } catch (e) {}
+  }
+  function resumePos(chap) {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem("treeAudio") || "null"); } catch (e) {}
+    if (s && s.c === chap && typeof s.p === "number" && s.p >= 0) return s.p | 0; // the verse this chapter was left on
+    try { // nothing saved for this chapter yet: start where the reading panel stopped
+      if (typeof RC !== "undefined" && typeof rcFirstOpen === "function" && RC.idx === chap && RC.paras && RC.paras.length) {
+        var o = rcFirstOpen();
+        if (o > 0) return o;
+      }
+    } catch (e) {}
+    return 0;
+  }
+
+  function speakNext() {
+    if (!playing) return;
+    while (pos < paras.length && !paras[pos].textContent.trim()) pos++;
+    if (pos >= paras.length) { pos = 0; stopAudio(); return; } // end of chapter
+    awaitScroll = false;
+    setPlayIcon();
+    mark();
+    savePos();
+    var v = pickVoice(), g = gen;
+    var u = new Ut(paras[pos].textContent.replace(/^\s*\d+\s+/, "")); // leave out the verse number so it reads smoothly
+    if (v) u.voice = v;
+    u.lang = v ? v.lang : "en-US";
+    u.rate = 0.95;
+    u.pitch = gender === "male" ? 0.9 : 1.05;
+    u.onend = function () {
+      if (g !== gen) return;
+      awaitScroll = true; // the verse has finished: hold here until the reader scrolls
+      waitAt = Date.now();
+      setPlayIcon();
+    };
+    u.onerror = function (e) {
+      if (g === gen && e.error !== "interrupted" && e.error !== "canceled") { pos++; speakNext(); }
+    };
+    synth.speak(u);
+  }
+
+  // The next verse is read only once the reader scrolls the text (a short guard ignores
+  // any leftover scroll motion from just before the verse ended).
+  function onScroll() {
+    if (playing && awaitScroll && Date.now() - waitAt > 300) { pos++; speakNext(); }
+  }
+
+  function setPlayIcon() {
+    if (!playBtn) return;
+    playBtn.textContent = playing ? "\u23F8" : "\u25B6";
+    playBtn.title = !playing ? "Listen to this chapter" : (awaitScroll ? "Scroll the text down to read on (tap to stop)" : "Pause reading");
+    playBtn.setAttribute("aria-label", playBtn.title);
+  }
+  function setVoiceIcon() {
+    if (!voiceBtn) return;
+    voiceBtn.textContent = gender === "male" ? "\u2642" : "\u2640";
+    voiceBtn.title = "Voice: " + gender + " (tap to change)";
+    voiceBtn.setAttribute("aria-label", voiceBtn.title);
+  }
+  // The audio is English only: the buttons are hidden and the voice is stopped for any other language.
+  function syncAudioAvailability() {
+    var ok = LANG === "eng";
+    if (playBtn) playBtn.style.display = ok ? "" : "none";
+    if (voiceBtn) voiceBtn.style.display = ok ? "" : "none";
+    if (!ok && playing) stopAudio();
+  }
+
+  function startAudio() {
+    if (LANG !== "eng") return; // audio is English only
+    var box = $("rtext");
+    if (!box) return;
+    if (audioChap !== viewIdx) { audioChap = viewIdx; pos = resumePos(viewIdx); } // new chapter: carry on from the saved verse
+    paras = Array.prototype.filter.call(box.querySelectorAll("p"), function (p) {
+      return !p.classList.contains("note") && p.textContent !== "Loading...";
+    });
+    if (!paras.length) return;
+    if (pos < 0 || pos >= paras.length) pos = 0;
+    playing = true; awaitScroll = false; gen++;
+    try { synth.cancel(); } catch (e) {}
+    speakNext();
+  }
+
+  function stopAudio() {
+    playing = false; awaitScroll = false; gen++;
+    try { synth.cancel(); } catch (e) {}
+    if (hl) { hl.style.background = ""; hl = null; }
+    setPlayIcon();
+  }
+
+  function toggleVoice() {
+    gender = gender === "male" ? "female" : "male";
+    try { localStorage.setItem("treeVoice", gender); } catch (e) {}
+    setVoiceIcon();
+    if (playing) { stopAudio(); startAudio(); } // restart the current paragraph with the new voice
+  }
+
+  function build() {
+    var night = $("night");
+    if (!night || !night.parentNode) return;
+
+    playBtn = document.createElement("button");
+    playBtn.type = "button";
+    playBtn.className = night.className; // same look as the other header buttons
+    playBtn.onclick = function () { if (playing) stopAudio(); else startAudio(); };
+
+    voiceBtn = document.createElement("button");
+    voiceBtn.type = "button";
+    voiceBtn.className = night.className;
+    voiceBtn.onclick = toggleVoice;
+
+    night.parentNode.insertBefore(playBtn, night);
+    night.parentNode.insertBefore(voiceBtn, night);
+    setPlayIcon();
+    setVoiceIcon();
+    syncAudioAvailability();
+
+    $("rtext").addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pagehide", stopAudio);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) stopAudio(); });
+  }
+
+  // STEP 3 WRAPPERS: stop the voice when another chapter opens or the reader logs out.
+  // loadReader() also runs when the language changes, so the English-only gate is refreshed here.
+  var _loadReaderBase = loadReader;
+  loadReader = function () {
+    if (playing && viewIdx !== audioChap) stopAudio();
+    syncAudioAvailability();
+    return _loadReaderBase.apply(this, arguments);
+  };
+  var _logoutBase = logout;
+  logout = function () {
+    stopAudio();
+    return _logoutBase.apply(this, arguments);
+  };
+
+  build();
+})();
