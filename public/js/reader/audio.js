@@ -117,8 +117,8 @@
 
   function setPlayIcon() {
     if (!playBtn) return;
-    playBtn.textContent = playing ? "\u23F8" : "\u25B6";
-    playBtn.title = !playing ? "Listen to this chapter" : (awaitScroll ? "Scroll the text down to read on (tap to stop)" : "Pause reading");
+    playBtn.textContent = playing ? "\u23F8" : "\uD83D\uDD0A";
+    playBtn.title = !playing ? "Listen to this chapter" : (awaitScroll ? "Scroll the text     playBtn.textContent = playing ? "\u23F8" : "\uD83D\uDD0A";down to read on (tap to stop)" : "Pause reading");
     playBtn.setAttribute("aria-label", playBtn.title);
   }
   function setVoiceIcon() {
@@ -132,6 +132,8 @@
     var ok = LANG === "eng";
     if (playBtn) playBtn.style.display = ok ? "" : "none";
     if (voiceBtn) voiceBtn.style.display = ok ? "" : "none";
+        var bar = $("audioBar");
+    if (bar) bar.style.display = ok ? "" : "none";
     if (!ok && playing) stopAudio();
   }
 
@@ -173,18 +175,23 @@
     var night = $("night");
     if (!night || !night.parentNode) return;
 
+    var box = $("rtext");
+    var bar = document.createElement("div");
+    bar.id = "audioBar";
+
     playBtn = document.createElement("button");
     playBtn.type = "button";
-    playBtn.className = night.className; // same look as the other header buttons
+    playBtn.id = "audioPlay";
     playBtn.onclick = function () { if (playing) stopAudio(); else startAudio(); };
 
     voiceBtn = document.createElement("button");
     voiceBtn.type = "button";
-    voiceBtn.className = night.className;
+    voiceBtn.id = "audioVoice";
     voiceBtn.onclick = toggleVoice;
 
-    night.parentNode.insertBefore(playBtn, night);
-    night.parentNode.insertBefore(voiceBtn, night);
+    bar.appendChild(playBtn);
+    bar.appendChild(voiceBtn);
+    box.parentNode.insertBefore(bar, box.nextSibling); // its own strip, right under the text
     setPlayIcon();
     setVoiceIcon();
     syncAudioAvailability();
