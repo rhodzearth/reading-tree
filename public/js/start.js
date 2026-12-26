@@ -22,7 +22,7 @@ function focusReader() { // asks the browser to send keyboard presses to this pa
   } catch (e) {}
 }
 function modalOpen() { // true while a pop-up (settings, gift, login...) is on screen, so the arrow keys leave it alone
-  var ids = ["auth", "pw", "gift", "about", "welcome", "settingsModal", "notesModal", "gamesModal", "lbModal", "langModal", "goLoading", "nameModal", "logoutModal", "inboxModal", "adminModal", "themeModal", "grpBox"], k, m;
+  var ids = ["auth", "pw", "gift", "about", "welcome", "settingsModal", "notesModal", "gamesModal", "lbModal", "langModal", "goLoading", "nameModal", "logoutModal", "inboxModal", "adminModal", "themeModal", "grpBox", "jnModal"], k, m;
   for (k = 0; k < ids.length; k++) { m = $(ids[k]); if (m && m.style.display && m.style.display !== "none") return true; }
   return $("vp").classList.contains("open");
 }
