@@ -95,7 +95,8 @@
     if (v) u.voice = v;
     u.lang = v ? v.lang : "en-US";
     u.rate = 0.95;
-    u.pitch = gender === "male" ? 0.9 : 1.05;
+    var realMale = !!v && isMale(v.name || ""); // is this truly a male voice?
+    u.pitch = gender === "male" ? (realMale ? 0.9 : 0.65) : 1.05;
     u.onend = function () {
       if (g !== gen) return;
       if (railState() !== "none") { pos++; speakNext(); return; } // follow the rail
