@@ -53,7 +53,7 @@ function tapTree(it){var f=FTD[it.k],el=nowT()-it.t;
 function buyItem(i){if(S.level<i.lvl){toast(i.name+" unlocks at level "+i.lvl);return}
  if(S.coins<i.cost){toast(i.name+" costs "+i.cost+" coins. You have "+S.coins+".");return}
  
- if(i.id==="a_cow"&&buyCowShed(i))return;
+ if(i.id==="a_cow"&&buyCowShed(i))return;if(i.id==="a_goat"&&buyGoatShed(i))return;
   if(i.id==="a_chicken"&&buyChickShed(i))return;
 if(i.id==="a_sheep"&&buySheepShed(i))return;
  if(i.id==="a_pig"&&buyPigShed(i))return;
@@ -72,7 +72,7 @@ $("buyYes").onclick=function(){var P=PEND;if(!P)return;var d=(S.items||[]).filte
  S.coins-=d.cost;S.dc.push(o);send("farmBuyAt",[TOKEN,P.id,P.k,P.c,P.r]);if(P.rot)send("farmRotate",[TOKEN,P.id,P.rot]);buyEnd();paint()};
 function mThumb(i,dpr){var key=i.id+"@"+dpr,c=MTH[key],a;if(c)return c;
  a=i.animal?[85,95,90,90]:/^fl_/.test(i.id)?[85,65,110,110]:/^f_/.test(i.id)?(isCorner(i.id)?[74,100,112,112]:[103,98,110,110]):/^hh_/.test(i.id)?[30,30,180,180]:/^v_/.test(i.id)?vxcrop(i.id):[60,40,140,140];c=document.createElement("canvas");c.width=c.height=Math.round(84*dpr);c.style.cssText="width:84px;height:84px";
- c.getContext("2d").drawImage(sprite(i.id,dpr,/^f_/.test(i.id)||i.id==="stoplight"?0:2,1),a[0]*dpr,a[1]*dpr,a[2]*dpr,a[3]*dpr,0,0,c.width,c.height);return MTH[key]=c}
+ var g=c.getContext("2d");if(i.animal){var bgg=g.createRadialGradient(c.width/2,c.height*.55,2,c.width/2,c.height*.55,c.width*.63);bgg.addColorStop(0,"rgba(126,170,72,.62)");bgg.addColorStop(.72,"rgba(126,170,72,.34)");bgg.addColorStop(1,"rgba(126,170,72,0)");g.fillStyle=bgg;g.fillRect(0,0,c.width,c.height)}g.drawImage(sprite(i.id,dpr,/^f_/.test(i.id)||i.id==="stoplight"?0:2,1),a[0]*dpr,a[1]*dpr,a[2]*dpr,a[3]*dpr,0,0,c.width,c.height);return MTH[key]=c}
 function warmMkt(){if(warmMkt.on||!S||!S.items)return;warmMkt.on=1;var dpr=Math.min(1.5,window.devicePixelRatio||1),L=S.items.slice(),k=0;
  (function st(){if(document.hidden){setTimeout(st,500);return}var t0=Date.now();while(k<L.length&&Date.now()-t0<8)mThumb(L[k++],dpr);if(k<L.length)setTimeout(st,50);else warmMkt.on=0})()}
 function renderMkt(){var box=$("mList"),dpr=Math.min(1.5,window.devicePixelRatio||1),rid=++MKR,q=[],frag=document.createDocumentFragment();
@@ -87,7 +87,7 @@ function renderMkt(){var box=$("mList"),dpr=Math.min(1.5,window.devicePixelRatio
   if(MK==="flag")return false;
   if(/^v_/.test(i.id))return MK==="veh";
   if(MK==="veh")return false;
-  if(i.id==="cowshed"||i.id==="chickenshed"||i.id==="sheepshed"||i.id==="pigshed"||i.id==="horseshed")return MK==="shed";
+  if(i.id==="cowshed"||i.id==="chickenshed"||i.id==="sheepshed"||i.id==="pigshed"||i.id==="horseshed"||i.id==="goatshed")return MK==="shed";
   if(MK==="shed")return false;
   if(MK==="tree")return !!i.fruit&&!i.animal;
   if(MK==="animal")return !!i.animal;
