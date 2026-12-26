@@ -12,7 +12,7 @@
   if (!synth || !Ut) return; // this browser cannot speak: no audio buttons are shown
 
   var voices = [], gender = "female", playing = false, awaitScroll = false, waitAt = 0;
-  var paras = [], pos = 0, audioChap = -1, gen = 0, hl = null;
+  var paras = [], pos = 0, audioChap = -1, gen = 0, hl = null, waitTimer = 0;
   var playBtn = null, voiceBtn = null;
 
   try { gender = localStorage.getItem("treeVoice") === "male" ? "male" : "female"; } catch (e) {}
@@ -64,10 +64,28 @@
     return 0;
   }
 
+  // ---------- following the yellow rail ----------
+  function railState() {
+    if (typeof RC === "undefined") return "none";
+    if (RC_JUST === audioChap) return "done"; // rail reached the bottom
+    if (RC.idx !== audioChap) return "none";
+    if (!RC.ready) return RC.failed ? "none" : "wait";
+    return RC.eligible ? "on" : "none"; // "none" = viewing only, there is no rail
+  }
+  function mayRead() { // never read past the verse where the rail is
+    var s = railState();
+    if (s === "wait") return false;
+    if (s !== "on") return true;
+    var o = rcFirstOpen();
+    return o < 0 || RC.paras.indexOf(paras[pos]) <= o;
+  }
+
   function speakNext() {
+    clearTimeout(waitTimer);
     if (!playing) return;
     while (pos < paras.length && !paras[pos].textContent.trim()) pos++;
     if (pos >= paras.length) { pos = 0; stopAudio(); return; } // end of chapter
+        if (!mayRead()) { awaitScroll = false; waitTimer = setTimeout(speakNext, 500); return; } // wait for the rail
     awaitScroll = false;
     setPlayIcon();
     mark();
@@ -80,7 +98,8 @@
     u.pitch = gender === "male" ? 0.9 : 1.05;
     u.onend = function () {
       if (g !== gen) return;
-      awaitScroll = true; // the verse has finished: hold here until the reader scrolls
+      if (railState() !== "none") { pos++; speakNext(); return; } // follow the rail
+      awaitScroll = true; // viewing only: hold here until the reader scrolls
       waitAt = Date.now();
       setPlayIcon();
     };
@@ -126,6 +145,10 @@
     });
     if (!paras.length) return;
     if (pos < 0 || pos >= paras.length) pos = 0;
+        if (railState() === "on") { // do not start below the rail
+      var o = rcFirstOpen(), k = o < 0 ? -1 : paras.indexOf(RC.paras[o]);
+      if (k >= 0 && pos > k) pos = k;
+    }
     playing = true; awaitScroll = false; gen++;
     try { synth.cancel(); } catch (e) {}
     speakNext();
@@ -133,6 +156,7 @@
 
   function stopAudio() {
     playing = false; awaitScroll = false; gen++;
+    clearTimeout(waitTimer);
     try { synth.cancel(); } catch (e) {}
     if (hl) { hl.style.background = ""; hl = null; }
     setPlayIcon();
