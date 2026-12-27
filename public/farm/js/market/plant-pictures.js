@@ -5,7 +5,7 @@
 var PIC_CACHE = {};        // id -> Image (made once, then reused), or null
 var PIC_CACHE_E = {};      // id -> Image of a FRUITLESS tree (growing stage), or null
 var PIC_FIELD_H = 30;      // crop picture height on the field (tune here)
-var PIC_TREE_H = 190;      // tree height on the FARM FIELD and in the JUNGLE, about barn height (tune here)
+var PIC_TREE_H = 60;      // tree height on the FARM FIELD and in the JUNGLE, about barn height (tune here)
 var PIC_TREE_CARD_H = 60;  // tree height inside market/barn CARDS (thumbnails) - keep the small look
 var PIC_TREE_CARD = false; // true only while a market/barn card bake runs (set by the sprite wrapper below)
 
