@@ -38,10 +38,9 @@
     function done() { // same rules as the browser voice
       stopClip();
       if (g !== gen) return;
-      if (railState() !== "none") { pos++; speakNext(); return; }
-      awaitScroll = true;
-      waitAt = Date.now();
-      setPlayIcon();
+      var free = railState() === "none"; // no reading check running
+      pos++; speakNext();
+      if (free && playing && hl) hl.scrollIntoView({ block: "nearest", behavior: "smooth" }); // keep the verse in view
     }
     function fail() { // MP3 missing or blocked: use the browser voice instead
       stopClip();
@@ -52,7 +51,7 @@
     stopClip();
     if (clip.getAttribute("src") !== url) clip.src = url;
     clip.onloadedmetadata = function () { clip.currentTime = start; };
-    clip.currentTime = start;
+    if (Math.abs(clip.currentTime - start) > 0.3) clip.currentTime = start;
     clip.onended = done;
     clip.onerror = fail;
     var p = clip.play();
