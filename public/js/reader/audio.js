@@ -14,6 +14,55 @@
   var voices = [], gender = "female", playing = false, awaitScroll = false, waitAt = 0;
   var paras = [], pos = 0, audioChap = -1, gen = 0, hl = null, waitTimer = 0;
   var playBtn = null, voiceBtn = null;
+    // ---------- recorded MP3 voice (falls back to the browser voice) ----------
+  var clip = new Audio(), clipTimer = 0, badClips = {};
+  clip.preload = "none"; // nothing downloads until Play is pressed
+
+  function clipUrl(title) { // "1 Nephi 1" -> 1_Nephi_01_from_verse_1.mp3
+    var file = title.replace(/ (\d+)$/, function (_, c) { return "_" + ("0" + c).slice(-2); }).replace(/ /g, "_");
+    return AUDIO_BASE + encodeURIComponent(file.replace(/_/g, " ") + " from verse 1.mp3");
+  }
+  function stopClip() {
+    clearInterval(clipTimer);
+    clip.onended = clip.onerror = clip.onloadedmetadata = null;
+    clip.pause();
+  }
+  // Plays the verse on screen from the MP3. Returns false if this verse has no recording.
+  function playClip(g) {
+    var times = typeof AUDIO_TIMES !== "undefined" && ITEMS[audioChap] && AUDIO_TIMES[ITEMS[audioChap].t];
+    var m = paras[pos].textContent.match(/^\s*(\d+)\s/);
+    if (!times || !m) return false;
+    var start = times[m[1] - 1], end = times[m[1]], url = clipUrl(ITEMS[audioChap].t);
+    if (start === undefined || badClips[url]) return false;
+
+    function done() { // same rules as the browser voice
+      stopClip();
+      if (g !== gen) return;
+      if (railState() !== "none") { pos++; speakNext(); return; }
+      awaitScroll = true;
+      waitAt = Date.now();
+      setPlayIcon();
+    }
+    function fail() { // MP3 missing or blocked: use the browser voice instead
+      stopClip();
+      if (g !== gen) return;
+      badClips[url] = true;
+      speakNext();
+    }
+    stopClip();
+    if (clip.getAttribute("src") !== url) clip.src = url;
+    clip.onloadedmetadata = function () { clip.currentTime = start; };
+    clip.currentTime = start;
+    clip.onended = done;
+    clip.onerror = fail;
+    var p = clip.play();
+    if (p) p.catch(function (e) {
+      if (g !== gen || e.name === "AbortError") return;
+      if (e.name === "NotAllowedError") stopAudio(); else fail();
+    });
+    if (end !== undefined) clipTimer = setInterval(function () { if (clip.currentTime >= end) done(); }, 50);
+    return true;
+  }
 
   try { gender = localStorage.getItem("treeVoice") === "male" ? "male" : "female"; } catch (e) {}
 
@@ -90,6 +139,7 @@
     setPlayIcon();
     mark();
     savePos();
+        if (playClip(gen)) return; // recorded MP3 first; browser voice if there is none
     var v = pickVoice(), g = gen;
     var u = new Ut(paras[pos].textContent.replace(/^\s*\d+\s+/, "")); // leave out the verse number so it reads smoothly
     if (v) u.voice = v;
@@ -160,6 +210,7 @@
   function stopAudio() {
     playing = false; awaitScroll = false; gen++;
     clearTimeout(waitTimer);
+        stopClip();
     try { synth.cancel(); } catch (e) {}
     if (hl) { hl.style.background = ""; hl = null; }
     setPlayIcon();
