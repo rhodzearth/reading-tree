@@ -1,0 +1,3 @@
+# Local-only Whisper tool scratch data (never deploy, never commit)
+cache/
+backups/
