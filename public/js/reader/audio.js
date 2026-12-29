@@ -38,9 +38,7 @@
     function done() { // same rules as the browser voice
       stopClip();
       if (g !== gen) return;
-      var free = railState() === "none"; // no reading check running
       pos++; speakNext();
-      if (free && playing && hl) hl.scrollIntoView({ block: "nearest", behavior: "smooth" }); // keep the verse in view
     }
     function fail() { // MP3 missing or blocked: use the browser voice instead
       stopClip();
@@ -127,13 +125,18 @@
     var o = rcFirstOpen();
     return o < 0 || RC.paras.indexOf(paras[pos]) <= o;
   }
-
+  function onScreen() { // is the verse at "pos" shown on the reading panel (or already passed)?
+    var b = $("rtext").getBoundingClientRect(), r = paras[pos].getBoundingClientRect();
+    var bottom = Math.min(b.bottom, window.innerHeight);
+    if (r.bottom <= bottom + 4) return true;
+    return r.top <= b.top + 4; // a very tall verse whose start reached the top
+  }
   function speakNext() {
     clearTimeout(waitTimer);
     if (!playing) return;
     while (pos < paras.length && !paras[pos].textContent.trim()) pos++;
     if (pos >= paras.length) { pos = 0; stopAudio(); return; } // end of chapter
-        if (!mayRead()) { awaitScroll = false; waitTimer = setTimeout(speakNext, 500); return; } // wait for the rail
+    if (!mayRead() || !onScreen()) { awaitScroll = false; waitTimer = setTimeout(speakNext, 500); return; } // wait for the rail or a scroll
     awaitScroll = false;
     setPlayIcon();
     mark();
@@ -201,6 +204,7 @@
       var o = rcFirstOpen(), k = o < 0 ? -1 : paras.indexOf(RC.paras[o]);
       if (k >= 0 && pos > k) pos = k;
     }
+        while (pos > 0 && !onScreen()) pos--; // start from a verse you can see
     playing = true; awaitScroll = false; gen++;
     try { synth.cancel(); } catch (e) {}
     speakNext();
