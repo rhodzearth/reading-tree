@@ -1,63 +1,73 @@
 // ============================================================
-// AUDIO: reads the open chapter aloud (free, uses the browser voices)
-// Loads AFTER reader.js and state.js, and BEFORE start.js.
+// AUDIO: plays the open chapter aloud.
+// Loads AFTER reader.js, state.js and reading-check.js, and BEFORE start.js.
 // Wraps only loadReader() and logout() to stop the voice; behaviour is otherwise unchanged.
-// Reads ONE verse at a time: after a verse finishes it pauses and waits for the reader
-// to scroll the text before it reads the next verse.
-// English only (the buttons hide for other languages) and the last verse read is remembered,
-// so a page refresh carries on from the same place the reading panel restores to.
+// When a chapter has a recorded MP3 (its title is listed in AUDIO_TIMES) the WHOLE chapter plays
+// straight through: it never stops at each verse, never needs a scroll and highlights no text.
+// The browser voice is the fallback for chapters with no recording (that one still reads a verse
+// at a time, waiting for a scroll). English only (the buttons hide for other languages).
+// The playhead follows the yellow reading rail, so a page refresh carries on from the same place
+// the reading panel restores to. Play/Pause simply stops and carries on from the same second.
 // ============================================================
 (function () {
   var synth = window.speechSynthesis, Ut = window.SpeechSynthesisUtterance;
   if (!synth || !Ut) return; // this browser cannot speak: no audio buttons are shown
 
   var voices = [], gender = "female", playing = false, awaitScroll = false, waitAt = 0;
-  var paras = [], pos = 0, audioChap = -1, gen = 0, hl = null, waitTimer = 0;
+  var paras = [], pos = 0, audioChap = -1, gen = 0, waitTimer = 0;
   var playBtn = null, voiceBtn = null;
-    // ---------- recorded MP3 voice (falls back to the browser voice) ----------
-  var clip = new Audio(), clipTimer = 0, badClips = {};
+  // ---------- recorded MP3 voice: the whole chapter plays straight through ----------
+  var clip = new Audio(), clipChap = -1, badClips = {};
   clip.preload = "none"; // nothing downloads until Play is pressed
 
-  function clipUrl(title) { // "1 Nephi 1" -> 1_Nephi_01_from_verse_1.mp3
+  function clipUrl(title) { // "1 Nephi 1" -> 1 Nephi 01 from verse 1.mp3
     var file = title.replace(/ (\d+)$/, function (_, c) { return "_" + ("0" + c).slice(-2); }).replace(/ /g, "_");
     return AUDIO_BASE + encodeURIComponent(file.replace(/_/g, " ") + " from verse 1.mp3");
   }
-  function stopClip() {
-    clearInterval(clipTimer);
+  // A chapter plays from the MP3 when its title is listed in AUDIO_TIMES.
+  function hasRecording() {
+    return typeof AUDIO_TIMES !== "undefined" && ITEMS[audioChap] && AUDIO_TIMES[ITEMS[audioChap].t] !== undefined;
+  }
+  // Where the reader is now (following the yellow rail) turned into a second inside the MP3.
+  function resumeSeconds() {
+    var title = ITEMS[audioChap] && ITEMS[audioChap].t, times = hasRecording() ? AUDIO_TIMES[title] : null;
+    var n = paras.length, v = 0;
+    try {
+      if (typeof RC !== "undefined" && RC.idx === audioChap && RC.paras && RC.paras.length && typeof rcFirstOpen === "function") {
+        var o = rcFirstOpen(); // first verse the rail says is not finished yet
+        if (o > 0) v = Math.min(o, n - 1);
+      }
+    } catch (e) {}
+    if (Array.isArray(times) && typeof times[v] === "number") return times[v]; // exact verse mark, when one exists
+    if (clip.duration && isFinite(clip.duration)) return clip.duration * v / Math.max(1, n); // otherwise a fair estimate
+    return 0;
+  }
+  function stopClip() { // pause, keeping the position so Play can carry on from the same second
     clip.onended = clip.onerror = clip.onloadedmetadata = null;
     clip.pause();
   }
-  // Plays the verse on screen from the MP3. Returns false if this verse has no recording.
-  function playClip(g) {
-    var times = typeof AUDIO_TIMES !== "undefined" && ITEMS[audioChap] && AUDIO_TIMES[ITEMS[audioChap].t];
-    var m = paras[pos].textContent.match(/^\s*(\d+)\s/);
-    if (!times || !m) return false;
-    var start = times[m[1] - 1], end = times[m[1]], url = clipUrl(ITEMS[audioChap].t);
-    if (start === undefined || badClips[url]) return false;
-
-    function done() { // same rules as the browser voice
-      stopClip();
-      if (g !== gen) return;
-      pos++; speakNext();
+  // Plays the whole chapter end to end. Returns false when this chapter has no recording to play.
+  function playClip() {
+    var url = clipUrl(ITEMS[audioChap].t);
+    if (badClips[url]) return false;
+    function run() {
+      if (!playing) return;
+      setPlayIcon();
+      var p = clip.play(); // called right on the click, so the browser allows the sound
+      if (p && p.catch) p.catch(function (e) { if (e.name !== "AbortError") dead(); });
     }
-    function fail() { // MP3 missing or blocked: use the browser voice instead
-      stopClip();
-      if (g !== gen) return;
-      badClips[url] = true;
-      speakNext();
+    function dead() { // MP3 missing or blocked: read this chapter with the browser voice instead
+      badClips[url] = true; clipChap = -1;
+      if (playing) speakNext();
     }
-    stopClip();
-    if (clip.getAttribute("src") !== url) clip.src = url;
-    clip.onloadedmetadata = function () { clip.currentTime = start; };
-    if (Math.abs(clip.currentTime - start) > 0.3) clip.currentTime = start;
-    clip.onended = done;
-    clip.onerror = fail;
-    var p = clip.play();
-    if (p) p.catch(function (e) {
-      if (g !== gen || e.name === "AbortError") return;
-      if (e.name === "NotAllowedError") stopAudio(); else fail();
-    });
-    if (end !== undefined) clipTimer = setInterval(function () { if (clip.currentTime >= end) done(); }, 50);
+    clip.onended = function () { clipChap = -1; playing = false; setPlayIcon(); }; // chapter finished
+    clip.onerror = function () { clip.onloadedmetadata = clip.onerror = null; dead(); };
+    if (clipChap !== audioChap) { // a new chapter: start from where the reader is (seek once it is ready)
+      clipChap = audioChap;
+      clip.onloadedmetadata = function () { clip.onloadedmetadata = null; clip.currentTime = resumeSeconds(); };
+      clip.src = url;
+    }
+    run(); // same chapter: this carries on from where it was paused
     return true;
   }
 
@@ -85,12 +95,6 @@
       if (s > bestScore) { best = v; bestScore = s; }
     });
     return best;
-  }
-
-  function mark() {
-    if (hl) hl.style.background = "";
-    hl = paras[pos] || null;
-    if (hl) hl.style.background = "rgba(212,175,55,.22)";
   }
 
   // ---------- remembering where the voice was (so a refresh carries on) ----------
@@ -139,9 +143,7 @@
     if (!mayRead() || !onScreen()) { awaitScroll = false; waitTimer = setTimeout(speakNext, 500); return; } // wait for the rail or a scroll
     awaitScroll = false;
     setPlayIcon();
-    mark();
     savePos();
-        if (playClip(gen)) return; // recorded MP3 first; browser voice if there is none
     var v = pickVoice(), g = gen;
     var u = new Ut(paras[pos].textContent.replace(/^\s*\d+\s+/, "")); // leave out the verse number so it reads smoothly
     if (v) u.voice = v;
@@ -194,28 +196,29 @@
     if (LANG !== "eng") return; // audio is English only
     var box = $("rtext");
     if (!box) return;
-    if (audioChap !== viewIdx) { audioChap = viewIdx; pos = resumePos(viewIdx); } // new chapter: carry on from the saved verse
+    var fresh = (audioChap !== viewIdx); // a different chapter than the one now loaded in the MP3
+    if (fresh) { audioChap = viewIdx; pos = resumePos(viewIdx); } // new chapter: carry on from the saved verse
     paras = Array.prototype.filter.call(box.querySelectorAll("p"), function (p) {
       return !p.classList.contains("note") && p.textContent !== "Loading...";
     });
     if (!paras.length) return;
     if (pos < 0 || pos >= paras.length) pos = 0;
-        if (railState() === "on") { // do not start below the rail
+    if (fresh && railState() === "on") { // do not start below the rail (browser-voice fallback)
       var o = rcFirstOpen(), k = o < 0 ? -1 : paras.indexOf(RC.paras[o]);
       if (k >= 0 && pos > k) pos = k;
     }
-        while (pos > 0 && !onScreen()) pos--; // start from a verse you can see
+    while (fresh && pos > 0 && !onScreen()) pos--; // start from a verse you can see
     playing = true; awaitScroll = false; gen++;
     try { synth.cancel(); } catch (e) {}
-    speakNext();
+    if (hasRecording() && playClip()) return; // recorded MP3: the whole chapter plays straight through
+    speakNext(); // no recording: read with the browser voice
   }
 
   function stopAudio() {
     playing = false; awaitScroll = false; gen++;
     clearTimeout(waitTimer);
-        stopClip();
+    stopClip();
     try { synth.cancel(); } catch (e) {}
-    if (hl) { hl.style.background = ""; hl = null; }
     setPlayIcon();
   }
 

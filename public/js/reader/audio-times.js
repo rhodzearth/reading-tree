@@ -1,5 +1,7 @@
-// Recorded MP3 voice: where each verse starts (in seconds).
-// Chapters not listed here keep using the browser voice.
+// Recorded MP3 voice. A chapter listed here plays its MP3; chapters not listed keep using the browser voice.
+// The numbers are OPTIONAL verse start times (in seconds): when present, the audio starts at the exact
+// verse the reader stopped at on refresh. Use [] when a chapter has a recording but no verse marks (the
+// start is estimated from the reading rail instead).
 var AUDIO_BASE = SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/public/audio/"; // public bucket named "audio"
 var AUDIO_TIMES = {
   // Paste the lines from verse-marker.html below, for example:
@@ -28,4 +30,5 @@ var AUDIO_TIMES = {
   "1 Nephi 22": [0, 21.3, 36.4, 51.8, 70.1, 90.8, 118.3, 134.5, 151.1, 168.3, 177.9, 189.4, 206.9, 222.6, 248.1, 265.1, 276.9, 298.6, 319, 328.2, 351.3, 362.6, 376.4, 413.4, 425.3, 439.5, 455.9, 462.7, 472.3, 478.8, 490.8],
   "2 Nephi 1": [0, 16.2, 25.4, 36, 47.2, 72.4, 83.6, 110.3, 123.1, 155, 198.5, 210.5, 224.7, 243.1, 258.8, 269.8, 280, 295, 308.2, 322.5, 335.9, 358.6, 372.4, 383.4, 409.8, 429.7, 454.2, 471.2, 490.6, 499.3, 513.3, 531.2],
   "2 Nephi 2": [0, 15.5, 24.7, 47.2, 67.4, 90.3, 97.3, 112.2, 140.9, 151.1, 180.2, 216.9, 234.8, 272.9, 290.1, 313.5, 326.4, 342.9, 368.8, 376.5, 381.8, 410.7, 430.4, 442.1, 447.9, 453.8, 478.9, 502.2, 517.2, 532],
+  "2 Nephi 3": [], // recorded, no verse marks: plays straight through, starts near your reading progress
 };
