@@ -100,7 +100,9 @@ function renderMkt(){var box=$("mList"),dpr=Math.min(1.5,window.devicePixelRatio
   t.textContent=i.icon+" "+i.name;sm.className="small";
   sm.innerHTML=i.animal?i.prod+" every "+fmtDur(i.ms)+"<br>sells "+i.sell+"\uD83E\uDE99 &middot; +"+i.xp+" XP":i.fruit?"Fruit every "+fmtDur(i.ms)+"<br>sells "+i.sell+"\uD83E\uDE99 &middot; +"+i.xp+" XP":i.out?(i.out==="w"?"Floats on the sea<br>Beyond the beach":"Place on the beach<br>Outside your fences"):/^v_/.test(i.id)?"Vehicle &middot; "+(VLEN[i.id]||"")+"<br>takes "+footW(i.id)+"\u00D7"+footH(i.id)+" tiles":i.house?"Housing &middot; takes "+footW(i.id)+"\u00D7"+footH(i.id)+" tiles":i.id==="stoplight"?"Stands on a tile corner, takes no space":/^f_/.test(i.id)?"Stands on a tile edge, takes no space":"Decoration";
   b.className="btn";b.textContent=lock?"\uD83D\uDD12 Level "+i.lvl:"Buy "+i.cost+"\uD83E\uDE99";b.onclick=function(){buyItem(i)};
-  d.appendChild(v);d.appendChild(t);d.appendChild(sm);d.appendChild(b);frag.appendChild(d)});
+  d.appendChild(v);d.appendChild(t);d.appendChild(sm);d.appendChild(b);
+  if(!lock){var bm=document.createElement("button");bm.className="btn alt";bm.textContent="Buy many";bm.onclick=function(){buyManyDlg(i)};d.appendChild(bm)}
+  frag.appendChild(d)});
  box.appendChild(frag);if(MK==="fence")box.insertBefore(perimBanner(),box.firstChild);
  requestAnimationFrame(function nx(){if(rid!==MKR||!q.length)return;var t0=Date.now(),o;while(q.length&&Date.now()-t0<8){o=q.shift();o[1].appendChild(mThumb(o[0],dpr))}if(q.length)requestAnimationFrame(nx)})}
 $("mkBtn").onclick=function(){if(PEND)return;BUYING=0;if(EDIT)setEdit(false);side(false);$("mkt").style.display="flex";renderMkt()};

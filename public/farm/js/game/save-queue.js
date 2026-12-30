@@ -1,6 +1,6 @@
 // ===== SAVING: everything you do is kept in a queue, saved to your phone at once, then sent to the server in ONE batch =====
 var Q=[],busy=false,QT=0,IDLE=350,CH=0,RT=0,QK="farmQ_"+TOKEN.slice(-12),BATCH=1000;
-var BAT={farmPlant:"pl",farmHarvest:"hv",farmBuyPlot:"bp",farmDecor:"d",farmPlotMove:"p",farmTreeHarvest:"th",farmRotate:"rt",farmSell:"sl",farmBuyAt:"bu",farmFloor:"fl",farmFenceSwap:"fs",farmCowIn:"ci",farmCowOut:"co",farmCalfMilk:"cm",farmCalfOut:"cg"};
+var BAT={farmPlant:"pl",farmHarvest:"hv",farmBuyPlot:"bp",farmDecor:"d",farmPlotMove:"p",farmTreeHarvest:"th",farmRotate:"rt",farmSell:"sl",farmBuyAt:"bu",farmFloor:"fl",farmFenceSwap:"fs",farmCowIn:"ci",farmCowOut:"co",farmCalfMilk:"cm",farmCalfOut:"cg",farmBuyMany:"bm"};
 function qSave(){try{if(Q.length)localStorage.setItem(QK,JSON.stringify(Q));else localStorage.removeItem(QK)}catch(e){}}
 var SVT=0,SVD=0; // save progress: SVT = changes counted in this save round, SVD = changes already saved
 function sv(){var b=$("saveBtn"),n=Q.length;
