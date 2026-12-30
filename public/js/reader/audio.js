@@ -3,7 +3,8 @@
 // Loads AFTER reader.js, state.js and reading-check.js, and BEFORE start.js.
 // Wraps only loadReader() and logout() to stop the voice; behaviour is otherwise unchanged.
 // When a chapter has a recorded MP3 (its title is listed in AUDIO_TIMES) the WHOLE chapter plays
-// straight through: it never stops at each verse, never needs a scroll and highlights no text.
+// straight through: it never stops at each verse and never needs a scroll, and a gold highlight
+// follows the audio (exact where verse marks exist, otherwise estimated from the verse lengths).
 // The browser voice is the fallback for chapters with no recording (that one still reads a verse
 // at a time, waiting for a scroll). English only (the buttons hide for other languages).
 // The playhead follows the yellow reading rail, so a page refresh carries on from the same place
