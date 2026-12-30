@@ -17,7 +17,7 @@
   var paras = [], pos = 0, audioChap = -1, gen = 0, waitTimer = 0;
   var playBtn = null, voiceBtn = null;
   // ---------- recorded MP3 voice: the whole chapter plays straight through ----------
-  var clip = new Audio(), clipChap = -1, badClips = {};
+  var clip = new Audio(), clipChap = -1, badClips = {}, hlPara = null, verseTimes = null;
   clip.preload = "none"; // nothing downloads until Play is pressed
 
   function clipUrl(title) { // "1 Nephi 1" -> 1 Nephi 01 from verse 1.mp3
@@ -43,8 +43,37 @@
     return 0;
   }
   function stopClip() { // pause, keeping the position so Play can carry on from the same second
-    clip.onended = clip.onerror = clip.onloadedmetadata = null;
+    clip.onended = clip.onerror = clip.onloadedmetadata = clip.ontimeupdate = null;
     clip.pause();
+    clearHighlight();
+  }
+  // ---------- the gold highlight: shows where the audio is (never scrolls the text) ----------
+  function clearHighlight() { if (hlPara) { hlPara.style.background = ""; hlPara = null; } }
+  function setHighlight(p) {
+    if (hlPara === p) return;
+    clearHighlight();
+    hlPara = p || null;
+    if (hlPara) hlPara.style.background = "rgba(212,175,55,.22)";
+  }
+  // Seconds where each verse starts. Chapters with verse marks follow exactly; the rest are estimated
+  // from each verse's length, so it is close rather than perfect. Either way it needs no processing.
+  function buildVerseTimes() {
+    var title = ITEMS[audioChap].t, times = hasRecording() ? AUDIO_TIMES[title] : null, i, n = paras.length;
+    verseTimes = null;
+    if (Array.isArray(times) && times.length >= n) { verseTimes = times.slice(0, n); return; } // exact marks
+    var dur = clip.duration;
+    if (!dur || !isFinite(dur) || !n) return;
+    var w = [], total = 0;
+    for (i = 0; i < n; i++) { var c = paras[i].textContent.trim().split(/\s+/).length || 1; w.push(c); total += c; }
+    var out = [], acc = 0;
+    for (i = 0; i < n; i++) { out.push(dur * acc / total); acc += w[i]; }
+    verseTimes = out; // estimated seconds where each verse starts
+  }
+  function highlightAt(t) {
+    if (!verseTimes) return;
+    var i = 0;
+    while (i + 1 < verseTimes.length && verseTimes[i + 1] <= t) i++;
+    setHighlight(paras[i]);
   }
   // Plays the whole chapter end to end. Returns false when this chapter has no recording to play.
   function playClip() {
@@ -60,11 +89,13 @@
       badClips[url] = true; clipChap = -1;
       if (playing) speakNext();
     }
-    clip.onended = function () { clipChap = -1; playing = false; setPlayIcon(); }; // chapter finished
+    clip.ontimeupdate = function () { highlightAt(clip.currentTime); }; // the gold highlight follows the audio
+    clip.onended = function () { clipChap = -1; playing = false; clearHighlight(); setPlayIcon(); }; // chapter finished
     clip.onerror = function () { clip.onloadedmetadata = clip.onerror = null; dead(); };
     if (clipChap !== audioChap) { // a new chapter: start from where the reader is (seek once it is ready)
       clipChap = audioChap;
-      clip.onloadedmetadata = function () { clip.onloadedmetadata = null; clip.currentTime = resumeSeconds(); };
+      clearHighlight();
+      clip.onloadedmetadata = function () { clip.onloadedmetadata = null; buildVerseTimes(); clip.currentTime = resumeSeconds(); };
       clip.src = url;
     }
     run(); // same chapter: this carries on from where it was paused
@@ -143,6 +174,7 @@
     if (!mayRead() || !onScreen()) { awaitScroll = false; waitTimer = setTimeout(speakNext, 500); return; } // wait for the rail or a scroll
     awaitScroll = false;
     setPlayIcon();
+    setHighlight(paras[pos]); // gold highlight on the verse being read
     savePos();
     var v = pickVoice(), g = gen;
     var u = new Ut(paras[pos].textContent.replace(/^\s*\d+\s+/, "")); // leave out the verse number so it reads smoothly
