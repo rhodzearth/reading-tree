@@ -65,6 +65,7 @@ TIMES_JS = os.path.join(REPO, "public", "js", "reader", "audio-times.js")
 BOOK_DIR = os.path.join(REPO, "public", "book", "eng")
 CACHE_DIR = os.path.join(HERE, "cache", "mp3")
 BACKUP_DIR = os.path.join(HERE, "backups")
+OUT_TIMES = TIMES_JS          # where the updated audio-times.js is written (see --output)
 
 
 def read_text(path):
@@ -341,7 +342,10 @@ def write_times(new_entries):
     os.makedirs(BACKUP_DIR, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     shutil.copy2(TIMES_JS, os.path.join(BACKUP_DIR, "audio-times-%s.js" % stamp))
-    with open(TIMES_JS, "w", encoding="utf-8") as fh:
+    out_dir = os.path.dirname(os.path.abspath(OUT_TIMES))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    with open(OUT_TIMES, "w", encoding="utf-8") as fh:
         fh.write(new_src)
     return new_src
 
@@ -358,7 +362,18 @@ def main():
     ap.add_argument("--mp3-dir", default="", help="use MP3s from this folder instead of downloading")
     ap.add_argument("--limit", type=int, default=0, help="stop after this many new chapters (0 = no limit)")
     ap.add_argument("--dry-run", action="store_true", help="show what would be written; do not save")
+    ap.add_argument("--cache-dir", default="", help="store downloaded MP3s here (default: tools/audio-times/cache/mp3)")
+    ap.add_argument("--backup-dir", default="", help="store the audio-times.js backup here (default: tools/audio-times/backups)")
+    ap.add_argument("--output", default="", help="write the updated audio-times.js here instead of in place")
     args = ap.parse_args()
+
+    global CACHE_DIR, BACKUP_DIR, OUT_TIMES
+    if args.cache_dir:
+        CACHE_DIR = args.cache_dir
+    if args.backup_dir:
+        BACKUP_DIR = args.backup_dir
+    if args.output:
+        OUT_TIMES = args.output
 
     base = supabase_url()
     items = book_list()
@@ -446,7 +461,7 @@ def main():
         return
 
     write_times(entries)
-    print("\nWrote %d new chapter(s) to %s" % (len(entries), TIMES_JS))
+    print("\nWrote %d new chapter(s) to %s" % (len(entries), OUT_TIMES))
     print("Backup saved in %s" % BACKUP_DIR)
 
 
