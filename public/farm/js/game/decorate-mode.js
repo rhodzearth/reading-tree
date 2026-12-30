@@ -42,7 +42,7 @@ function freeTile(){var sx=0,sy=0,n=0,i,q,mc,mr,best=null,bd=1e18,c,r,v,occ={},B
 function getPos(s){if(s.t==="p")return S.pp[s.i]?S.pp[s.i].slice():null;var it=dcById(s.id);return it?[it.c,it.r]:null}
 function setPos(s,c,r){if(s.t==="p")S.pp[s.i]=[c,r];else{var it=dcById(s.id);it.c=c;it.r=r;it.s=0}}
 function nameOf(s){return s.t==="p"?"plot":KN[dcById(s.id).k][1]}
-function stored(){var l=[],i,H={};for(i=0;i<S.np;i++)if(!S.pp[i])l.push({t:"p",i:i});shedList().forEach(function(sd){(sd.cw||[]).forEach(function(id){H[id]=1})});(S.dc||[]).forEach(function(x){if(x.s&&!H[x.id])l.push({t:"d",id:x.id})});return l}
+function stored(){var l=[],i,H={},sp=S.spp|0;for(i=0;i<S.np;i++)if(!S.pp[i])l.push({t:"p",i:i});for(i=0;i<sp;i++)l.push({t:"p",i:-1});shedList().forEach(function(sd){(sd.cw||[]).forEach(function(id){H[id]=1})});(S.dc||[]).forEach(function(x){if(x.s&&!H[x.id])l.push({t:"d",id:x.id})});return l}
 function ptr(cv,ev){var g=cv._g,rc=cv.getBoundingClientRect();return[(ev.clientX-rc.left-g.L)/g.k,(ev.clientY-rc.top-g.T)/g.k]}
 function toTile(cv,p){var g=cv._g,dx=(p[0]-g.ox)/(g.TW/2),dy=(p[1]-g.oy)/(g.TH/2);return[(dx+dy)/2,(dy-dx)/2]}
 function pickDeco(cv,p){var g=cv._g,best=null,bd=-1e9,arr=g.cr?g.items:(cv.id==="vCanvas"?((V&&V.dc)||[]):(S.dc||[])),ta=(p[0]-g.ox)/(g.TW/2),tb=(p[1]-g.oy)/(g.TH/2),tc=(ta+tb)/2,tr=(tb-ta)/2;arr.forEach(function(it){var b=HB[it.k];if(it.s||!b)return;var fw=iw(it),fh=ih(it),x=g.ox+(it.c-it.r)*g.TW/2,y=g.oy+(it.c+it.r+(fw+fh)/2)*g.TH/2,f=isF(it.k),m=f?0:it.rot,fo=f?fOff(it):[0,0],k=it.c+it.r+(fw+fh)/2-1+(f?fKey(it):0),hit;x+=fo[0];y+=fo[1];
@@ -56,13 +56,14 @@ function renderBarn(){var box=$("barnList"),l=stored(),G2={},ks=[];box.innerHTML
  ks.forEach(function(k){if(invIsAni(k))return;var g=G2[k],ic=k==="p"?"\uD83D\uDFEB":(KN[k]||["?",k])[0],nm=k==="p"?"Plot":(KN[k]||["?",k])[1],b=document.createElement("button");
   b.className="btn alt";b.textContent=ic+" "+nm+" \u00D7"+g.length;
   b.onclick=function(){PLACING=g[0];SEL=null;$("barnP").style.display="none";editUI();drawAll()};box.appendChild(b)})}
-function doStore(list){var b=[];list.forEach(function(s){
-  if(s.t==="p"){var q=S.pp[s.i];if(!q||S.plots[s.i])return;b.push({t:"p",i:s.i,c:q[0],r:q[1]});S.pp[s.i]=null;send("farmPlotMove",[TOKEN,s.i,0,0,1])}
+function doStore(list){var b=[],pi=[],i;list=list.slice().sort(function(a,c){var ai=a.t==="p"?a.i:-1,ci=c.t==="p"?c.i:-1;return ci-ai});list.forEach(function(s){
+  if(s.t==="p"){var q=S.pp[s.i];if(s.i<0||!q||S.plots[s.i])return;b.push({t:"p",i:s.i,c:q[0],r:q[1]});pi.push(s.i);send("farmPlotMove",[TOKEN,s.i,0,0,1])}
   else{var it=dcById(s.id);if(!it||it.s||it.k==="barn")return;b.push({t:"d",id:it.id,c:it.c,r:it.r});it.s=1;send("farmDecor",[TOKEN,it.id,0,0,1])}});
+ if(pi.length){pi.sort(function(a,b2){return b2-a});for(i=0;i<pi.length;i++){S.pp.splice(pi[i],1);S.plots.splice(pi[i],1)}S.np-=pi.length;S.spp=(S.spp|0)+pi.length}
  if(b.length){UNDO.push(b);if(UNDO.length>20)UNDO.shift()}return b.length}
 function undoStore(){var b=UNDO.pop(),n=0;if(!b){toast("Nothing to undo");return}
  b.forEach(function(o){var c=o.c,r=o.r,f;
-  if(o.t==="p"){if(S.pp[o.i])return;if(!tileFree(c,r,null)){f=freeTile();if(!f)return;c=f[0];r=f[1]}S.pp[o.i]=[c,r];send("farmPlotMove",[TOKEN,o.i,c,r,0]);n++}
+  if(o.t==="p"){if(!(S.spp|0))return;if(!tileFree(c,r,null)){f=freeTile();if(!f)return;c=f[0];r=f[1]}S.spp=(S.spp|0)-1;S.np++;S.plots.push(null);S.pp.push([c,r]);send("farmPlotMove",[TOKEN,-1,c,r,0]);n++}
   else{var it=dcById(o.id);if(!it||!it.s)return;if(!isF(it.k)&&!tileFree(c,r,null,it.k)){f=OUTI[it.k]?outFreeTile(fiDef(it.k)):freeTile(it.k);if(!f)return;c=f[0];r=f[1]}it.c=c;it.r=r;it.s=0;send("farmDecor",[TOKEN,o.id,c,r,0]);n++}});
  SEL=null;PLACING=null;paint();editUI();drawAll();toast("\u21A9 Restored "+n+" item(s)")}
 function infoDlg(ic,title,sub,chips,yes,yesTxt){var dlg=$("dlg");function shut(){dlg.style.display="none"}

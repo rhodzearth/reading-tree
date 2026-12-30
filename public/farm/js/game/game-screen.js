@@ -1,4 +1,4 @@
-// ===================== GAME SCREEN ===================;$("buyPlot").style.opacity=S.np>=S.max?".5":"";==
+// ===================== GAME SCREEN ===================;$("buyPlot").style.opacity=(S.np+(S.spp||0))>=S.max?".5":"";==
 function paint(){FW=FH=S.sz||8;prepItems();if(S._n!==S.now){S._n=S.now;S.off=S.now?S.now-Date.now():0}
  $("sCoins").textContent="\uD83E\uDE99 "+S.coins;$("sLvl").textContent="Level "+S.level;
   $("sZap").style.display=((window.FARM_STREAK!=null?window.FARM_STREAK:S.streak)|0)>=7?"":"none";
@@ -7,7 +7,7 @@ function paint(){FW=FH=S.sz||8;prepItems();if(S._n!==S.now){S._n=S.now;S.off=S.n
   $("iUser").textContent="\uD83D\uDC64 "+(S.username||"");$("iId").textContent="\uD83C\uDD94 "+S.me;
  $("iTok").textContent="\u26AA "+(S.wf||0);
 
- $("buyPlot").textContent="\u2795";$("buyPlot").title=S.np>=S.max?"Plots full (expand land)":"New plot ("+S.plotCost+" coins)";$("buyPlot").style.opacity=S.np>=S.max?".5":"";
+ $("buyPlot").textContent="\u2795";$("buyPlot").title=(S.np+(S.spp||0))>=S.max?"Plots full (expand land)":"New plot ("+S.plotCost+" coins)";$("buyPlot").style.opacity=(S.np+(S.spp||0))>=S.max?".5":"";
   $("expBtn").textContent="\uD83C\uDFDE\uFE0F";$("expBtn").title=S.exp===null?(canBuyFarm()?"Buy a new farm ("+FARM_PRICE_WF+" white fruits)":"Farm is at the biggest size"):"Expand to "+S.exp.sz+" x "+S.exp.sz+" \u2022 needs Level "+S.exp.lvl+" and "+S.exp.cost+" coins";$("expBtn").style.opacity=(S.exp&&(S.level<S.exp.lvl||S.coins<S.exp.cost))?".5":"";
  var sd=$("seeds"),sk=S.level+"|"+sel+"|"+S.crops.length+"|"+STAB;
  if(paint._sk!==sk){paint._sk=sk;sd.innerHTML="";

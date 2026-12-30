@@ -71,8 +71,8 @@ function editTap(cv,e){var p=ptr(cv,e),t=toTile(cv,p),tc=Math.floor(t[0]),tr=Mat
  if(GMOVE){gmoveTap(tc,tr);return}
   var _ak=PBUY?null:curK(PEND||PLACING||SEL);if(_ak){var _aa=anch(tc,tr,_ak);tc=_aa[0];tr=_aa[1]}
  if(PBUY){if(!tileFree(tc,tr,null)){badTile(tc,tr);return}
-  if(S.np>=S.max||S.coins<S.plotCost){PBUY=0;toast("You cannot buy a plot right now.");editUI();return}
-  var ni=S.np;S.coins-=S.plotCost;S.np++;S.plots.push(null);S.pp.push([tc,tr]);S.plotCost=S.fno>1?S.plotCost:30*(S.np-4);
+  if(S.np+(S.spp||0)>=S.max||S.coins<S.plotCost){PBUY=0;toast("You cannot buy a plot right now.");editUI();return}
+  var ni=S.np;S.coins-=S.plotCost;S.np++;S.plots.push(null);S.pp.push([tc,tr]);S.plotCost=S.fno>1?S.plotCost:30*((S.np+(S.spp||0))-4);
   send("farmBuyPlot",[TOKEN]);send("farmPlotMove",[TOKEN,ni,tc,tr,0]);
   PBUY--;HOVT=null;paint();
   if(PBUY>0){editUI();drawAll();toast("\uD83D\uDFEB Plot placed. "+PBUY+" left - tap another free tile");return}
@@ -82,7 +82,7 @@ function editTap(cv,e){var p=ptr(cv,e),t=toTile(cv,p),tc=Math.floor(t[0]),tr=Mat
   var GK=gkey(PLACING),pf=PLACING.t==="d"&&isF((dcById(PLACING.id)||{}).k);
   if(pf&&!inLandP(parS(),tc,tr))return;
   if(!pf&&!tileFree(tc,tr,null)){badTile(tc,tr);return}
-  if(PLACING.t==="p"){S.pp[PLACING.i]=[tc,tr];send("farmPlotMove",[TOKEN,PLACING.i,tc,tr,0])}
+  if(PLACING.t==="p"){if(PLACING.i<0){if(!(S.spp|0)){toast("There is no plot in the barn.");return}if(!tileFree(tc,tr,null)){badTile(tc,tr);return}S.spp=(S.spp|0)-1;S.np++;S.plots.push(null);S.pp.push([tc,tr]);send("farmPlotMove",[TOKEN,-1,tc,tr,0])}else{S.pp[PLACING.i]=[tc,tr];send("farmPlotMove",[TOKEN,PLACING.i,tc,tr,0])}}
   else{var pi=dcById(PLACING.id);pi.c=tc;pi.r=tr;pi.s=0;send("farmDecor",[TOKEN,pi.id,tc,tr,0]);if(isF(pi.k)){pi.rot=fRot(pi.k,t);send("farmRotate",[TOKEN,pi.id,pi.rot])}}
   SEL=null;PLACING=stored().filter(function(x){return gkey(x)===GK})[0]||null;HOVT=null;editUI();drawAll();return}
  if(SEL&&SEL.t==="d"){var fi=dcById(SEL.id);if(fi&&isF(fi.k)){var nr=fRot(fi.k,t);if(inLandP(parS(),tc,tr)){if(tc===fi.c&&tr===fi.r&&nr===(fi.rot||0)){SEL=null;editUI();drawAll();return}fi.c=tc;fi.r=tr;fi.rot=nr;send("farmDecor",[TOKEN,fi.id,tc,tr,0]);send("farmRotate",[TOKEN,fi.id,nr]);SEL=null;HOVT=null;editUI();drawAll()}return}}

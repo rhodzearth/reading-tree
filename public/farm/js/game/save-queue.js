@@ -60,6 +60,6 @@ function pbStart(){var d=pbEl();PB.total=Q.length;PB.v=0;$("pbF").style.width="0
 var _pl0=$("plAll").onclick;
 $("plAll").onclick=function(){var q0=Q.length;_pl0.apply(this,arguments);if(Q.length>q0)pbStart()};
 $("buyPlot").onclick=function(){
- if(S.np>=S.max){infoDlg("\uD83D\uDFEB","Maximum plots reached","You already have the most plots your land allows. Expand your land for more.",["Plots "+S.np+"/"+S.max]);return}
+ if(S.np+(S.spp||0)>=S.max){infoDlg("\uD83D\uDFEB","Maximum plots reached","You already have the most plots your land allows. Expand your land for more.",["Plots "+(S.np+(S.spp||0))+"/"+S.max]);return}
  if(S.coins<S.plotCost){toast("A new plot costs "+S.plotCost+" coins. You have "+S.coins+".");return}
  plotsDlg()};

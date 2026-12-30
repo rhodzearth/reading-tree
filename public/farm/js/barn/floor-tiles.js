@@ -114,7 +114,10 @@ function renderBarn(){var box=$("barnList"),l=stored(),G2={},ks=[],tl=Object.key
 function placeAllPlots(){var d=pbEl();
  $("pbF").style.width="0";$("pbP").textContent="0%";$("pbT").textContent="Placing your plots...";$("pbIc").textContent="\uD83D\uDFEB";d.style.display="flex";
  setTimeout(function(){var l=stored().filter(function(s){return s.t==="p"}),n=0,f,i,s,ops=[];
-  for(i=0;i<l.length;i++){s=l[i];f=freeTile();if(!f)break;S.pp[s.i]=[f[0],f[1]];ops.push(["farmPlotMove",[TOKEN,s.i,f[0],f[1],0]]);n++}
+  for(i=0;i<l.length;i++){s=l[i];f=freeTile();if(!f)break;
+   if(s.i<0){if(!(S.spp|0))break;S.spp=(S.spp|0)-1;S.np++;S.plots.push(null);S.pp.push([f[0],f[1]]);ops.push(["farmPlotMove",[TOKEN,-1,f[0],f[1],0]])}
+   else{S.pp[s.i]=[f[0],f[1]];ops.push(["farmPlotMove",[TOKEN,s.i,f[0],f[1],0]])}
+   n++}
   if(n){sendMany(ops);pbStart();$("pbT").textContent="Placing your plots...";$("pbIc").textContent="\uD83D\uDFEB"}else pbHide();
   SEL=null;PLACING=null;paint();renderBarn();editUI();drawAll();
   toast(n?"\uD83D\uDFEB Placed "+n+" plot"+(n>1?"s":"")+" on your farm"+(n<l.length?" ("+(l.length-n)+" left in the barn: no free tile)":""):"No free tile on your farm for the plots")},50)}
