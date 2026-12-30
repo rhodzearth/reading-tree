@@ -19,7 +19,7 @@
   var playBtn = null, voiceBtn = null;
   // ---------- recorded MP3 voice: the whole chapter plays straight through ----------
   var clip = new Audio(), clipChap = -1, badClips = {}, hlPara = null, verseTimes = null;
-    var DELAY_EXACT = 0, DELAY_GUESS = 0.7; // seconds the gold highlight waits
+    var DELAY_EXACT = 0.3, DELAY_GUESS = 0.7; // seconds the gold highlight waits
   clip.preload = "none"; // nothing downloads until Play is pressed
 
   function clipUrl(title) { // "1 Nephi 1" -> 1 Nephi 01 from verse 1.mp3
