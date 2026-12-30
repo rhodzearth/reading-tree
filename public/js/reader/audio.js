@@ -19,6 +19,7 @@
   var playBtn = null, voiceBtn = null;
   // ---------- recorded MP3 voice: the whole chapter plays straight through ----------
   var clip = new Audio(), clipChap = -1, badClips = {}, hlPara = null, verseTimes = null;
+    var DELAY_EXACT = 0.5, DELAY_GUESS = 1.5; // seconds the gold highlight waits
   clip.preload = "none"; // nothing downloads until Play is pressed
 
   function clipUrl(title) { // "1 Nephi 1" -> 1 Nephi 01 from verse 1.mp3
@@ -46,6 +47,7 @@
   function stopClip() { // pause, keeping the position so Play can carry on from the same second
     clip.onended = clip.onerror = clip.onloadedmetadata = clip.ontimeupdate = null;
     clip.pause();
+        if (!clip.readyState) clipChap = -1; // not loaded yet: set it up again next Play
     clearHighlight();
   }
   // ---------- the gold highlight: shows where the audio is (never scrolls the text) ----------
@@ -65,7 +67,11 @@
     var dur = clip.duration;
     if (!dur || !isFinite(dur) || !n) return;
     var w = [], total = 0;
-    for (i = 0; i < n; i++) { var c = paras[i].textContent.trim().split(/\s+/).length || 1; w.push(c); total += c; }
+    for (i = 0; i < n; i++) {
+      var s = paras[i].textContent.replace(/^\s*\d+\s+/, "").trim();
+      var c = s.length + 6 * (s.match(/,/g) || []).length + 12 * (s.match(/[.;:?!]/g) || []).length || 1;
+      w.push(c); total += c;
+    }
     var out = [], acc = 0;
     for (i = 0; i < n; i++) { out.push(dur * acc / total); acc += w[i]; }
     verseTimes = out; // estimated seconds where each verse starts
@@ -73,7 +79,9 @@
   function highlightAt(t) {
     if (!verseTimes) return;
     var i = 0;
-    while (i + 1 < verseTimes.length && verseTimes[i + 1] <= t) i++;
+    var times = AUDIO_TIMES[ITEMS[audioChap].t];
+    var d = times && times.length >= paras.length ? DELAY_EXACT : DELAY_GUESS;
+    while (i + 1 < verseTimes.length && verseTimes[i + 1] <= t - d) i++;
     setHighlight(paras[i]);
   }
   // Plays the whole chapter end to end. Returns false when this chapter has no recording to play.
