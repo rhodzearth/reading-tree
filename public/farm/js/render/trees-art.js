@@ -258,7 +258,7 @@ function ih(it){return it.fh||footH(it.k)}
    if(!isF(it.k)&&!OUTI[it.k]&&w*h>1){p=rp(it.c+w/2,it.r+h/2);nw=(CR&1)?h:w;nh=(CR&1)?w:h;o.fw=nw;o.fh=nh;t=[Math.round(p[0]-nw/2),Math.round(p[1]-nh/2)]}
    o.c=t[0];o.r=t[1];
    if(isF(it.k))o.rot=(isCorner(it.k)||it.k==="stoplight")?((it.rot||0)+CR)&3:((it.rot||0)-CR)&3;
-   else if(MIRCR[CR])o.rot=it.rot?0:1;
+   else if(MIRCR[CR])o.rot=(it.rot||0)^1;
    return o})}
  cv._g={ox:ox,oy:oy,TW:TW,TH:TH,cols:cols,np:np,W:W,pp:pp,items:items,cr:CR,rc:RC.slice(),L:v.L,T:v.T,k:kz};
  var x=cv.getContext("2d"),t=Date.now(),labels=[],sdp=MOVING&&LSDP?LSDP:Math.min(1.5,Math.max(1,Math.ceil(dpr*kz*2)/2)),
@@ -289,7 +289,7 @@ function ih(it){return it.fh||footH(it.k)}
  }
  function drawDeco(it){var fw=iw(it),fh=ih(it),bs=BSC[it.k]||1,p=Pp(it.c+fw/2,it.r+fh/2),ft=FTD[it.k],st=0,el;if(isF(it.k))st=(it.rot||0)&3;if(isF(it.k))st=(it.rot||0)&3;
   if(ft){el=nowT()-(it.t||0);st=el>=ft.ms?2:el/ft.ms>=.35?1:0}
-  ANCOLP=ancol(it);var qd=!!QD[it.k]&&LOD===1&&!edit,lf=(edit&&selIs("d",it.id))?-9-3*Math.sin(t/180):(it.k==="barn"&&window.FarmFX2?FarmFX2.hop():0),im=(qd||DRAWV[it.k])?null:(BSC[it.k]?bigSprite(it.k,sdp):sprite(it.k,sdp,st)),an=(ft&&ft.animal&&LOD===1&&!edit)?aniXf(it,t):null,fl=it.rot&&!isF(it.k);
+  ANCOLP=ancol(it);var qd=!!QD[it.k]&&LOD===1&&!edit,lf=(edit&&selIs("d",it.id))?-9-3*Math.sin(t/180):(it.k==="barn"&&window.FarmFX2?FarmFX2.hop():0),im=(qd||DRAWV[it.k])?null:(BSC[it.k]?bigSprite(it.k+(VEH[it.k]&&it.rot&2?"_b":""),sdp):sprite(it.k+(VEH[it.k]&&it.rot&2?"_b":""),sdp,st)),an=(ft&&ft.animal&&LOD===1&&!edit)?aniXf(it,t):null,fl=(VEH[it.k]?it.rot&1:it.rot)&&!isF(it.k);
    if(im&&im._sh)shDraw(im._sh,p,bs);
   if(DRAWV[it.k]){drawCourt(it,fw,fh)}else if(qd){drawQuad(it,p,t,fl,sdp)}
     else if(OUTI[it.k]==="w"){var bb=(LOD===1&&!edit)?Math.sin(t/950+aph(it.id)*6.283):0,osz=OSC[it.k]||1;X.save();X.translate(p[0],p[1]+bb*osz*1.2);X.rotate(bb*.018);X.scale(fl?-osz:osz,osz);SHM=fl?1:0;DEC[it.k]([0,0]);SHM=0;X.restore()}
