@@ -1,10 +1,11 @@
  // ===== MULTI-BUY PLOTS =====
-function buyPlotsBarn(n){var i,done=0,ni;
+function buyPlotsBarn(n){var i,done=0,ni,ops=[];
  for(i=0;i<n;i++){
   if(S.np+(S.spp||0)>=S.max||S.coins<S.plotCost)break;
   S.coins-=S.plotCost;ni=S.np;S.spp=(S.spp|0)+1;S.plotCost=S.fno>1?S.plotCost:30*((S.np+(S.spp||0))-4);
-  send("farmBuyPlot",[TOKEN]);send("farmPlotMove",[TOKEN,ni,0,0,1]);done++}
+  ops.push(["farmBuyPlot",[TOKEN]],["farmPlotMove",[TOKEN,ni,0,0,1]]);done++}
  if(!done){toast("You cannot buy a plot right now.");return}
+  sendMany(ops);
  paint();setEdit0(true);$("barnP").style.display="block";editUI();drawAll();
  toast("\uD83D\uDFEB Plot bought x"+done+" - stored in the barn. Tap Plot in the barn, then tap a free tile for each one.")}
 function plotsDlg(){
@@ -27,7 +28,10 @@ function plotsDlg(){
  [].forEach.call(dlg.querySelectorAll("[data-q]"),function(b){b.onclick=function(){set(b.dataset.q==="max"?mx:Number(b.dataset.q))}});
  inp.oninput=upd;inp.onblur=function(){set(cur())};upd();
  dlg.style.display="flex";$("dNo").onclick=shut;
- $("pqB").onclick=function(){var n=cur();shut();buyPlotsBarn(n)};
+ $("pqB").onclick=function(){var n=cur();shut();
+  function lbl(){$("pbT").textContent="Buying your plots...";$("pbIc").textContent="\uD83D\uDFEB"}
+  pbEl().style.display="flex";$("pbF").style.width="0";$("pbP").textContent="0%";lbl();
+  setTimeout(function(){var q0=Q.length;buyPlotsBarn(n);if(Q.length>q0){pbStart();lbl()}else pbHide()},50)};
  $("pqPl").onclick=function(){var n=cur();shut();setEdit0(true);PBUY=n;editUI();drawAll();toast("Tap a free tile to place plot 1 of "+n)};
  dlg.onclick=function(ev){if(ev.target===dlg)shut()}}
 // Expand: the question opens at once; saving + expanding happen only after you confirm
