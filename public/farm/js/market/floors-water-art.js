@@ -204,9 +204,14 @@ function floorMap(F){var fm=FMAP,keys,k,n,c,r,id,key,minc=1e9,maxc=-1e9,minr=1e9
   if(id==="wt"){W.push(c,r);continue}if(id==="hw"||id==="hc"||id==="ix"||id==="iq"||id==="pc"){HC.push(c,r,id);continue}
   L.push(c,r,id);if(c<minc)minc=c;if(c>maxc)maxc=c;if(r<minr)minr=r;if(r>maxr)maxr=r}
  if(!L.length)return FMAP={F:F,n:FLN,cv:null,W:W,HC:HC};
- w=maxc-minc+1;h=maxr-minr+1;cv=document.createElement("canvas");cv.width=w;cv.height=h;cx=cv.getContext("2d");im=cx.createImageData(w,h);d=im.data;
- for(k=0;k<L.length;k+=3){o=((L[k+1]-minr)*w+(L[k]-minc))*4;v=flRGB(L[k+2]);d[o]=v[0];d[o+1]=v[1];d[o+2]=v[2];d[o+3]=255}
- cx.putImageData(im,0,0);return FMAP={F:F,n:FLN,cv:cv,minc:minc,minr:minr,w:w,h:h,W:W,HC:HC}}
+ w=maxc-minc+1;h=maxr-minr+1;
+ var TP=Math.max(2,Math.min(24,Math.floor(2048/Math.max(w,h)))),FR=frOf(X.canvas)||{},ST={},st,sx,rot;
+ cv=document.createElement("canvas");cv.width=w*TP;cv.height=h*TP;cx=cv.getContext("2d");
+ for(k=0;k<L.length;k+=3){id=L[k+2];rot=FR[flKey(L[k],L[k+1])]|0;key=id+"|"+rot;st=ST[key];
+  if(!st){st=ST[key]=document.createElement("canvas");st.width=st.height=TP;sx=st.getContext("2d");sx.fillStyle=FLC[id]||"#888888";sx.fillRect(0,0,TP,TP);
+   if(FLD[id]){sx.setTransform(TP/114,-TP/114,TP/58,TP/58,-TP/2,TP/2);sx.drawImage(ftileR(id,1,rot),0,0,114,58)}}
+  cx.drawImage(st,(L[k]-minc)*TP,(L[k+1]-minr)*TP)}
+ return FMAP={F:F,n:FLN,cv:cv,minc:minc,minr:minr,w:w,h:h,W:W,HC:HC}}
 // ===== TEXTURED FLOOR WHILE MOVING: the floor is baked in blocks of 16x16 tiles (half size) and each block is drawn with ONE call =====
 var FCH={F:null,ver:"",m:{},q:[]},FCHN=16,FCHS=.5;
 function bakeChunk(F,i,j,hw,hh){var CH=FCHN,sc=FCHS,c0=i*CH,r0=j*CH,lc,lr,id,cnt=0,cv,cx,w,h,px,py,FRm=frOf(X.canvas)||{};
@@ -229,7 +234,7 @@ function drawFloors(cv){var F=flOf(cv),c,r,id,x0,y0,t=Date.now(),W=[],k,P,p,hw,h
   var flat=FLATF,cnt=0,FRm=frOf(cv)||{},rot;
   if(!flat&&MOVING&&FLOOR_FLAT_DRAG){for(c=VTF.c0;c<=VTF.c1&&cnt<=3500;c++)for(r=VTF.r0;r<=VTF.r1&&cnt<=3500;r++)if(F[wkey(c,r)])cnt++;flat=cnt>400}
   if(flat&&!CR){var fm=floorMap(F),wp=[],pe2,S3;
-   if(fm.cv){X.save();X.imageSmoothingEnabled=false;X.transform(hw,hh,-hw,hh,G.ox,G.oy);X.drawImage(fm.cv,fm.minc,fm.minr,fm.w,fm.h);X.restore()}
+   if(fm.cv){X.save();X.imageSmoothingEnabled=true;X.imageSmoothingQuality="medium";X.transform(hw,hh,-hw,hh,G.ox,G.oy);X.drawImage(fm.cv,fm.minc,fm.minr,fm.w,fm.h);X.restore()}
    chunkDraw(F,hw,hh);
    for(k=0;k<fm.HC.length;k+=3){c=fm.HC[k];r=fm.HC[k+1];if(c>=VTF.c0&&c<=VTF.c1&&r>=VTF.r0&&r<=VTF.r1)X.drawImage(ftileR(fm.HC[k+2],CSD,FRm[flKey(c,r)]|0),G.ox+(c-r)*hw-57,G.oy+(c+r)*hh-1,114,58)}
    for(k=0;k<fm.W.length;k+=2)if(fm.W[k]>=VTF.c0&&fm.W[k]<=VTF.c1&&fm.W[k+1]>=VTF.r0&&fm.W[k+1]<=VTF.r1)wp.push(fm.W[k],fm.W[k+1]);
