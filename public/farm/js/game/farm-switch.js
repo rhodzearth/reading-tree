@@ -28,6 +28,7 @@ function buyFarmDlg(){
 function switchFarm(no){
   if(no>(S.fc||1)) return;
   flush(function(){
+    if(Q.length||busy){toast("Still saving your farm. Wait a moment, then switch again.");return}
     window.FARM_ACTIVE=no;
     try{localStorage.setItem("farmActive_"+TOKEN.slice(-12),String(no))}catch(e){}
     busyShow("Opening farm "+no+"...");
