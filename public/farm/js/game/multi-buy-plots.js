@@ -2,7 +2,7 @@
 function buyPlotsBarn(n){var i,done=0,ni,ops=[];
  for(i=0;i<n;i++){
   if(S.np+(S.spp||0)>=S.max||S.coins<S.plotCost)break;
-  S.coins-=S.plotCost;ni=S.np;S.spp=(S.spp|0)+1;S.plotCost=S.fno>1?S.plotCost:30*((S.np+(S.spp||0))-4);
+  S.coins-=S.plotCost;ni=S.np;S.spp=(S.spp|0)+1;S.plotCost=S.fno>1?S.plotCost:S.plotCost+30;
   ops.push(["farmBuyPlot",[TOKEN]],["farmPlotMove",[TOKEN,ni,0,0,1]]);done++}
  if(!done){toast("You cannot buy a plot right now.");return}
   sendMany(ops);
@@ -11,7 +11,7 @@ function buyPlotsBarn(n){var i,done=0,ni,ops=[];
 function plotsDlg(){
  var dlg=$("dlg"),room=S.max-(S.np+(S.spp||0)),BS="width:46px;height:46px;font-size:26px;padding:0;line-height:1",mx,inp;
  function shut(){dlg.style.display="none"}
- function cost(n){var t=0,k;for(k=0;k<n;k++)t+=(S.fno>1?S.plotCost:30*((S.np+(S.spp||0))-4+k));return t}
+ function cost(n){var t=0,k;for(k=0;k<n;k++)t+=(S.fno>1?S.plotCost:S.plotCost+30*k);return t}
  function afford(){var n=0;while(n<room&&cost(n+1)<=S.coins)n++;return n}
  mx=afford();
  if(mx<1){toast("A new plot costs "+S.plotCost+" coins. You have "+S.coins+".");return}
