@@ -25,10 +25,10 @@
 
   // ---- Phone Back button: closes the pop-up on top instead of leaving or reloading the page ----
   // Every pop-up that opens adds one history step; Back removes it and closes that pop-up.
-  var CLOSERS = { settingsModal: "settingsClose", notesModal: "notesClose", gamesModal: "gamesClose", lbModal: "lbClose", langModal: "langClose", nameModal: "nameBack",
+  var CLOSERS = { fullMark: "fullBtn", settingsModal: "settingsClose", notesModal: "notesClose", gamesModal: "gamesClose", lbModal: "lbClose", langModal: "langClose", nameModal: "nameBack",
                 gift: "giftBack", about: "aboutClose", logoutModal: "logoutNo", pw: "pwCancel",
                 inboxModal: "ibClose", adminModal: "adBack", themeModal: "thClose", grpBox: "grpSkip" }; // welcome has no closer: Back cannot skip it
-var ORDER = ["settingsModal", "notesModal", "gamesModal", "lbModal", "langModal", "nameModal", "gift", "about", "pw", "inboxModal", "adminModal", "themeModal", "grpBox", "welcome", "logoutModal"];
+var ORDER = ["fullMark", "settingsModal", "notesModal", "gamesModal", "lbModal", "langModal", "nameModal", "gift", "about", "pw", "inboxModal", "adminModal", "themeModal", "grpBox", "welcome", "logoutModal"];
   var depth = 0, skip = 0;
   function isOpen(id) { var m = el(id); return !!m && m.style.display !== "" && m.style.display !== "none"; }
   function openList() { return ORDER.filter(isOpen); }

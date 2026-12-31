@@ -21,13 +21,22 @@ if (CONTACT) $("aboutContact").textContent = "To correct or delete your informat
 // "Hide" button (reader header) hides the reading panel so the tree fills the screen, centered and bigger.
 // "Show reading panel" (top of the tree) brings it back. The choice is remembered in this browser.
 // ============================================================
+function setReadingFull(on) {
+if (document.body.classList.contains("reading-full") === on) return;
+document.body.classList.toggle("reading-full", on);
+$("fullMark").style.display = on ? "block" : "none"; // lets the phone Back button exit full screen
+$("fullBtn").title = on ? "Exit full screen" : "Full screen";
+window.dispatchEvent(new Event("resize"));
+}
 function setReadingHidden(on) {
+if (on) setReadingFull(false);
 document.body.classList.toggle("reading-hidden", on);
 try { localStorage.setItem("treeHideReader", on ? "1" : "0"); } catch (e) {}
 }
 function initReadingToggle() {
 $("hideRead").onclick = function () { setReadingHidden(true); };
 $("showRead").onclick = function () { setReadingHidden(false); };
+$("fullBtn").onclick = function () { setReadingFull(!document.body.classList.contains("reading-full")); };
 function mirror() { $("miniLbl").textContent = $("lbl").textContent; } // copies the stage label onto the tree while the panel is hidden
 new MutationObserver(mirror).observe($("lbl"), { childList: true, characterData: true, subtree: true });
 mirror();
